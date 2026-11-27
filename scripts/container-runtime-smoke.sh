@@ -6,7 +6,14 @@ set -eu
 [ "$ID" = debian ] && [ "$VERSION_ID" = 13 ]
 [ "$(node --version)" = v22.23.5 ]
 sh /app/scripts/assert-no-ghostscript.sh
-dpkg-query -W openssl default-jre-headless util-linux util-linux-extra curl
+dpkg-query -W openssl default-jre-headless util-linux util-linux-extra
+for package in curl libcurl4t64 mount; do
+  if dpkg-query -W -f='${db:Status-Status}\n' "$package" 2>/dev/null | grep -qx installed; then
+    echo "Unexpected runtime package: $package" >&2
+    exit 1
+  fi
+done
+! command -v mount >/dev/null 2>&1
 node -e 'if (require("/app/node_modules/next/package.json").version !== "16.4.6") process.exit(1)'
 java -version
 echo '799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9  /opt/bivaro/einvoice/validator-1.6.3-standalone.jar' | sha256sum -c -
@@ -63,10 +70,9 @@ server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null || true' EXIT INT TERM
 ready=0
 for attempt in $(seq 1 30); do
-  if curl --silent --fail --connect-timeout 1 --max-time 2 http://127.0.0.1:3000/api/health >/tmp/health.json; then ready=1; break; fi
+  if node /app/scripts/container-healthcheck.mjs; then ready=1; break; fi
   sleep 1
 done
 if [ "$ready" != 1 ]; then cat /tmp/server.log; exit 1; fi
-node -e 'const h=require("/tmp/health.json"); if(h.checks.database.status!=="up")process.exit(1)'
 node /tmp/own-invoice-container-smoke.mjs
 echo 'Synthetic non-root container runtime checks passed.'

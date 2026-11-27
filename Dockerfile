@@ -89,7 +89,8 @@ FROM node:22.23.5-trixie-slim AS runner
 
 # Install security updates and dumb-init for proper signal handling
 RUN apt-get update && apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends openssl dumb-init curl ca-certificates util-linux util-linux-extra default-jre-headless && \
+    apt-get install -y --no-install-recommends openssl dumb-init ca-certificates util-linux util-linux-extra default-jre-headless && \
+    apt-get purge -y mount && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Startup and migrations invoke Node/Prisma directly. Package installers are
@@ -145,6 +146,7 @@ COPY --from=einvoice-assets /opt/verapdf /opt/verapdf
 # tracing and must be present in the final image.
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/database-runtime.mjs ./scripts/database-runtime.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/upgrade-database.mjs ./scripts/upgrade-database.mjs
+COPY --from=builder /app/scripts/container-healthcheck.mjs ./scripts/container-healthcheck.mjs
 
 # Copy Prisma binaries and CLI (needed for migrations at runtime)
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
@@ -197,7 +199,7 @@ EXPOSE 3000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD curl -f http://localhost:3000/api/health || exit 1
+    CMD ["node", "/app/scripts/container-healthcheck.mjs"]
 
 # Use dumb-init to handle signals properly (PID 1 problem)
 ENTRYPOINT ["dumb-init", "--"]

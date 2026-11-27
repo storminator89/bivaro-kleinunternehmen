@@ -45,7 +45,11 @@ describe('patched container compatibility gate',()=>{
     expect(script).toContain('DATABASE_URL=file:/tmp/bivaro-container-smoke.db');
     expect(script).toContain('for format in cii ubl');
     expect(script).toContain("['val-xml','val-xsd','val-sch.1','val-sch.2']");
-    expect(script).toContain('--connect-timeout 1 --max-time 2');
+    expect(script).toContain('node /app/scripts/container-healthcheck.mjs');
+    const healthcheck = read('scripts/container-healthcheck.mjs');
+    expect(healthcheck).toContain('AbortSignal.timeout(2_000)');
+    expect(healthcheck).toContain("redirect: 'error'");
+    expect(healthcheck).toContain("health?.checks?.database?.status !== 'up'");
     expect(script).toContain('sh /app/scripts/assert-no-ghostscript.sh');
     expect(script).not.toMatch(/sDEVICE|smoke\.(?:ps|pdf|png)|timeout \d+ gs/);
     expect(script).toContain('timeout 150 node /app/scripts/ai-pdf/native-smoke.mjs');

@@ -16,7 +16,7 @@ server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT INT TERM
 ready=0
 for n in $(seq 1 40); do
-  if curl --silent --fail --connect-timeout 1 --max-time 2 http://127.0.0.1:3000/api/health >/tmp/foreign-health.json; then ready=1; break; fi
+  if node /app/scripts/container-healthcheck.mjs; then ready=1; break; fi
   sleep 1
 done
 [ "$ready" = 1 ]
