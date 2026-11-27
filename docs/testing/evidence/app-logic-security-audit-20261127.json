@@ -1,0 +1,120 @@
+{
+  "deployment": {
+    "revision": "2b2197781005bdbffd3c4778b056d8f20eaaeb96",
+    "image": "bivaro:audit-2b21977",
+    "imageId": "sha256:3344a2014582df1187276e52ae0fbe79f730af461b0442d12febd5600b735d3c",
+    "previousImageId": "sha256:a46bb54d43389736a085b41183dd91836d2b2f315f945fea7c3ec1fc2c618e42",
+    "rollbackImage": "bivaro:rollback-before-20261127-2b2197781005",
+    "deployedAt": "2026-11-27T22:14:13.089941+00:00",
+    "url": "http://192.168.0.126:7689/",
+    "backup": "/opt/bivaro/releases/20261127-2b2197781005/backup-before-deploy/persistent-volumes.tar.gz",
+    "backupSha256": "18d9f3f034d7ce4d177f197f44a4be0ebbe3bff3f16196fa1f24326e7805535f",
+    "consistentDatabaseBackup": "/opt/bivaro/releases/20261127-2b2197781005/backup-before-deploy/consistent-prod.db",
+    "backupDatabaseSha256": "147de4bf70f35a4b904f9cd657b6c7a74be8a309a3351d289b24909505992fb8",
+    "migrationCount": 65,
+    "oldColumnDataPreserved": true,
+    "foreignKeysValid": true,
+    "identitySequencesPreserved": true,
+    "originalFilesPreserved": true,
+    "persistentVolumesUnchanged": true,
+    "existingApplicationEnvironmentPreserved": true,
+    "loginStatus": 200,
+    "staticAssetsChecked": 5,
+    "anonymousInvoiceStatus": 401,
+    "protectedDashboardRedirectStatus": 307,
+    "mcpEnabled": true,
+    "mcpWriteEnabled": false,
+    "mcpUnauthenticatedStatus": 401
+  },
+  "health": "healthy",
+  "unitTests": {
+    "passed": 5392,
+    "skipped": 27,
+    "suitesPassed": 353,
+    "suitesSkipped": 3
+  },
+  "ownPdfAMatrix": {
+    "passed": 13,
+    "architecture": "x64",
+    "verifier": "1.30.3",
+    "renderedFinalPages": 43
+  },
+  "nativeRuntimeGate": "passed",
+  "foreignPdfNativeGate": "passed on local x64",
+  "serverSyntheticInvoiceSmoke": {
+    "status": "passed",
+    "syntheticRegistration": true,
+    "login": true,
+    "settings": true,
+    "dashboard": 200,
+    "previewPdfBytes": 40445,
+    "finalValidatedPdfBytes": 47141,
+    "renderFinancialRecordsUnchanged": true,
+    "fourItems": true,
+    "giroCode": true,
+    "previewAndFinalPageCounts": [
+      1,
+      1
+    ],
+    "syntheticInvoiceSavedOnce": true,
+    "uploadReplaySameId": true,
+    "paymentTermOrigin": "MANUAL"
+  },
+  "npmAudit": {
+    "all": 0,
+    "production": 0
+  },
+  "trivy": {
+    "total": 349,
+    "severities": {
+      "LOW": 163,
+      "HIGH": 60,
+      "MEDIUM": 110,
+      "UNKNOWN": 16
+    },
+    "fixable": 0
+  },
+  "serverNativeAiPdfGate": {
+    "result": "blocked",
+    "code": "AI_RENDER_UNAVAILABLE",
+    "status": 422,
+    "sandboxBypass": false
+  },
+  "browserCore": {
+    "passed": 39,
+    "failed": 0,
+    "mode": "headed Chromium under Xvfb; fresh runner-owned tmpfs fixture; genuine pinned veraPDF 1.30.3"
+  },
+  "limits": [
+    "Native ARM64 not run",
+    "Hosted-only quote-rounding browser cases not run; hosted guard retained",
+    "Full hosted browser/image matrix not run",
+    "Remaining Debian vendor vulnerabilities have no reported FixedVersion"
+  ],
+  "browserFeatures": {
+    "passed": 12
+  },
+  "browserSecurity": {
+    "passed": 1
+  },
+  "securityBaseline": {
+    "scanId": "1966457b-a0fd-4ec6-8f33-70b0f335d3f6",
+    "status": "completed",
+    "findingsAtBaseline": 4,
+    "severity": "medium",
+    "fixedInDeployment": 4
+  },
+  "localLogSha256": {
+    "unit-accepted.log": "db7f9848f34002f893eab97783d1d1ca4a4543d8aa8da85d1057bbdcadd0aeed",
+    "browser-core-headed-native.log": "4b8f71c6d155fc42538feabf78ce195193d7349c0deb5e77ecf5e273f691cd6b",
+    "browser-features.log": "10d42244ede4c027a70da4a8c2d22100840f04d7d823624f34029a039b829edd",
+    "browser-security.log": "374fd997d39a72e920a75a64987a509d5c35801cbe7fe5dfa226b7ce42928def",
+    "own-pdfa-matrix.log": "57a3d6f682a8af6d5ba6f7a26410d2ece2fd694d68a13483055c40420518b5e8",
+    "native-final.log": "569302b840dd080f612fb4d40b55cf6f8d7f55234f660fa501a862e18288692b",
+    "foreign-qualified.log": "c43c95712eb67a078aeb367a4348bd55efc7c9ff00ee23194a2846570ce6c6ac",
+    "server-core-final.log": "a005c9e93ae6040c2c979d773a0357c5563dbabfae2de4dbb6a190183d5565fb",
+    "lint-accepted.log": "56fc39a0324380413c459791a2b3c0b28dd7793ab0cd7ead2a7b5dc57130a65c",
+    "types-accepted.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "notice-accepted.log": "1c16475ac40d3bb2857831b5d9b7ad24a80cb5d39ddcc6aa5dc8b47c00ceaef8"
+  }
+}

@@ -1865,7 +1865,7 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/handoff$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Unterlagen übergeben' })).toBeVisible();
-    await expect(page.getByText('Bivaro-ZIP · Kein DATEV-/ELSTER-Export oder Backup.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Bivaro-ZIP für Ihre Kanzlei · kein DATEV-/ELSTER-Export oder Backup.', { exact: true })).toBeVisible();
     await page.getByText('Paketinhalt und Grenzen', { exact: true }).click();
     await page.getByText('Grenzen und ausgeschlossene Daten', { exact: true }).click();
     await expect(page.getByText('Kein DATEV-Format oder zugesicherter DATEV-Import', { exact: false })).toBeVisible();
