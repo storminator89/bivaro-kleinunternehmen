@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { acceptedWorkflowSha256 } from './helpers/accepted-workflow';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -14,7 +14,7 @@ const namesIn = (source: string) => [...source.matchAll(/allowed = \{([\s\S]*?)\
 describe('bounded hosted bank and billing redesign acceptance', () => {
   it('preserves the exact accepted workflow, all 125 existing images and prior budgets', () => {
     expect(start).toBeGreaterThan(0);
-    expect(createHash('sha256').update(original).digest('hex')).toBe('8437c1330df9e24495bde1287fde5c7a480621ddafd016a1eda4c68081bf8495');
+    expect(acceptedWorkflowSha256(original)).toBe('8437c1330df9e24495bde1287fde5c7a480621ddafd016a1eda4c68081bf8495');
     const names = namesIn(original); expect(names).toHaveLength(125); expect(new Set(names).size).toBe(125);
     for (const value of ['timeout-minutes: 45', 'limit = 10 * 1024 * 1024', 'limit = 2 * 1024 * 1024', 'contents: read', '--retries=0']) expect(original).toContain(value);
   });

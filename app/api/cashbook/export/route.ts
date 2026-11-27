@@ -10,6 +10,7 @@ import { getUserId } from '@/lib/get-user-id';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { auditExport, AuditEntityType } from '@/lib/audit-log';
+import { spreadsheetTextCell } from '@/lib/spreadsheet-csv';
 
 export async function GET(request: NextRequest) {
     try {
@@ -90,14 +91,14 @@ export async function GET(request: NextRequest) {
         const csvRows = transactions.map((tx) => {
             const row = [
                 format(new Date(tx.date), 'dd.MM.yyyy', { locale: de }),
-                tx.receiptNumber || '',
-                `"${(tx.description || '').replace(/"/g, '""')}"`,
-                tx.category || '',
+                spreadsheetTextCell(tx.receiptNumber),
+                spreadsheetTextCell(tx.description, true),
+                spreadsheetTextCell(tx.category),
                 tx.type === 'EINNAHME' ? formatCurrency(tx.amount) : '',
                 tx.type === 'AUSGABE' ? formatCurrency(tx.amount) : '',
                 formatCurrency(tx.runningBalance),
                 tx.taxRelevant ? 'Ja' : 'Nein',
-                `"${(tx.notes || '').replace(/"/g, '""')}"`
+                spreadsheetTextCell(tx.notes, true)
             ];
             return row.join(';');
         });

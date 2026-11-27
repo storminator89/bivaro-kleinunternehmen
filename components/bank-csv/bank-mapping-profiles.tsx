@@ -1,4 +1,5 @@
 'use client';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,7 +74,7 @@ export function BankMappingProfiles({ mapping, parsed, hasSource, disabled, onAp
     try {
       const configuration = await createBankMappingProfileConfiguration(name, mapping, parsed);
       if (!alive.current) return;
-      await submit({ method: 'POST', payload: { id: update ? loaded!.id : crypto.randomUUID(), mutationId: crypto.randomUUID(), expectedRevision: update ? loaded!.latestRevision : 0, configuration } });
+      await submit({ method: 'POST', payload: { id: update ? loaded!.id : createBrowserRequestId(), mutationId: createBrowserRequestId(), expectedRevision: update ? loaded!.latestRevision : 0, configuration } });
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Zuordnung nicht vollständig.'); }
     finally { preparing.current = false; if (alive.current && !pending.current) { setBusy(false); onPending(false); } }
   }
@@ -87,7 +88,7 @@ export function BankMappingProfiles({ mapping, parsed, hasSource, disabled, onAp
       <div className="space-y-2 border-t pt-3"><Label htmlFor="bank-profile-name">Profilname</Label><Input id="bank-profile-name" value={name} maxLength={80} disabled={locked} placeholder="z. B. Geschäftskonto CSV" onChange={event => setName(event.target.value)} /></div>
       <label className={styles.confirmation}><input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={confirmed} disabled={locked || !parsed} onChange={event => setConfirmedSignature(event.target.checked ? configurationSignature : '')} /><span>Die Datei hat benannte, eindeutige Überschriften. Kontoalias, Spalten, Vorzeichen (auch Soll/Haben), Dezimalzeichen und Währung habe ich geprüft.</span></label>
       <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={locked || !parsed || !confirmed || !name.trim()} onClick={() => void save(false)}>Diese Zuordnung merken</Button><Button type="button" variant="outline" disabled={locked || !parsed || !confirmed || !name.trim() || !loaded || loaded.id !== selected} onClick={() => void save(true)}>Als neue Revision aktualisieren</Button></div>
-      {loaded && <div className="space-y-2 border-t pt-3"><label className={styles.confirmation}><input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={deleteConfirmed} disabled={locked} onChange={event => setDeleteConfirmed(event.target.checked)} /><span>Dieses Profil löschen; historische Quittungen nicht verändern.</span></label><Button type="button" variant="outline" disabled={locked || !deleteConfirmed || loaded.id !== selected} onClick={() => void submit({ method: 'DELETE', payload: { id: loaded.id, mutationId: crypto.randomUUID(), expectedRevision: loaded.latestRevision } })}>Profil löschen</Button></div>}
+      {loaded && <div className="space-y-2 border-t pt-3"><label className={styles.confirmation}><input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={deleteConfirmed} disabled={locked} onChange={event => setDeleteConfirmed(event.target.checked)} /><span>Dieses Profil löschen; historische Quittungen nicht verändern.</span></label><Button type="button" variant="outline" disabled={locked || !deleteConfirmed || loaded.id !== selected} onClick={() => void submit({ method: 'DELETE', payload: { id: loaded.id, mutationId: createBrowserRequestId(), expectedRevision: loaded.latestRevision } })}>Profil löschen</Button></div>}
       {message && <p role="status" className="text-sm">{message}</p>}{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {uncertain && <Button type="button" variant="outline" disabled={busy} onClick={() => pending.current && void submit(pending.current)}>Dieselbe Profilaktion erneut prüfen</Button>}
       {busy && <p role="status" className="text-xs text-muted-foreground">Profilaktion wird geprüft…</p>}

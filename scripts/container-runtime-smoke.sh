@@ -4,10 +4,10 @@ set -eu
 [ "$(id -u)" != 0 ]
 . /etc/os-release
 [ "$ID" = debian ] && [ "$VERSION_ID" = 13 ]
-[ "$(node --version)" = v22.23.4 ]
+[ "$(node --version)" = v22.23.5 ]
 sh /app/scripts/assert-no-ghostscript.sh
 dpkg-query -W openssl default-jre-headless util-linux util-linux-extra curl
-node -e 'if (require("/app/node_modules/next/package.json").version !== "16.4.1") process.exit(1)'
+node -e 'if (require("/app/node_modules/next/package.json").version !== "16.4.6") process.exit(1)'
 java -version
 echo '799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9  /opt/bivaro/einvoice/validator-1.6.3-standalone.jar' | sha256sum -c -
 timeout 30 java -jar /opt/bivaro/einvoice/validator-1.6.3-standalone.jar --help >/tmp/validator-help.txt

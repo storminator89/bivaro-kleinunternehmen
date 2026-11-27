@@ -1,3 +1,5 @@
+import { ProcessingCapacityError } from '@/lib/processing-limit';
+import { acquireBackupProcessingSlot } from '@/lib/backup-processing-limit';
 import { protectMutation } from '@/lib/request-security';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/get-user-id';
@@ -7,8 +9,10 @@ import { auditSecurityEvent } from '@/lib/audit-log';
 import { MAX_JSON_BACKUP_BYTES, readRequestBodyWithinLimit, RequestBodyLimitError } from '@/lib/resource-limits';
 
 async function postHandler(request: NextRequest) {
+  let release: (() => void) | undefined;
   try {
     const userId = await requireUserId();
+    release = acquireBackupProcessingSlot();
     const body = await readRequestBodyWithinLimit(request, MAX_JSON_BACKUP_BYTES);
     let backup: unknown;
     try {
@@ -31,6 +35,7 @@ async function postHandler(request: NextRequest) {
 
     return NextResponse.json({ preview });
   } catch (error) {
+    if (error instanceof ProcessingCapacityError) return NextResponse.json({ error: error.message, code: 'PROCESSING_BUSY' }, { status: error.status, headers: { 'Retry-After': '1' } });
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
@@ -45,6 +50,8 @@ async function postHandler(request: NextRequest) {
       { error: error instanceof Error ? error.message : 'Backup-Vorschau fehlgeschlagen' },
       { status: 400 }
     );
+  } finally {
+    release?.();
   }
 }
 

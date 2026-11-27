@@ -70,6 +70,13 @@ export function formatLocalBusinessDate(value: Date = new Date()): string {
   ].join('-');
 }
 
+/** Current day on the application's German business calendar. */
+export function berlinBusinessDate(value = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value);
+  const part = (type: string) => parts.find(entry => entry.type === type)!.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
 /** UTC calendar boundaries shared by ledger lists and their exports. */
 export function getLedgerDateFilter(range: string | null, now = new Date()): { gte: Date; lt: Date } | undefined {
   const year = now.getUTCFullYear();

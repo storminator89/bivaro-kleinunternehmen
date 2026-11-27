@@ -1,8 +1,14 @@
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
 import { createTestDatabase } from './helpers/database';
 
 const state = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock('@/lib/prisma', () => ({ get prisma() { return state.client; } }));
+vi.mock('@/lib/get-user-id', () => ({ requireUserId: async () => 'alice', UnauthorizedError: class extends Error {} }));
+vi.mock('@/lib/api-auth', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/api-auth')>(),
+  withApiAuth: (_request: Request, handler: (context: { userId: string }) => Promise<Response>) => handler({ userId: 'alice' }),
+}));
 vi.mock('@/lib/audit-log', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/audit-log')>();
   return { ...actual, auditCreate: vi.fn(), auditUpdate: vi.fn(), auditDelete: vi.fn(), createAuditLog: vi.fn() };
@@ -14,6 +20,8 @@ import { cashAmount, createCashTransaction, updateCashTransaction, deleteCashTra
 import { inTransaction } from '@/lib/db-transaction';
 import { getNextDocumentNumber, previewDocumentNumber } from '@/lib/invoice-numbers';
 import { updateInvoiceStatus } from '@/lib/invoice-payments';
+import * as sessionRecurring from '@/app/api/recurring-expenses/route';
+import * as bearerRecurring from '@/app/api/v1/recurring-expenses/route';
 
 let database: ReturnType<typeof createTestDatabase>;
 beforeAll(async () => {
@@ -24,24 +32,59 @@ afterAll(async () => { await database?.cleanup(); });
 
 describe('recurring schedule', () => {
   it('clamps February without skipping it and returns to day 31', () => {
-    const feb = calculateNextExecution('MONTHLY', 31, new Date(2026, 0, 31));
-    expect([feb.getMonth(), feb.getDate()]).toEqual([1, 28]);
+    const feb = calculateNextExecution('MONTHLY', 31, new Date('2026-01-31'));
+    expect(feb.toISOString()).toBe('2026-02-28T00:00:00.000Z');
     const march = calculateNextExecution('MONTHLY', 31, feb);
-    expect([march.getMonth(), march.getDate()]).toEqual([2, 31]);
-    expect(calculateNextExecution('YEARLY', 29, new Date(2024, 1, 29)).getDate()).toBe(28);
-    expect(firstExecution('MONTHLY', 1, new Date(2026, 0, 15)).getMonth()).toBe(1);
+    expect(march.toISOString()).toBe('2026-03-31T00:00:00.000Z');
+    expect(calculateNextExecution('YEARLY', 29, new Date('2024-02-29')).toISOString()).toBe('2025-02-28T00:00:00.000Z');
+    expect(firstExecution('MONTHLY', 1, new Date('2026-01-15')).toISOString()).toBe('2026-02-01T00:00:00.000Z');
   });
 
   it('catches up through a past end date exactly once across concurrent requests', async () => {
     const recurring = await database.client.recurringExpense.create({ data: {
       userId: 'alice', description: 'Monthly fixture', amount: 10, interval: 'MONTHLY', dayOfMonth: 31,
-      startDate: new Date(2026, 0, 31), nextExecution: new Date(2026, 0, 31), endDate: new Date(2026, 2, 31),
+      startDate: new Date('2026-01-31'), nextExecution: new Date('2026-01-31'), endDate: new Date('2026-03-31'),
     } });
     await Promise.all([1, 2].map(() => executeRecurringExpenses('alice', recurring.id, new Date(2026, 3, 15))));
     const entries = await database.client.expense.findMany({ where: { recurringExpenseId: recurring.id }, orderBy: { date: 'asc' } });
     expect(entries).toHaveLength(3);
-    expect(entries.map(item => item.date.getMonth())).toEqual([0, 1, 2]);
+    expect(entries.map(item => item.date.toISOString())).toEqual(['2026-01-31T00:00:00.000Z', '2026-02-28T00:00:00.000Z', '2026-03-31T00:00:00.000Z']);
     expect((await database.client.recurringExpense.findUniqueOrThrow({ where: { id: recurring.id } })).isActive).toBe(false);
+  });
+
+  it.each([
+    { path: '/api/recurring-expenses', api: sessionRecurring, status: 200 },
+    { path: '/api/v1/recurring-expenses', api: bearerRecurring, status: 201 },
+  ])('writes the validated amount and scheduled day via $path', async ({ path, api, status }) => {
+    const request = (method: string, body: object, id?: number) => new NextRequest(`http://localhost${path}${id ? `?id=${id}` : ''}`, {
+      method, headers: { 'content-type': 'application/json', authorization: 'Bearer test-key' }, body: JSON.stringify({ ...body, id }),
+    });
+    const description = `Recurring validation ${path}`;
+    const schedule = { description, interval: 'MONTHLY', startDate: '2026-01-01' };
+
+    for (const amount of ['0x10', 0.001]) {
+      expect((await api.POST(request('POST', { ...schedule, amount }))).status).toBe(400);
+    }
+    expect(await database.client.recurringExpense.count({ where: { description } })).toBe(0);
+
+    const created = await api.POST(request('POST', { ...schedule, amount: '12.34', dayOfMonth: '3e1' }));
+    expect(created.status).toBe(status);
+    const expense = await database.client.recurringExpense.findFirstOrThrow({ where: { description } });
+    expect(expense).toMatchObject({ amount: 12.34, dayOfMonth: 30 });
+    expect(expense.nextExecution.toISOString()).toBe('2026-01-30T00:00:00.000Z');
+
+    expect((await api.PUT(request('PUT', { amount: '0x10' }, expense.id))).status).toBe(400);
+    expect((await api.PUT(request('PUT', { amount: 0.001 }, expense.id))).status).toBe(400);
+    expect((await api.PUT(request('PUT', { amount: '20.30', dayOfMonth: '2e1' }, expense.id))).status).toBe(200);
+    const updated = await database.client.recurringExpense.findUniqueOrThrow({ where: { id: expense.id } });
+    expect(updated).toMatchObject({ amount: 20.30, dayOfMonth: 20 });
+    expect(updated.nextExecution.toISOString()).toBe('2026-01-20T00:00:00.000Z');
+
+    await database.client.recurringExpense.update({ where: { id: expense.id }, data: { amount: 12.345 } });
+    expect((await api.PUT(request('PUT', { amount: 12.345, description: `${description} legacy` }, expense.id))).status).toBe(200);
+    expect(await database.client.recurringExpense.findUniqueOrThrow({ where: { id: expense.id } })).toMatchObject({
+      amount: 12.345, description: `${description} legacy`,
+    });
   });
 });
 

@@ -13,6 +13,7 @@ import { PaymentHistory } from '@/components/payments/payment-history';
 import { PaymentAdjustmentPanel } from '@/components/payments/payment-adjustment-panel';
 import { readPaymentAdjustmentPreflight, type PaymentAdjustmentPreflight } from '@/lib/payment-adjustment-form';
 import { formatBusinessDateDisplay } from '@/lib/business-date';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 import { displayPaymentAmount, paymentAttempt, paymentFailure, paymentIdentityStorageKey, paymentPendingStorageKey, paymentInputCents, readPaymentEvents, readConfirmedPayment, readPaymentPreflight, recoverConfirmedPayment, validatePaymentFields, type ConfirmedPayment, type PaymentDraft, type PaymentPreflight, type PaymentHistoryEvent } from '@/lib/full-payment-form';
 
 type Props = {
@@ -184,7 +185,7 @@ function FullPaymentDialogForm({ invoice, onClose, onSuccess, tenantId }: Props 
       }
       const draft = uncertain && attempt.current
         ? attempt.current
-        : paymentAttempt(attempt.current, invoice.id, amount, paidAt, reference, () => crypto.randomUUID(), pendingKey.current ? pendingBaseline.current ?? preflight.summary.paidCents : preflight.summary.paidCents, pendingKey.current ? pendingLedgerVersion.current ?? undefined : preflight.ledgerVersion);
+        : paymentAttempt(attempt.current, invoice.id, amount, paidAt, reference, createBrowserRequestId, pendingKey.current ? pendingBaseline.current ?? preflight.summary.paidCents : preflight.summary.paidCents, pendingKey.current ? pendingLedgerVersion.current ?? undefined : preflight.ledgerVersion);
       let identityStorage: string | null = null;
       try {
         identityStorage = await paymentIdentityStorageKey(tenantId, invoice.id, draft.fingerprint);

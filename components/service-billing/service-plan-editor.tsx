@@ -1,4 +1,5 @@
 'use client';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -24,7 +25,7 @@ export function ServicePlanEditor({ plan, today, onClose, onSaved }: {
   onSaved: () => void;
 }) {
   const openerRef = useRef<HTMLElement | null>(null);
-  const [requestId] = useState(() => globalThis.crypto.randomUUID());
+  const [requestId] = useState(() => createBrowserRequestId());
   const [name, setName] = useState(plan?.name ?? '');
   const [customerId, setCustomerId] = useState(plan ? String(plan.customerId) : '');
   const [customers, setCustomers] = useState<{ id: number; name: string }[]>([]);

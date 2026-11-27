@@ -27,6 +27,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Combobox } from "@/components/ui/combobox";
+import { formatBusinessDateDisplay } from '@/lib/business-date';
 import { expensePercentageInput, parseExpensePercentage, EXPENSE_PERCENTAGE_ERROR } from "./expense-percentage";
 
 type RecurringExpense = {
@@ -525,7 +526,11 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
                 </TableRow>
               ) : (
                 recurringExpenses.map((expense) => {
-                  const isDue = new Date(expense.nextExecution) <= new Date();
+                  const nextExecution = new Date(expense.nextExecution);
+                  const isDue = nextExecution <= new Date();
+                  const executionDate = nextExecution.getTime() % 86_400_000 === 0
+                    ? formatBusinessDateDisplay(nextExecution)
+                    : nextExecution.toLocaleDateString('de-DE');
                   return (
                     <TableRow key={expense.id} className={!expense.isActive ? 'opacity-50' : ''}>
                       <TableCell>
@@ -540,7 +545,7 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
                       <TableCell>{INTERVAL_LABELS[expense.interval]}</TableCell>
                       <TableCell>
                         <span className={isDue && expense.isActive ? 'text-amber-600 font-medium' : ''}>
-                          {new Date(expense.nextExecution).toLocaleDateString('de-DE')}
+                          {executionDate}
                         </span>
                         {isDue && expense.isActive && (
                           <span className="ml-2 text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded">

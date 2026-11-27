@@ -1,3 +1,5 @@
+import { ProcessingCapacityError } from '@/lib/processing-limit';
+import { acquireBackupProcessingSlot } from '@/lib/backup-processing-limit';
 import { protectMutation } from '@/lib/request-security';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/get-user-id';
@@ -11,8 +13,10 @@ import {
 
 /** Restore a JSON backup atomically after complete validation. */
 async function postHandler(request: NextRequest) {
+  let release: (() => void) | undefined;
   try {
     const userId = await requireUserId();
+    release = acquireBackupProcessingSlot();
     const body = await readRequestBodyWithinLimit(request, MAX_JSON_BACKUP_BYTES);
     let backup: unknown;
     try {
@@ -53,6 +57,7 @@ async function postHandler(request: NextRequest) {
       results,
     });
   } catch (error) {
+    if (error instanceof ProcessingCapacityError) return NextResponse.json({ error: error.message, code: 'PROCESSING_BUSY' }, { status: error.status, headers: { 'Retry-After': '1' } });
     if (error instanceof UnauthorizedError) return unauthorizedResponse();
     if (error instanceof RequestBodyLimitError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
@@ -66,6 +71,8 @@ async function postHandler(request: NextRequest) {
       },
       { status },
     );
+  } finally {
+    release?.();
   }
 }
 

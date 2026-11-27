@@ -1,3 +1,4 @@
+import { browserSha256 } from '@/lib/browser-sha256';
 import { BANK_IMPORT_MAPPING_VERSION, BANK_IMPORT_PARSER_VERSION, BankImportError, bankImportUuid, parseBankImportMapping } from './bank-import-contract';
 import { buildBankCsvPreview, type BankCsvDelimiter, type BankCsvMapping, type BankCsvParsed } from './bank-csv';
 
@@ -54,8 +55,7 @@ export async function bankMappingHeaderHashes(headers: string[]): Promise<string
   // A headerless export's leading date/amount must never become reusable structure.
   if (normalized.length < 2 || normalized.length > 64 || normalized.some(value => !value || !/\p{L}/u.test(value) || /^\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}(?:\s|$)/u.test(value)) || new Set(normalized.map(value => value.toLocaleLowerCase('de-DE'))).size !== normalized.length) throw new BankImportError('Keine eindeutige Kopfzeile erkannt. Für Profile sind benannte, eindeutige Überschriften erforderlich; Dateien ohne Kopfzeile bitte nicht als Profil speichern.');
   return Promise.all(normalized.map(async value => {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`bivaro-bank-header-v1:${value}`));
-    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    return browserSha256(`bivaro-bank-header-v1:${value}`);
   }));
 }
 export async function applyBankMappingProfile(configuration: BankMappingProfileConfiguration, parsed: BankCsvParsed): Promise<{ mapping: BankCsvMapping; matches: boolean }> {

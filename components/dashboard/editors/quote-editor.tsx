@@ -4,6 +4,7 @@
  * honest: pass (46) · chrome: pass (47) · tokens: pass (48) · mobile: pass (34, 49–57)
  */
 "use client";
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 import { ServiceArticlePicker } from "@/components/dashboard/service-article-picker";
 
 import { useState, useEffect, useCallback, useRef, type SyntheticEvent } from "react";
@@ -521,7 +522,7 @@ export function QuoteEditor({
         savingRef.current = true;
         setIsGenerating(true);
         try {
-            generatedRequestIdRef.current ??= crypto.randomUUID();
+            generatedRequestIdRef.current ??= createBrowserRequestId();
             const pdfBytes = await generatePDFBytes();
             if (!activeRef.current) return;
             const blob = new Blob([pdfBytes as BlobPart], { type: 'application/pdf' });

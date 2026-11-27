@@ -24,7 +24,7 @@ async function temporaryPackage(run: (root: string, directory: string) => Promis
   const directory = path.join(root, 'legacy', 'build');
   try {
     await mkdir(directory, { recursive: true });
-    await writeFile(path.join(root, 'package.json'), JSON.stringify({ version: '6.4.299' }));
+    await writeFile(path.join(root, 'package.json'), JSON.stringify({ version: '6.5.438' }));
     await copyFile(officialFile, path.join(directory, 'pdf.worker.mjs'));
     await run(root, directory);
   } finally { await rm(root, { recursive: true, force: true }); }

@@ -30,7 +30,7 @@ export function isRequestBodyWithinLimit(request: Request, maxBytes: number): bo
 }
 
 /** Read a request body while counting actual bytes, including chunked bodies. */
-export async function readRequestBodyWithinLimit(request: Request, maxBytes: number): Promise<Uint8Array> {
+export async function readRequestBodyWithinLimit(request: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
   if (!isRequestBodyWithinLimit(request, maxBytes)) {
     throw new RequestBodyLimitError();
   }
@@ -63,7 +63,7 @@ export async function readRequestBodyWithinLimit(request: Request, maxBytes: num
 }
 
 /** Recreate a request after bounded body reading so FormData/JSON parsers see the bytes. */
-export function requestWithBody(request: Request, body: Uint8Array): Request {
+export function requestWithBody(request: Request, body: Uint8Array<ArrayBuffer>): Request {
   const headers = new Headers(request.headers);
   headers.delete('content-length');
   headers.set('content-length', String(body.byteLength));

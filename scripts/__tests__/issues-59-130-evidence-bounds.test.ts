@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { acceptedWorkflowSha256 } from './helpers/accepted-workflow';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -16,7 +16,7 @@ const namesIn = (source: string) => [...source.matchAll(/allowed = \{([\s\S]*?)\
 describe('bounded reconstructed issue59/130 hosted evidence', () => {
   it('preserves every byte of accepted main workflow and its209 exact names and28 MiB budget', () => {
     expect(start).toBeGreaterThan(0);
-    expect(createHash('sha256').update(accepted).digest('hex')).toBe('01f108c37c955be960f4732f0e6d4a2edd490abee0ecd733d9b97ae53f7dad71');
+    expect(acceptedWorkflowSha256(accepted)).toBe('01f108c37c955be960f4732f0e6d4a2edd490abee0ecd733d9b97ae53f7dad71');
     expect(namesIn(accepted)).toHaveLength(209);
     expect(new Set(namesIn(accepted)).size).toBe(209);
     expect(accepted).toContain('max 28 MiB total output');

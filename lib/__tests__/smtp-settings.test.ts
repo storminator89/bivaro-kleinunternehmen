@@ -141,12 +141,32 @@ describe("SMTP settings", () => {
     expect(await database.client.smtpSettings.count()).toBe(0);
   });
 
-  it("accepts a password from the environment when creating the first database override", async () => {
+  it("accepts the environment password only for the same SMTP destination and account", async () => {
+    vi.stubEnv("SMTP_HOST", validSettings.host.toUpperCase());
+    vi.stubEnv("SMTP_PORT", String(validSettings.port));
+    vi.stubEnv("SMTP_SECURE", String(validSettings.secure));
+    vi.stubEnv("SMTP_USER", validSettings.user);
     vi.stubEnv("SMTP_PASSWORD", "env-password-fixture");
+    const rejected = await PUT(request({ ...validSettings, host: "other.example.test" }));
+    expect(rejected.status).toBe(400);
+    expect(await database.client.smtpSettings.count()).toBe(0);
     const response = await PUT(request(validSettings));
     expect(response.status).toBe(200);
     expect((await response.json()).passwordConfigured).toBe(true);
     expect((await resolveSmtpConfiguration()).auth).toEqual({ user: validSettings.user, pass: "env-password-fixture" });
+  });
+
+  it.each([
+    { host: "other.example.test" },
+    { port: 2525 },
+    { secure: true },
+    { user: "other@example.test" },
+  ])("requires a new stored password for %j", async changed => {
+    expect((await PUT(request({ ...validSettings, password: "original-fixture" }))).status).toBe(200);
+    expect((await PUT(request({ ...validSettings, ...changed }))).status).toBe(400);
+    expect(await resolveSmtpConfiguration()).toMatchObject({ ...validSettings, auth: { pass: "original-fixture" } });
+    expect((await PUT(request({ ...validSettings, ...changed, password: "replacement-fixture" }))).status).toBe(200);
+    expect(await resolveSmtpConfiguration()).toMatchObject({ ...validSettings, ...changed, auth: { pass: "replacement-fixture" } });
   });
 
   it("reports a readable error when the encryption secret is unavailable or rotated", async () => {

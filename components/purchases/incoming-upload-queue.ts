@@ -1,3 +1,4 @@
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 import type { IncomingDocumentResponse } from '@/lib/purchase-documents/types';
 import { errorMessage, IncomingRequestError, incomingResponseError, validateIncomingFile } from './incoming-document-ui';
 
@@ -35,7 +36,7 @@ export class IncomingUploadQueue {
     this.manualBatch = files.length > 1;
     this.entries = files.map(file => {
       const message = validateIncomingFile(file);
-      return { requestId: crypto.randomUUID(), fileName: file.name, size: file.size, file: message ? null : file,
+      return { requestId: createBrowserRequestId(), fileName: file.name, size: file.size, file: message ? null : file,
         state: message ? 'failed' : 'queued', progress: null, message, documentId: null, retryable: false };
     });
     this.changed();

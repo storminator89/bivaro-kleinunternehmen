@@ -2,6 +2,7 @@ import { quoteCreateFingerprintForInvoice, quoteCreateRequestId, quoteCreatePdfS
 import { DocumentNumberingError } from '@/lib/document-numbering-policy';
 import { consumeDocumentNumberSelection } from '@/lib/invoice-numbers';
 import { inTransaction } from '@/lib/db-transaction';
+import { calculateInvoiceAmounts } from '@/lib/invoice-calculation';
 import { quoteBusinessToday, QUOTE_ACTION_FILTERS, type QuoteActionFilter } from '@/lib/quote-workflow';
 import { parseBusinessDate } from '@/lib/business-date';
 import { protectMutation, MAX_API_JSON_BODY_BYTES } from '@/lib/request-security';
@@ -18,6 +19,29 @@ import {
   MAX_INVOICE_UPLOAD_BYTES,
   MAX_JSON_REQUEST_BYTES,
 } from '@/lib/resource-limits';
+
+function validateQuoteAmounts(data: Record<string, unknown>, submittedTotal: number | null) {
+    const { items, taxMode, totalAmount } = data;
+    // File-only imports, including older imports without declared totals, have no price evidence to compare.
+    if (items === undefined || (submittedTotal === null && totalAmount == null)) return;
+    let calculatedTotal: number;
+    try {
+        if (!Array.isArray(items)) throw new Error();
+        if (items.some(item => {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+            const { taxRate = 0, taxCategory } = item;
+            if (taxMode === 'small-business') return taxRate !== 0 || (taxCategory !== undefined && taxCategory !== 'E');
+            if (taxCategory === undefined) return false;
+            return taxRate > 0 ? taxCategory !== 'S' : taxCategory !== 'E' && taxCategory !== 'Z';
+        })) throw new Error();
+        calculatedTotal = calculateInvoiceAmounts(items).grossAmount;
+    } catch {
+        throw new DocumentNumberingError('Die Angebotspositionen oder ihre Steuersätze sind ungültig.', 400, 'QUOTE_AMOUNTS_INVALID');
+    }
+    if ((submittedTotal !== null && submittedTotal !== calculatedTotal) || (totalAmount != null && totalAmount !== calculatedTotal)) {
+        throw new DocumentNumberingError('Die Angebotssumme stimmt nicht mit den Positionen überein.', 400, 'QUOTE_AMOUNTS_INVALID');
+    }
+}
 
 export async function GET(request: Request) {
     try {
@@ -180,6 +204,7 @@ async function postHandler(request: Request) {
                   checkReplay(receipt.invoice); return { quote: receipt.invoice, idempotent: true };
                 }
               }
+              validateQuoteAmounts(parsedData as Record<string, unknown>, amount);
               await consumeDocumentNumberSelection(tx, userId, 'QUOTE', quoteDateValue.getFullYear(), normalizedQuoteNumber, input.numberingSelection, (parsedData as Record<string, unknown>).createdBy === 'bivaro');
               const quote = await tx.invoice.create({
                 data: {

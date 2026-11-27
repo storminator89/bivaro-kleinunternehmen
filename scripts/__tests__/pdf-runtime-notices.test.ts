@@ -19,7 +19,7 @@ async function fixture() {
   const packages = {
     'node_modules/pdfkit': { name: 'pdfkit', version: '0.20.2', license: 'MIT', dependencies: { shared: '1' } },
     'node_modules/fontkit': { name: 'fontkit', version: '2.0.4', license: 'MIT', dependencies: { shared: '2' } },
-    'node_modules/pdfjs-dist': { name: 'pdfjs-dist', version: '6.4.299', license: 'Apache-2.0' },
+    'node_modules/pdfjs-dist': { name: 'pdfjs-dist', version: '6.5.438', license: 'Apache-2.0' },
     'node_modules/shared': { name: 'shared', version: '1.0.0', license: 'MIT' },
     'node_modules/fontkit/node_modules/shared': { name: 'shared', version: '2.0.0', license: 'BSD-3-Clause' },
   };
@@ -74,7 +74,7 @@ describe('offline PDF runtime notice packaging (synthetic files only)', () => {
     const first = await collectPdfNotices(root);
     const second = await collectPdfNotices(root);
     expect([...first.files]).toEqual([...second.files]);
-    expect(first.manifest.packages.map(item => `${item.name}@${item.version}`).sort()).toEqual(['fontkit@2.0.4', 'pdfjs-dist@6.4.299', 'pdfkit@0.20.2', 'shared@1.0.0', 'shared@2.0.0']);
+    expect(first.manifest.packages.map(item => `${item.name}@${item.version}`).sort()).toEqual(['fontkit@2.0.4', 'pdfjs-dist@6.5.438', 'pdfkit@0.20.2', 'shared@1.0.0', 'shared@2.0.0']);
     expect(first.files.get('licenses/npm/pdfkit/LICENSE')?.toString()).toBe('Exact synthetic license 0.20.2\r\n');
     expect(first.files.get('licenses/invoice-fonts/FONT-LICENSE.txt')).toEqual(await readFile(path.join(root, 'public/fonts/invoice/FONT-LICENSE.txt')));
     const fontkit = first.manifest.packages.find(item => item.name === 'fontkit');

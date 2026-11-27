@@ -1,4 +1,5 @@
 'use client';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -152,10 +153,10 @@ export function BankAllocationRow({ initialRow, accountScope = null, onPendingCh
     if (!attempt.current) {
       const checked = preflight!;
       attempt.current = checked.row.assignment ? { kind: 'move', bindingStableKey: checked.row.assignment.bindingStableKey, input: {
-        invoiceId: checked.selection!.invoiceId, idempotencyKey: crypto.randomUUID(), expectedAllocationRevision: checked.row.assignment.allocationRevision,
+        invoiceId: checked.selection!.invoiceId, idempotencyKey: createBrowserRequestId(), expectedAllocationRevision: checked.row.assignment.allocationRevision,
         expectedSourceLedgerVersion: checked.row.assignment.allocatedInvoice.ledgerVersion, expectedTargetLedgerVersion: checked.selection!.ledgerVersion,
         actionDate, reason: reason.normalize('NFC').trim(), cashNeutralReviewed: true,
-      } } : { kind: 'record', input: { invoiceId: checked.selection!.invoiceId, idempotencyKey: crypto.randomUUID(), expectedLedgerVersion: checked.selection!.ledgerVersion, expectedRowEvidenceHash: checked.row.rowEvidenceHash, reviewed: true, receiptConfirmed: true } };
+      } } : { kind: 'record', input: { invoiceId: checked.selection!.invoiceId, idempotencyKey: createBrowserRequestId(), expectedLedgerVersion: checked.selection!.ledgerVersion, expectedRowEvidenceHash: checked.row.rowEvidenceHash, reviewed: true, receiptConfirmed: true } };
     }
     const frozen = attempt.current;
     const earlier = freshReview ? recoveryEntry : null;

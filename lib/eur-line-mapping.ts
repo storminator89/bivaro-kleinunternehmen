@@ -8,6 +8,7 @@
  */
 
 import { EURLineDefinition } from '@/types/eur-export';
+import { spreadsheetTextCell } from '@/lib/spreadsheet-csv';
 
 export type SupportedEURYear = 2024 | 2025 | 2026;
 
@@ -282,41 +283,38 @@ export function generateElsterCSV(
     let csv = BOM;
     csv += 'Anlage EÜR - CSV-Übertragungshilfe (keine ELSTER-Einreichung)\n';
     csv += `Veranlagungsjahr: ${year}\n`;
-    if (options?.mappingVersion) csv += `Mappingversion: ${options.mappingVersion}\n`;
-    if (options?.sourceVersion) csv += `Quellenversion: ${csvCell(options.sourceVersion)}\n`;
-    if (options?.sourceSha256) csv += `Quellen-SHA256: ${options.sourceSha256}\n`;
-    if (options?.checkedScope) csv += `Prüfumfang: ${csvCell(options.checkedScope)}\n`;
-    for (const source of options?.sourceReferences ?? []) csv += `Quelle: ${csvCell(source)}\n`;
-    if (companyName) csv += `Betrieb: ${csvCell(companyName)}\n`;
-    if (taxNumber) csv += `Steuernummer: ${csvCell(taxNumber)}\n`;
+    if (options?.mappingVersion) csv += `${spreadsheetTextCell(`Mappingversion: ${options.mappingVersion}`)}\n`;
+    if (options?.sourceVersion) csv += `${spreadsheetTextCell(`Quellenversion: ${options.sourceVersion}`)}\n`;
+    if (options?.sourceSha256) csv += `${spreadsheetTextCell(`Quellen-SHA256: ${options.sourceSha256}`)}\n`;
+    if (options?.checkedScope) csv += `${spreadsheetTextCell(`Prüfumfang: ${options.checkedScope}`)}\n`;
+    for (const source of options?.sourceReferences ?? []) csv += `${spreadsheetTextCell(`Quelle: ${source}`)}\n`;
+    if (companyName) csv += `${spreadsheetTextCell(`Betrieb: ${companyName}`)}\n`;
+    if (taxNumber) csv += `${spreadsheetTextCell(`Steuernummer: ${taxNumber}`)}\n`;
     csv += 'Hinweis: Diese Datei ist eine Arbeitsunterlage für die Übertragung durch eine fachkundige Person.\n\n';
     csv += 'Zeile;Bezeichnung;Betrag (EUR)\n';
     const sortedLines = [...lines].sort((a, b) => a.lineNumber - b.lineNumber);
     for (const line of sortedLines) {
-        if (line.amount !== 0) csv += `${line.lineNumber};${csvCell(line.name)};${formatAmountForElster(line.amount)}\n`;
+        if (line.amount !== 0) csv += `${line.lineNumber};${spreadsheetTextCell(line.name)};${formatAmountForElster(line.amount)}\n`;
     }
     if (options?.corrections && options.corrections.length > 0) {
         csv += '\nKorrekturen / Erstattungen (Prüfspur)\n';
         csv += 'Buchungs-ID;Geschäftstag;Beschreibung;Kategorie;Betrag (EUR);EÜR-Zeile;Grund;Ursprungs-ID\n';
         for (const correction of options.corrections) {
             const cells = [
-                correction.expenseId ?? '', correction.date.slice(0, 10), correction.description ?? '', correction.category,
-                formatAmountForElster(correction.amount), correction.lineNumber ?? '', correction.correctionReason,
+                correction.expenseId ?? '', spreadsheetTextCell(correction.date.slice(0, 10)),
+                spreadsheetTextCell(correction.description), spreadsheetTextCell(correction.category),
+                formatAmountForElster(correction.amount), correction.lineNumber ?? '', spreadsheetTextCell(correction.correctionReason),
                 correction.originalExpenseId ?? '',
-            ].map(value => csvCell(String(value)));
+            ];
             csv += `${cells.join(';')}\n`;
         }
     }
     if (options?.warnings && options.warnings.length > 0) {
         csv += '\nPrüfhinweise\n';
         csv += 'Hinweis\n';
-        for (const warning of options.warnings) csv += `${csvCell(warning)}\n`;
+        for (const warning of options.warnings) csv += `${spreadsheetTextCell(warning)}\n`;
     }
     return csv;
-}
-
-function csvCell(value: string): string {
-    return /[;"\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
 export function getDefaultIncomeLineForKleinunternehmer(year = 2025): number {

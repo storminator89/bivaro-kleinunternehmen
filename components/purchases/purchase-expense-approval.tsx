@@ -1,4 +1,5 @@
 'use client';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import { useEffect, useRef, useState } from 'react';
 import { ReviewLink as Link } from '@/components/purchases/review-link';
@@ -83,7 +84,7 @@ export function PurchaseExpenseApproval({ document, onApproved, onBack, onReload
     try {
       const key = identityKey.current ?? await approvalIdentityKey(tenantId, document.id, input);
       identityKey.current = key;
-      request ??= { ...input, approvalRequestId: storedApprovalId(sessionStorage.getItem(key)) ?? crypto.randomUUID() };
+      request ??= { ...input, approvalRequestId: storedApprovalId(sessionStorage.getItem(key)) ?? createBrowserRequestId() };
       sessionStorage.setItem(key, request.approvalRequestId);
     } catch {
       setError('Die sichere Wiederholungskennung konnte nicht erstellt oder in diesem Tab gespeichert werden. Bitte eine sichere HTTPS-Verbindung und erlaubte Tab-Speicherung prüfen; es wurde keine Buchung gestartet.');

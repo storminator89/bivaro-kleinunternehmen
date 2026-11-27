@@ -1,3 +1,4 @@
+import { browserSha256 } from '@/lib/browser-sha256';
 import { parseBusinessDate } from '@/lib/business-date';
 import type { EffectivePayment, RootCapabilities, PaymentLedgerV3 } from '@/lib/payment-journal/allocation-contract';
 import { paymentAmountInput, paymentInputCents, readPaymentEvents, readPaymentLedger, readPaymentSummary, readEffectivePayments, readRootCapabilities, readOriginAssignments, readPaymentAllocationHistory, type PaymentAllocationHistoryEvent, type PaymentHistoryEvent, type PaymentLedger, type PaymentSummary } from '@/lib/full-payment-form';
@@ -147,8 +148,7 @@ export function readConfirmedPaymentAdjustment(value: unknown, draft: PaymentAdj
   } catch { throw new Error(confirmationMessage); }
 }
 export async function adjustmentFingerprintHash(fingerprint: string): Promise<string> {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprint));
-  return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, '0')).join('');
+  return browserSha256(fingerprint);
 }
 export function adjustmentPendingStorageKey(tenantId: string, invoiceId: number): string { return `bivaro:payment-adjustment-pending:${encodeURIComponent(tenantId)}:${invoiceId}`; }
 export function readPendingAdjustment(value: string | null): PendingAdjustment | null {

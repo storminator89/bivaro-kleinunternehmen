@@ -1,4 +1,5 @@
 "use client";
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -265,7 +266,7 @@ function CustomerServices({ customerId, onPendingChange }: { customerId: number;
       if (mode === 'quantity' && (!Number.isFinite(amount) || amount <= 0)) throw new Error('Bitte eine Menge größer als 0 eingeben.');
       const minutes = mode === 'duration' ? parseManualDuration(duration) : null;
       const command = captureRef.current ?? {
-        captureKey: crypto.randomUUID(), customerId,
+        captureKey: createBrowserRequestId(), customerId,
         projectId: projectId ? Number(projectId) : null,
         serviceDate, description: description.trim(),
         ...(minutes === null ? { quantity: amount, unit } : { duration: formatManualDuration(minutes) }),

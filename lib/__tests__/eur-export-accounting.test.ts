@@ -54,4 +54,12 @@ describe('versioned EÜR working paper', () => {
     expect(csv).toContain('Korrekturen / Erstattungen (Prüfspur)');
     expect(csv).toContain('-20,00');
   });
+
+  it('keeps correction text literal and signed amounts numeric', () => {
+    const csv = generateElsterCSV([], 2025, 'Betrieb;Test\nAbteilung', undefined, {
+      corrections: [{ date: '2025-04-01', description: ' =text', category: 'Ware;Material', amount: -20, lineNumber: 60, correctionReason: '@Hinweis' }],
+    });
+    expect(csv).toContain('"Betrieb: Betrieb;Test\nAbteilung"');
+    expect(csv).toContain(";2025-04-01;' =text;\"Ware;Material\";-20,00;60;'@Hinweis;");
+  });
 });

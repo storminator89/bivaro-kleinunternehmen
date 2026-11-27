@@ -1,13 +1,15 @@
 import {
   AccountingExpense,
   AccountingIncome,
+  applyDeductiblePercentage,
+  calculateExpenseBaseForYear,
   calculateExpenseDeductionForRange,
-  calculateExpenseDeductionForYear,
   getDateRange,
+  getDeductiblePercentage,
   getIncomeAccountingDate,
-  isDateInCalendarYear,
   isDateInRange,
   isIncludedIncome,
+  roundAccountingAmount,
   type AccountingTimeRange,
 } from "@/lib/accounting";
 import { isPrivateWithdrawal } from "@/lib/private-categories";
@@ -56,10 +58,6 @@ function dateOnlyRange(year: number) {
   };
 }
 
-function roundCents(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
-}
-
 /**
  * Aggregate the complete server-side accounting input into a compact DTO.
  * No list endpoint or client pagination is involved here. The function is
@@ -86,39 +84,24 @@ export function buildTaxSummary(input: TaxSummaryInput): TaxSummary {
   // An AfA asset acquired before the selected year remains part of the
   // annual accounting view while a one-off expense is selected by its
   // transaction date. Non-tax-relevant counts still use the period only.
-  const accountingExpenses = annualBasis
-    ? input.expenses.filter((expense) =>
-      (expense.depreciationYears ?? 0) > 0
-        ? calculateExpenseDeductionForYear(expense, targetYear) !== 0
-        : isDateInRange(expense.date, range),
-    )
-    : periodExpenses;
-
-  const includedIncomes = allIncomesInRange.filter(isIncludedIncome);
-  const includedExpenses = accountingExpenses.filter((expense) => {
-    if (isPrivateWithdrawal(expense.category)) return false;
-    if (!annualBasis) return isDateInRange(expense.date, range);
-    return expense.taxRelevant && calculateExpenseDeductionForYear(expense, targetYear) !== 0;
+  const expenseAmounts = (annualBasis ? input.expenses : periodExpenses).map((expense) => {
+    const base = annualBasis
+      ? calculateExpenseBaseForYear(expense, targetYear)
+      : calculateExpenseDeductionForRange({ ...expense, taxDeductiblePercentage: 100 }, range);
+    const percentage = getDeductiblePercentage(expense.taxDeductiblePercentage);
+    return { base, percentage, deductible: applyDeductiblePercentage(base, percentage) };
   });
 
-  const totalIncome = includedIncomes.reduce((sum, income) => sum + income.amount, 0);
-  const totalExpenses = includedExpenses.reduce((sum, expense) => sum + (
-    annualBasis
-      ? calculateExpenseDeductionForYear(expense, targetYear)
-      : calculateExpenseDeductionForRange(expense, range)
-  ), 0);
+  const includedIncomes = allIncomesInRange.filter(isIncludedIncome);
+  const includedExpenses = expenseAmounts.filter(({ deductible }) => deductible !== 0);
 
-  const partialDeductionShortfall = accountingExpenses.reduce((sum, expense) => {
-    if (!expense.taxRelevant || isPrivateWithdrawal(expense.category)) return sum;
-    const percentage = expense.taxDeductiblePercentage ?? 100;
-    if (percentage >= 100) return sum;
-    const base = annualBasis
-      ? ((expense.depreciationYears ?? 0) > 0
-        ? calculateExpenseDeductionForYear({ ...expense, taxDeductiblePercentage: 100 }, targetYear)
-        : (isDateInCalendarYear(expense.date, targetYear) ? expense.amount : 0))
-      : expense.amount;
-    return sum + base * (1 - percentage / 100);
-  }, 0);
+  const totalIncome = roundAccountingAmount(includedIncomes.reduce((sum, income) => sum + income.amount, 0));
+  const totalExpenses = roundAccountingAmount(includedExpenses.reduce((sum, { deductible }) => sum + deductible, 0));
+  const profit = roundAccountingAmount(totalIncome - totalExpenses);
+  const partialDeductionShortfall = expenseAmounts.reduce(
+    (sum, { base, deductible, percentage }) => percentage < 100 ? sum + (base - deductible) : sum,
+    0,
+  );
 
   const nonTaxRelevantIncomes = allIncomesInRange.filter((income) => !income.taxRelevant);
   const nonTaxRelevantExpenses = periodExpenses.filter((expense) =>
@@ -133,7 +116,7 @@ export function buildTaxSummary(input: TaxSummaryInput): TaxSummary {
   if (!annualBasis) {
     warnings.push("Der ausgewählte Zeitraum ist kein vollständiges Veranlagungsjahr; Steuerwerte sind eine Periodenansicht.");
   }
-  if (totalIncome - totalExpenses < 0) {
+  if (profit < 0) {
     warnings.push("Verlustfälle, Verlustvortrag und Verlustrücktrag werden nicht als endgültige Einkommensteuer berechnet.");
   }
 
@@ -148,17 +131,17 @@ export function buildTaxSummary(input: TaxSummaryInput): TaxSummary {
     ruleSource: rules.source,
     generatedAt: new Date().toISOString(),
     dataAsOf: now.toISOString(),
-    totalIncome: roundCents(totalIncome),
-    totalExpenses: roundCents(totalExpenses),
-    profit: roundCents(totalIncome - totalExpenses),
+    totalIncome,
+    totalExpenses,
+    profit,
     incomeCount: includedIncomes.length,
     expenseCount: includedExpenses.length,
     sourceCount: includedIncomes.length + includedExpenses.length,
     nonTaxRelevantIncomeCount: nonTaxRelevantIncomes.length,
-    nonTaxRelevantIncomeAmount: roundCents(nonTaxRelevantIncomes.reduce((sum, income) => sum + income.amount, 0)),
+    nonTaxRelevantIncomeAmount: roundAccountingAmount(nonTaxRelevantIncomes.reduce((sum, income) => sum + income.amount, 0)),
     nonTaxRelevantExpenseCount: nonTaxRelevantExpenses.length,
-    nonTaxRelevantExpenseAmount: roundCents(nonTaxRelevantExpenses.reduce((sum, expense) => sum + expense.amount, 0)),
-    partialDeductionShortfall: roundCents(partialDeductionShortfall),
+    nonTaxRelevantExpenseAmount: roundAccountingAmount(nonTaxRelevantExpenses.reduce((sum, expense) => sum + expense.amount, 0)),
+    partialDeductionShortfall: roundAccountingAmount(partialDeductionShortfall),
     warnings,
   };
 }

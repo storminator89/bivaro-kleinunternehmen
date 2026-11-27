@@ -11,8 +11,8 @@ import { ProcessingCapacityError } from '@/lib/processing-limit';
 import { MAX_PDF_INPUT_BYTES, RequestBodyLimitError } from '@/lib/resource-limits';
 const source=new TextEncoder().encode('%PDF-synthetic-handler-fixture'), output=new TextEncoder().encode('%PDF-synthetic-verified-output');
 function request(options:{pdf?:Uint8Array;xml?:Uint8Array;number?:string}={}){
-  const form=new FormData();form.set('pdf',new Blob([options.pdf??source],{type:'application/pdf'}),'foreign.pdf');
-  form.set('xml',new Blob([options.xml??new TextEncoder().encode('\uFEFF<synthetic/>')],{type:'text/xml'}),'invoice.xml');
+  const form=new FormData();form.set('pdf',new Blob([new Uint8Array(options.pdf??source)],{type:'application/pdf'}),'foreign.pdf');
+  form.set('xml',new Blob([new Uint8Array(options.xml??new TextEncoder().encode('\uFEFF<synthetic/>'))],{type:'text/xml'}),'invoice.xml');
   form.set('invoiceNumber',options.number??'FOREIGN-1');
   return new Request('http://localhost/api/pdfa3',{method:'POST',body:form});
 }

@@ -1,3 +1,4 @@
+import { acquireBackupProcessingSlot } from '@/lib/backup-processing-limit';
 import { protectMutation } from '@/lib/request-security';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/get-user-id';
@@ -16,8 +17,10 @@ import {
 } from '@/lib/resource-limits';
 
 async function postHandler(request: NextRequest) {
+  let release: (() => void) | undefined;
   try {
     const userId = await requireUserId();
+    release = acquireBackupProcessingSlot();
     const boundedBody = await readRequestBodyWithinLimit(request, MAX_BACKUP_ZIP_BYTES + 128 * 1024);
     const formData = await requestWithBody(request, boundedBody).formData();
     const file = formData.get('file');
@@ -79,6 +82,8 @@ async function postHandler(request: NextRequest) {
       { error: error instanceof Error ? error.message : 'Backup-Vorschau fehlgeschlagen' },
       { status: 400 }
     );
+  } finally {
+    release?.();
   }
 }
 

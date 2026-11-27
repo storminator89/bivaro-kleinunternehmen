@@ -189,13 +189,20 @@ export async function listPurchaseDocuments(userId: string, params: URLSearchPar
     return { documents: documents.map(document => sourceDto(document, document.parseStatus === 'PARSED' ? projectedPreview(previews.get(document.id)) : null)), total, page, limit, supplierTaskToday: taskFilters.today };
   });
 }
-async function findReplay(userId: string, requestId: string, sha256: string): Promise<PurchaseDocument | null> {
-  const keyed = await prisma.purchaseDocument.findUnique({ where: { userId_uploadRequestId: { userId, uploadRequestId: requestId } } });
+async function findReplay(userId: string, requestId: string, sha256: string): Promise<number | null> {
+  // Both identities must see the same snapshot. A concurrent commit between
+  // separate lookups can otherwise misclassify a same-key replay as a duplicate.
+  const matches = await prisma.purchaseDocument.findMany({
+    where: { userId, OR: [{ uploadRequestId: requestId }, { originalSha256: sha256 }] },
+    select: { id: true, originalSha256: true, uploadRequestId: true },
+    take: 2,
+  });
+  const keyed = matches.find(document => document.uploadRequestId === requestId);
   if (keyed) {
     if (keyed.originalSha256 !== sha256) throw new PurchaseDocumentError('Dieser Uploadschlüssel wurde bereits für ein anderes Original verwendet.', 409, 'UPLOAD_REQUEST_CONFLICT');
-    return keyed;
+    return keyed.id;
   }
-  const duplicate = await prisma.purchaseDocument.findUnique({ where: { userId_originalSha256: { userId, originalSha256: sha256 } } });
+  const duplicate = matches[0];
   if (duplicate) throw new PurchaseDocumentError('Dieses Original ist bereits archiviert.', 409, 'EXACT_FILE_DUPLICATE', duplicate.id);
   return null;
 }
@@ -226,7 +233,7 @@ async function saveParseResult(document: PurchaseDocument, bytes: Buffer): Promi
 export async function intakePurchaseDocument(input: { userId: string; requestId: string; originalFileName: string; mediaType: PurchaseMediaType; bytes: Buffer; analysisMode?: 'manual' }): Promise<{ document: IncomingDocument; replayed: boolean }> {
   const sha256 = originalHash(input.bytes);
   const replay = await findReplay(input.userId, input.requestId, sha256);
-  if (replay) return { document: await purchaseDocumentDetail(input.userId, replay.id), replayed: true };
+  if (replay !== null) return { document: await purchaseDocumentDetail(input.userId, replay), replayed: true };
   let storedFileName: string | null = null;
   let created: PurchaseDocument;
   try {
@@ -242,7 +249,7 @@ export async function intakePurchaseDocument(input: { userId: string; requestId:
     if (storedFileName) await cleanupNewFile(input.userId, storedFileName);
     if ((error as { code?: string }).code === 'P2002') {
       const winner = await findReplay(input.userId, input.requestId, sha256);
-      if (winner) return { document: await purchaseDocumentDetail(input.userId, winner.id), replayed: true };
+      if (winner !== null) return { document: await purchaseDocumentDetail(input.userId, winner), replayed: true };
     }
     throw error;
   }

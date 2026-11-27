@@ -35,7 +35,7 @@ let firstId: number;
 const xml = (number: string, seller = 'Supplier Alpha', currency = 'EUR', root = 'Invoice', date = '2026-10-20') => `<${root}><ID>${number}</ID><IssueDate>${date}</IssueDate><DocumentCurrencyCode>${currency}</DocumentCurrencyCode><AccountingSupplierParty><Party><PartyName><Name>${seller}</Name></PartyName></Party></AccountingSupplierParty><AccountingCustomerParty><Party><PartyName><Name>Buyer Beta</Name></PartyName></Party></AccountingCustomerParty><LegalMonetaryTotal><TaxInclusiveAmount currencyID="${currency}">119.00</TaxInclusiveAmount><PayableAmount currencyID="${currency}">119.00</PayableAmount></LegalMonetaryTotal></${root}>`;
 function upload(bytes: string | Uint8Array, key: string = randomUUID(), name = 'incoming.xml', type = 'application/xml') {
   const form = new FormData();
-  form.append('file', new File([bytes], name, { type })); form.append('uploadRequestId', key);
+  form.append('file', new File([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)], name, { type })); form.append('uploadRequestId', key);
   return new NextRequest('http://localhost/api/purchase-documents', { method: 'POST', body: form });
 }
 function json(id: number, operation: string, body: Record<string, unknown>) {
@@ -116,6 +116,48 @@ describe('incoming original intake without posting', () => {
     const row = await database.client.purchaseDocument.findUniqueOrThrow({ where: { id: ids[0] } });
     expect(await readFile(path.join(storage, 'data/uploads/incoming-owner', row.storedFileName), 'utf8')).toBe(bytes);
     expect((await readdir(path.join(storage, 'data/uploads/incoming-owner'))).length).toBe(await database.client.purchaseDocument.count({ where: { userId: 'incoming-owner' } }));
+  });
+  it('replays a same-key upload when the winner commits just after the first identity read', async () => {
+    const bytes = xml('CONCURRENT-COMMIT');
+    const key = randomUUID();
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    const documentsBefore = await database.client.purchaseDocument.count({ where: { userId: 'incoming-owner' } });
+    const firstLookup = Promise.withResolvers<void>();
+    const allowFirstRequest = Promise.withResolvers<void>();
+    let holdFirstRead = true;
+    async function pauseAfterFirstRead<T>(read: Promise<T>): Promise<T> {
+      const result = await read;
+      if (holdFirstRead) {
+        holdFirstRead = false;
+        firstLookup.resolve();
+        await allowFirstRequest.promise;
+      }
+      return result;
+    }
+    state.client = database.client.$extends({ query: { purchaseDocument: {
+      findUnique: ({ args, query }) => args.where.userId_uploadRequestId?.uploadRequestId === key
+        ? pauseAfterFirstRead(query(args)) : query(args),
+      findMany: ({ args, query }) => args.where?.OR?.some(where => where.uploadRequestId === key)
+        ? pauseAfterFirstRead(query(args)) : query(args),
+    } } });
+    const first = collection.POST(upload(bytes, key));
+    try {
+      await Promise.race([firstLookup.promise, first.then(response => { throw new Error(`Expected an identity read before HTTP ${response.status}`); })]);
+      const winner = await collection.POST(upload(bytes, key));
+      expect(winner.status).toBe(201);
+      const id = (await winner.json()).document.id;
+      allowFirstRequest.resolve();
+      const replay = await first;
+      const body = await replay.json();
+      expect(replay.status, JSON.stringify(body)).toBe(200);
+      expect(body).toMatchObject({ document: { id }, replayed: true });
+      expect(await database.client.purchaseDocument.count({ where: { userId: 'incoming-owner', originalSha256: hash } })).toBe(1);
+      expect(await readdir(path.join(storage, 'data/uploads/incoming-owner'))).toHaveLength(documentsBefore + 1);
+    } finally {
+      allowFirstRequest.resolve();
+      await first;
+      state.client = database.client;
+    }
   });
   it('retains malformed XML, plain PDF and unsafe DTD as explicit failed unbooked sources', async () => {
     const plainPdf = Buffer.from(await (await PDFDocument.create()).save());

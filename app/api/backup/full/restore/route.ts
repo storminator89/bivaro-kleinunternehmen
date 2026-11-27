@@ -1,3 +1,4 @@
+import { acquireBackupProcessingSlot } from '@/lib/backup-processing-limit';
 import { ProcessingCapacityError } from '@/lib/processing-limit';
 import { protectMutation } from '@/lib/request-security';
 import { NextRequest, NextResponse } from 'next/server';
@@ -16,8 +17,10 @@ import {
 
 /** Restore a full ZIP backup with bounded decompression and atomic DB import. */
 async function postHandler(request: NextRequest) {
+  let release: (() => void) | undefined;
   try {
     const userId = await requireUserId();
+    release = acquireBackupProcessingSlot();
     const { searchParams } = new URL(request.url);
     const overwrite = searchParams.get('confirmOverwrite') === 'true';
     const boundedBody = await readRequestBodyWithinLimit(request, MAX_BACKUP_ZIP_BYTES + 128 * 1024);
@@ -125,6 +128,8 @@ async function postHandler(request: NextRequest) {
       },
       { status },
     );
+  } finally {
+    release?.();
   }
 }
 

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PlanCard } from '@/components/service-billing/service-billing-workspace';
 import { ServicePlanEditor } from '@/components/service-billing/service-plan-editor';
 import type { ServiceBillingPlanDto } from '@/components/service-billing/service-billing-types';
+import { browserRequestIdBaseline } from './helpers/browser-request-id-baseline';
 
 // Pure fixture rendering only: no application server, network, database or browser.
 // Radix portals are represented as markup so the editor's owned fields can be inspected.
@@ -137,7 +138,13 @@ describe('presentation-only source contracts against accepted main 17cd6f1', () 
     ['components/service-billing/service-plan-editor.tsx', '5ac26f6f61b61c6f47b6814a1b0a53033c25913b29642bf36bde821ed3fa3357', '4332254385ae864889e51e7aeeb3d954debeca8cba441698ce90b949067095c1'],
     ['components/daily-actions/daily-actions-workspace.tsx', 'bd08e38741b93a5ddaba5890239d8fd2cd6fe4e06fbc230ee2d0b1daffedba1c', '105e52a0b85f72ee68e1e5f3d8cdd6264cb33a08bfe505f72e170ea5ac4668d8'],
   ])('preserves every owned binding, guard, request body and hook in %s', (file, bindings, logic) => {
-    expect(sourceContracts(readFileSync(file, 'utf8'))).toMatchObject({ bindings, logic });
+    const source = readFileSync(file, 'utf8');
+    let baselineSource = source;
+    if (file === 'components/service-billing/service-plan-editor.tsx') {
+      expect(source).toContain('const [requestId] = useState(() => createBrowserRequestId());');
+      baselineSource = browserRequestIdBaseline(source, 'globalThis.crypto.randomUUID()', ['() => createBrowserRequestId()']);
+    }
+    expect(sourceContracts(baselineSource)).toMatchObject({ bindings, logic });
   });
   it.each([
     'components/service-billing/service-billing-workspace.tsx',

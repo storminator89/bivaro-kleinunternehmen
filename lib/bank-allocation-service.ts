@@ -58,8 +58,11 @@ async function ambiguityReasons(tx: Tx, userId: string, row: SavedRow, selectedI
   if (!reasons.length && evidence.date && evidence.amountCents) {
     // Exact day/amount is a conservative review signal, never external bank identity.
     // Query the whole own history, not the browser's latest-100 suggestions.
+    const dayStart = parseBusinessDate(evidence.date);
+    const nextDay = new Date(dayStart);
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
     const manual = await tx.paymentJournalEvent.findFirst({ where: { userId, source: { in: ['MANUAL', 'LEGACY_STATUS'] }, dateCertainty: 'ACTUAL',
-      amountCents: evidence.amountCents, paidAt: parseBusinessDate(evidence.date), bankPaymentBinding: { is: null } }, select: { id: true } });
+      amountCents: evidence.amountCents, paidAt: { gte: dayStart, lt: nextDay }, bankPaymentBinding: { is: null } }, select: { id: true } });
     if (manual) reasons.push('Ein bisher nicht bankgebundener tatsächlicher Zahlungsnachweis mit demselben Tag und Betrag könnte diesen Eingang bereits erfassen. Bitte manuell prüfen; keine automatische Verknüpfung.');
   }
   if (selectedInvoiceId !== undefined && await tx.paymentJournalEvent.findFirst({ where: { userId, invoiceId: selectedInvoiceId, source: { in: ['MANUAL', 'LEGACY_STATUS'] }, dateCertainty: 'ACTUAL', bankPaymentBinding: { is: null } }, select: { id: true } })) {

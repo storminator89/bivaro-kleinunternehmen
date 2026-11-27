@@ -8,6 +8,7 @@ import { BankCsvPreviewRowCard, BankCsvWorkspace } from '@/components/bank-csv/b
 import { BankImportReceiptSummary } from '@/components/bank-csv/bank-import-panel';
 import { buildBankCsvPreview, inferBankCsvMapping, parseBankCsv } from '@/lib/bank-csv';
 import type { BankImportReceipt } from '@/lib/bank-import-contract';
+import { browserRequestIdBaseline } from './helpers/browser-request-id-baseline';
 
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'synthetic-redesign-tenant' } } }) }));
 
@@ -100,12 +101,23 @@ function bankSourceContracts(text: string) {
 }
 
 describe('bank presentation-only contracts against accepted main 17cd6f1', () => {
+  const requestIdUses: Record<string, string[]> = {
+    'bank-import-panel': ['key.current ??= createBrowserRequestId()'],
+    'bank-mapping-profiles': [
+      'update ? loaded!.id : createBrowserRequestId()',
+      'mutationId: createBrowserRequestId()',
+      'mutationId: createBrowserRequestId()',
+    ],
+    'bank-allocation-row': ['idempotencyKey: createBrowserRequestId()', 'idempotencyKey: createBrowserRequestId()'],
+  };
   it.each([
     ['bank-csv-workspace', '9f7266fabedc671403461f55ed72caf8957196b56158c9b31d610858542dac54', 'fc5a22bc798efe14aff59e4e0e99124bc309dd9706a0df222a242cf8fc8ebcd6', 85],
     ['bank-import-panel', 'd366327eb3c9b16ffbcb2db8f73c72fcb1006409707d754de024a2b06d93d603', 'f0195811c62f7dff465c38f3e16e9b525ee8e4855835d5c813faf0c315d5376f', 33],
     ['bank-mapping-profiles', '619ea9c797b59500beaab7673101e1102d0b946334ea3c87ee72666738c365cc', '400a943fa99d030b86bccc1fe31249d8888ca822cc14115b4fef64fdc0461f9b', 42],
     ['bank-allocation-row', '6a8297d41e3101a693af49462d258fbea343f3f8e6cbbd2a5a12f7531ff5a250', 'b0c347ebf2e82efc2759e0629180daad8dfc0b7e9a9e2d08e053868c94b14dd5', 71],
   ])('preserves every owned binding, focus ref, guard, request and hook in %s', (name, bindings, logic, count) => {
-    expect(bankSourceContracts(readFileSync(`components/bank-csv/${name}.tsx`, 'utf8'))).toEqual({ bindings, logic, count });
+    const source = readFileSync(`components/bank-csv/${name}.tsx`, 'utf8');
+    const baselineSource = requestIdUses[name] ? browserRequestIdBaseline(source, 'crypto.randomUUID()', requestIdUses[name]) : source;
+    expect(bankSourceContracts(baselineSource)).toEqual({ bindings, logic, count });
   });
 });

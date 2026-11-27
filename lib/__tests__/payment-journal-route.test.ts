@@ -72,6 +72,43 @@ describe('payment API boundaries', () => {
     expect((await POST(request([]), context(source.id))).status).toBe(400);
     expect((await POST(request({ padding: 'a'.repeat(1024 * 1024) }), context(source.id))).status).toBe(413);
   });
+  it('keeps future scheduled receipts out of both the payment journal and v1 status booking', async () => {
+    const source = await invoice();
+    const posted = await POST(request({ ...payment(), paidAt: '9999-12-31' }), context(source.id));
+    expect(posted.status).toBe(400);
+    expect(await posted.json()).toMatchObject({ code: 'PAYMENT_DATE_IN_FUTURE' });
+    const legacy = await putV1Invoice(v1Request(source.id, { status: 'PAID', paidAt: '9999-12-31T10:15:00Z' }));
+    expect(legacy.status).toBe(400);
+    expect(await legacy.json()).toMatchObject({ error: { code: 'PAYMENT_DATE_IN_FUTURE' } });
+    expect(await database.client.paymentJournalEvent.count({ where: { invoiceId: source.id } })).toBe(0);
+    expect(await database.client.income.count({ where: { invoiceId: source.id } })).toBe(0);
+    expect(await database.client.invoice.findUniqueOrThrow({ where: { id: source.id } })).toEqual(source);
+  });
+  it('uses the Berlin calendar for date-only receipts and preserves known replays before new receipt validation', async () => {
+    const source = await invoice();
+    const legacy = await invoice();
+    const body = { ...payment(), paidAt: '2026-10-25' };
+    try {
+      vi.setSystemTime(new Date('2026-10-24T22:15:00Z'));
+      const posted = await POST(request(body), context(source.id));
+      expect(posted.status).toBe(201);
+      expect(await posted.json()).toMatchObject({ event: { paidAt: '2026-10-25T00:00:00.000Z' } });
+
+      const futureInstant = await putV1Invoice(v1Request(legacy.id, { status: 'PAID', paidAt: '2026-10-24T22:16:00Z' }));
+      expect(futureInstant.status).toBe(400);
+      expect(await futureInstant.json()).toMatchObject({ error: { code: 'PAYMENT_DATE_IN_FUTURE' } });
+      const actualInstant = await putV1Invoice(v1Request(legacy.id, { status: 'PAID', paidAt: '2026-10-24T22:15:00Z' }));
+      expect(actualInstant.status).toBe(200);
+
+      vi.setSystemTime(new Date('2026-10-24T21:59:59Z'));
+      const replay = await POST(request(body), context(source.id));
+      expect(replay.status).toBe(200);
+      expect(await replay.json()).toMatchObject({ replayed: true });
+      expect(await database.client.paymentJournalEvent.count({ where: { invoiceId: source.id } })).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('preflight rejects foreign currency and invalid IDs without suggesting an EUR payment', async () => {
     const source = await invoice();
     await database.client.invoice.update({ where: { id: source.id }, data: { parsedData: { currency: 'USD' } } });

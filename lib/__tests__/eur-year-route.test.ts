@@ -107,12 +107,25 @@ describe('EÜR year API contract', () => {
     expect(csv).toContain(`Quellen-SHA256: ${body.data.sourceSha256}`);
     expect(csv).toContain(`Mappingversion: ${body.data.mappingVersion}`);
     expect(csv).toContain(`Quellenversion: ${body.data.sourceVersion}`);
-    expect(csv).toContain(`Prüfumfang: "${body.data.checkedScope}"`);
+    expect(csv).toContain(`"Prüfumfang: ${body.data.checkedScope}"`);
     for (const line of body.data.lines) expect(csv).toContain(`${line.lineNumber};${line.name};`);
     expect(csv).toContain('Zeilen 93, 96 und 98');
     expect(csv).not.toMatch(/\n(?:27|28|33|60|90);/);
     expect(response.headers.get('content-disposition')).toContain('2026.csv');
   });
+
+  it.each([[0.01, 0.01, 99.99], [-0.01, -0.01, 100.01]])(
+    'reconciles the working paper with a rounded deductible share of %s', async (amount, totalExpense, profit) => {
+      state.incomes = [{ id: 1, date: '2026-01-01', taxRelevant: true, amount: 100, invoice: null }];
+      state.expenses = [{ ...expense(1, 'Wareneinkauf', amount, 2026), taxDeductiblePercentage: 50 }];
+      const response = await GET(request('year=2026&format=json'));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ data: { totalIncome: 100, totalExpense, profit, lines: expect.arrayContaining([
+        expect.objectContaining({ type: 'expense', amount: totalExpense }),
+        expect.objectContaining({ type: 'result', amount: profit }),
+      ]) } });
+    },
+  );
 
   it('retains authentication before exposing exports or alternatives', async () => {
     state.userId = null;

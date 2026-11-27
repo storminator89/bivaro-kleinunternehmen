@@ -31,7 +31,7 @@ async function postHandler(request: Request): Promise<Response> {
     }
     const source = parseOwnInvoiceSource(body.source);
     const bytes = await renderOwnInvoice(source, { userId: session.user.id, preview: body.preview });
-    return new Response(bytes, { headers: {
+    return new Response(new Uint8Array(bytes), { headers: {
       'Content-Type': 'application/pdf',
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',

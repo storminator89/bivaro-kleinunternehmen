@@ -31,8 +31,7 @@ export async function GET() {
   try {
     const userId = await requireUserId();
 
-    const now = new Date();
-    now.setHours(23, 59, 59, 999);
+    const now = endOfDay(new Date());
 
     const dueRecurring = await prisma.recurringExpense.findMany({
       where: {

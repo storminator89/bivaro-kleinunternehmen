@@ -172,7 +172,7 @@ export function EURTab({
                   <YAxis width={96} stroke="var(--bivaro-color-muted)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}€`} />
                   <RechartsTooltip
                     contentStyle={{ background: "var(--color-paper)", borderColor: "var(--color-rule)", color: "var(--color-ink)", borderRadius: "var(--radius-input)" }}
-                    formatter={(value: number) => formatCurrency(value)}
+                    formatter={(value) => typeof value === 'number' ? formatCurrency(value) : String(value ?? '')}
                     labelFormatter={(label) => {
                       const item = monthlyChartData.find((entry) => entry.name === label);
                       return item ? item.fullName : label;

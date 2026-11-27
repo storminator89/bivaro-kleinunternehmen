@@ -14,6 +14,7 @@ import {
   getIncomeAccountingDate,
   isDateInRange,
   isIncludedIncome,
+  roundAccountingAmount,
 } from "@/lib/accounting";
 import {
   requireUserId,
@@ -128,14 +129,14 @@ export async function GET(request: NextRequest) {
       ? now.getUTCFullYear()
       : timeRange === "lastYear" ? now.getUTCFullYear() - 1 : null;
     const annual = targetYear === null ? null : calculateAccountingYear(targetYear, incomes, expenses);
-    const totalIncome = annual?.totalIncome ?? incomeInRange.reduce((sum, income) => sum + income.amount, 0);
+    const totalIncome = roundAccountingAmount(annual?.totalIncome ?? incomeInRange.reduce((sum, income) => sum + income.amount, 0));
     const expenseAmounts = expenses
       .map((expense) => ({
         expense,
         amount: periodAmountForExpense(expense, timeRange, range, now),
       }))
       .filter(({ amount }) => amount !== 0);
-    const totalExpense = annual?.totalExpense ?? expenseAmounts.reduce((sum, item) => sum + item.amount, 0);
+    const totalExpense = roundAccountingAmount(annual?.totalExpense ?? expenseAmounts.reduce((sum, item) => sum + item.amount, 0));
 
     const categoryMap = new Map<string, number>();
     for (const { expense, amount } of expenseAmounts) {
@@ -170,14 +171,14 @@ export async function GET(request: NextRequest) {
     const monthlyData = months.map(({ year, month }) => {
       const monthStart = new Date(Date.UTC(year, month, 1));
       const monthEnd = new Date(Date.UTC(year, month + 1, 1));
-      const monthIncomes = includedIncomes
+      const monthIncomes = roundAccountingAmount(includedIncomes
         .filter((income) => {
           const date = getIncomeAccountingDate(income);
           return date >= monthStart && date < monthEnd && isDateInRange(date, range);
         })
-        .reduce((sum, income) => sum + income.amount, 0);
+        .reduce((sum, income) => sum + income.amount, 0));
       const yearlyAccounting = timeRange === "thisYear" || timeRange === "lastYear";
-      const monthExpenses = expenses.reduce((sum, expense) => {
+      const monthExpenses = roundAccountingAmount(expenses.reduce((sum, expense) => {
         if (!yearlyAccounting && !isDateInRange(expense.date, range)) return sum;
         return sum + calculateExpenseDeductionForMonth(
           expense,
@@ -185,7 +186,7 @@ export async function GET(request: NextRequest) {
           month,
           yearlyAccounting,
         );
-      }, 0);
+      }, 0));
 
       return {
         month: month + 1,
@@ -193,7 +194,7 @@ export async function GET(request: NextRequest) {
         monthName: new Intl.DateTimeFormat("de-DE", { month: "short", timeZone: "UTC" }).format(monthStart),
         revenue: monthIncomes,
         expenses: monthExpenses,
-        profit: monthIncomes - monthExpenses,
+        profit: roundAccountingAmount(monthIncomes - monthExpenses),
       };
     });
 
@@ -210,7 +211,7 @@ export async function GET(request: NextRequest) {
       timeRange,
       totalIncome,
       totalExpense,
-      profit: totalIncome - totalExpense,
+      profit: roundAccountingAmount(totalIncome - totalExpense),
       expenseCategories,
       monthlyData,
       depreciationDetails,

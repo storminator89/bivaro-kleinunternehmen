@@ -144,6 +144,7 @@ async function findUploadRequestInvoice(
   db: Pick<Prisma.TransactionClient, 'invoice' | '$queryRaw'>,
   userId: string,
   requestId: string,
+  fingerprint: string,
 ) {
   // Keep this lookup bounded by the tenant and request marker. SQLite's JSON1
   // function is available in the deployed SQLite runtime, while Prisma's
@@ -157,7 +158,18 @@ async function findUploadRequestInvoice(
   `);
   const match = matches[0];
   if (!match) return null;
-  return db.invoice.findUnique({ where: { id: match.id }, include: { incomes: true } });
+  const invoice = await db.invoice.findUnique({ where: { id: match.id, userId, type: 'INVOICE' }, include: { incomes: true } });
+  if (invoice) {
+    const metadata = getUploadRequestMetadata(invoice.parsedData);
+    if (metadata?.requestId !== requestId || metadata.fingerprint !== fingerprint) throw new UploadIdempotencyConflictError();
+  }
+  return invoice;
+}
+
+function assertConvertedInvoicePayload(invoice: { parsedData: Prisma.JsonValue }, fingerprint: string | null) {
+  if (fingerprint !== null && getUploadRequestMetadata(invoice.parsedData)?.fingerprint !== fingerprint) {
+    throw new QuoteConversionError('Für dieses Angebot wurde bereits eine Rechnung gespeichert. Bitte öffnen Sie die vorhandene Rechnung.', 409);
+  }
 }
 
 function decodeStandaloneXml(buffer: Buffer): string | null {
@@ -352,6 +364,15 @@ async function postHandler(request: NextRequest) {
       assertPaymentTermDocument(paymentTermSelection, { invoiceDate: parsedInvoice.invoiceDate, dueDate: parsedInvoice.dueDate, customerId: selectedCustomerId });
     }
 
+    // An omitted selectedCustomerId remains null even if the first request
+    // created a customer. Resolve the request before checking the source link.
+    const uploadFingerprint = generatedRequestId
+      ? buildInvoiceUploadFingerprint(parsedInvoice.rawXml, selectedCustomerId, billingNoteIds, fromQuoteId, serviceDraftId, paymentTermSelection)
+      : null;
+    if (generatedRequestId && uploadFingerprint) {
+      const existing = await findUploadRequestInvoice(prisma, userId, generatedRequestId, uploadFingerprint);
+      if (existing) return NextResponse.json({ ...existing, idempotent: true });
+    }
 
     let sourceQuote: { id: number; status: string; validUntil: Date | null; convertedInvoice?: { id: number } | null } | null = null;
     if (fromQuoteId !== null) {
@@ -363,6 +384,7 @@ async function postHandler(request: NextRequest) {
       if (sourceQuote.convertedInvoice) {
         const existing = await prisma.invoice.findFirst({ where: { id: sourceQuote.convertedInvoice.id, userId, type: 'INVOICE' }, include: { incomes: true } });
         if (!existing) throw new QuoteConversionError('Die Angebotsumwandlung ist inkonsistent', 409);
+        assertConvertedInvoicePayload(existing, uploadFingerprint);
         return NextResponse.json({ ...existing, idempotent: true });
       }
       const blockReason = quoteConversionBlockReason(sourceQuote);
@@ -389,21 +411,6 @@ async function postHandler(request: NextRequest) {
       }
     }
 
-    // An omitted selectedCustomerId remains null for both the first request
-    // and its retry, even if findOrCreateCustomer creates a row meanwhile.
-    const fingerprintCustomerId = selectedCustomerId;
-    const uploadFingerprint = generatedRequestId
-      ? buildInvoiceUploadFingerprint(parsedInvoice.rawXml, fingerprintCustomerId, billingNoteIds, fromQuoteId, serviceDraftId, paymentTermSelection)
-      : null;
-    if (generatedRequestId && uploadFingerprint) {
-      const existing = await findUploadRequestInvoice(prisma, userId, generatedRequestId);
-      if (existing) {
-        const metadata = getUploadRequestMetadata(existing.parsedData);
-        if (!metadata || metadata.fingerprint !== uploadFingerprint) throw new UploadIdempotencyConflictError();
-        return NextResponse.json({ ...existing, idempotent: true });
-      }
-    }
-
     if (serviceDraftId !== null) {
       await inTransaction(tx => ownedServiceBillingDraft(tx, userId, serviceDraftId, serviceDraftToken));
     }
@@ -412,6 +419,11 @@ async function postHandler(request: NextRequest) {
     try {
       storedFileName = await writeTenantFile(userId, file.name, buffer);
       const transactionResult = await inTransaction(async (tx) => {
+        if (generatedRequestId && uploadFingerprint) {
+          const existing = await findUploadRequestInvoice(tx, userId, generatedRequestId, uploadFingerprint);
+          if (existing) return { invoice: existing, idempotent: true };
+        }
+
         // Re-read and claim the quote in the same transaction as invoice
         // creation. The preflight check above is only an early response; it
         // must never authorize a stale status or conversion relation.
@@ -429,22 +441,12 @@ async function postHandler(request: NextRequest) {
             where: { id: currentQuote.convertedInvoice.id, userId, type: 'INVOICE' },
             include: { incomes: true },
           });
-          if (existing) return { invoice: existing, idempotent: true };
-          throw new QuoteConversionError('Die Angebotsumwandlung ist inkonsistent', 409);
+          if (!existing) throw new QuoteConversionError('Die Angebotsumwandlung ist inkonsistent', 409);
+          assertConvertedInvoicePayload(existing, uploadFingerprint);
+          return { invoice: existing, idempotent: true };
         }
 
-        if (generatedRequestId && uploadFingerprint) {
-          const existing = await findUploadRequestInvoice(tx, userId, generatedRequestId);
-          if (existing) {
-            const metadata = getUploadRequestMetadata(existing.parsedData);
-            if (!metadata || metadata.fingerprint !== uploadFingerprint) throw new UploadIdempotencyConflictError();
-            return { invoice: existing, idempotent: true };
-          }
-        }
-
-        // A request-marker miss is only a preflight observation. An identical
-        // upload may commit before we enter this transaction, so replay must
-        // precede the duplicate-number decision in the same serialized work.
+        // Resolve replays before checking whether a document number is taken.
         if (parsedInvoice.invoiceNumber) {
           const existingInvoice = await tx.invoice.findFirst({
             where: { invoiceNumber: parsedInvoice.invoiceNumber, userId },
@@ -453,8 +455,6 @@ async function postHandler(request: NextRequest) {
             throw new InvoiceNumberConflictError(`Eine Rechnung mit der Nummer ${parsedInvoice.invoiceNumber} existiert bereits.`);
           }
         }
-
-        await consumeDocumentNumberSelection(tx, userId, 'INVOICE', invoiceDate.getFullYear(), parsedInvoice.invoiceNumber || null, numberingSelection, generatedRequestId !== null);
 
         if (currentQuote) {
           const blockReason = quoteConversionBlockReason(currentQuote);
@@ -484,7 +484,9 @@ async function postHandler(request: NextRequest) {
                 where: { id: racedQuote.convertedInvoice.id, userId, type: 'INVOICE' },
                 include: { incomes: true },
               });
-              if (existing) return { invoice: existing, idempotent: true };
+              if (!existing) throw new QuoteConversionError('Die Angebotsumwandlung ist inkonsistent', 409);
+              assertConvertedInvoicePayload(existing, uploadFingerprint);
+              return { invoice: existing, idempotent: true };
             }
             if (racedQuote) {
               const blockReason = quoteConversionBlockReason(racedQuote);
@@ -493,6 +495,8 @@ async function postHandler(request: NextRequest) {
             throw new QuoteConversionError('Das Angebot wurde bereits geändert. Bitte erneut versuchen.', 409);
           }
         }
+
+        await consumeDocumentNumberSelection(tx, userId, 'INVOICE', invoiceDate.getFullYear(), parsedInvoice.invoiceNumber || null, numberingSelection, generatedRequestId !== null);
 
         const customerRecord = selectedCustomer
           ? await tx.customer.findFirst({ where: { id: selectedCustomer.id, userId } })
@@ -585,29 +589,21 @@ async function postHandler(request: NextRequest) {
       }
       return NextResponse.json({ ...transactionResult.invoice, ...(transactionResult.idempotent ? { idempotent: true } : {}) });
     } catch (error) {
-      // A unique conversion race is idempotent: return the winner's invoice.
-      if (sourceQuote && (error as { code?: string }).code === 'P2002') {
-        const existing = await prisma.invoice.findFirst({ where: { convertedFromQuoteId: sourceQuote.id, userId }, include: { incomes: true } });
-        if (existing) {
-          if (storedFileName) {
-            try { await deleteTenantFile(userId, storedFileName); } catch { /* best-effort cleanup */ }
-          }
-          return NextResponse.json({ ...existing, idempotent: true });
-        }
-      }
-      if (generatedRequestId && uploadFingerprint && (error as { code?: string }).code === 'P2002') {
-        const existing = await findUploadRequestInvoice(prisma, userId, generatedRequestId);
-        if (existing) {
-          const metadata = getUploadRequestMetadata(existing.parsedData);
-          if (!metadata || metadata.fingerprint !== uploadFingerprint) throw new UploadIdempotencyConflictError();
-          if (storedFileName) {
-            try { await deleteTenantFile(userId, storedFileName); } catch { /* best-effort cleanup */ }
-          }
-          return NextResponse.json({ ...existing, idempotent: true });
-        }
-      }
       if (storedFileName) {
         try { await deleteTenantFile(userId, storedFileName); } catch { /* best-effort cleanup */ }
+      }
+      if ((error as { code?: string }).code === 'P2002') {
+        if (generatedRequestId && uploadFingerprint) {
+          const existing = await findUploadRequestInvoice(prisma, userId, generatedRequestId, uploadFingerprint);
+          if (existing) return NextResponse.json({ ...existing, idempotent: true });
+        }
+        if (sourceQuote) {
+          const existing = await prisma.invoice.findFirst({ where: { convertedFromQuoteId: sourceQuote.id, userId, type: 'INVOICE' }, include: { incomes: true } });
+          if (existing) {
+            assertConvertedInvoicePayload(existing, uploadFingerprint);
+            return NextResponse.json({ ...existing, idempotent: true });
+          }
+        }
       }
       throw error;
     }

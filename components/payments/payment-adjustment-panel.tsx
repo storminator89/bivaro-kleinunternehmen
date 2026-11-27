@@ -1,4 +1,5 @@
 "use client";
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -143,7 +144,7 @@ export function PaymentAdjustmentPanel({ invoiceId, tenantId, journal, disabled,
         expectedLedgerVersion: pending.current?.expectedLedgerVersion ?? journal.ledgerVersion,
         ...(selectedRoot?.allocationRevision !== null && selectedRoot?.allocationRevision !== undefined ? { expectedAllocationRevision: selectedRoot.allocationRevision } : {}),
         ...(kind === 'CUSTOMER_REFUND' && journal.eligibleCancellationBasis ? { cancellationInvoiceId: journal.eligibleCancellationBasis.invoiceId } : {}),
-      }, () => pending.current?.idempotencyKey ?? crypto.randomUUID());
+      }, () => pending.current?.idempotencyKey ?? createBrowserRequestId());
       const fingerprintHash = await adjustmentFingerprintHash(draft.fingerprint);
       if (pending.current && pending.current.fingerprintHash !== fingerprintHash) { setError('Eine frühere Anfrage ist noch ungeklärt. Bitte deren exakt unveränderte Daten eingeben; keine neue Korrektur oder Erstattung erfassen.'); return; }
       attempt.current = draft;

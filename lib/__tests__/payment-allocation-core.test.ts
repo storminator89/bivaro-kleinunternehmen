@@ -218,8 +218,17 @@ describe('immutable receipt / effective invoice allocation v3', () => {
     const { POST, GET } = await import('@/app/api/invoices/[id]/payments/route');
     const oldClient = await GET(new Request(`http://localhost/api/invoices/${f.b.id}/payments`, { headers: { 'X-Bivaro-Payment-Contract': '2' } }), { params: Promise.resolve({ id: String(f.b.id) }) });
     expect(oldClient.status).toBe(409); expect(await oldClient.json()).toMatchObject({ code: 'PAYMENT_CAPABILITY_REQUIRED', requiredContract: 3 });
-    const response = await POST(new Request(`http://localhost/api/invoices/${f.b.id}/payments`, { method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'LEGACY_IMPORT' }) }), { params: Promise.resolve({ id: String(f.b.id) }) });
-    expect(response.status).toBe(409);
+    const origin = 'http://localhost:3000';
+    vi.stubEnv('NEXTAUTH_URL', origin);
+    try {
+      const response = await POST(new Request(`${origin}/api/invoices/${f.b.id}/payments`, {
+        method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'LEGACY_IMPORT' }),
+      }), { params: Promise.resolve({ id: String(f.b.id) }) });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: 'PAYMENT_REVIEW_REQUIRED' });
+    } finally {
+      vi.unstubAllEnvs();
+    }
     expect(await db.client.paymentJournalEvent.count({ where: { invoiceId: f.b.id } })).toBe(0);
     expect((await load(f.b.id)).summary.paidCents).toBe('12000');
   });

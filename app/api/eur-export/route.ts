@@ -30,6 +30,7 @@ import {
     getIncomeAccountingDate,
     isIncludedIncome,
     isDateInCalendarYear,
+    roundAccountingAmount,
 } from '@/lib/accounting';
 
 function parseYear(value: string | null): number | null {
@@ -68,13 +69,14 @@ export async function GET(request: NextRequest) {
 
         // Read all inputs from one database snapshot so the control totals,
         // line rows and metadata cannot describe different moments in time.
-        const [incomes, expenses, settings] = await prisma.$transaction(async (tx) => {
+        const [incomes, expenses, settings, standardInvoiceIds] = await prisma.$transaction(async (tx) => {
             await assertPositiveOnlySnapshot(tx, userId);
-            return Promise.all([
+            const [incomes, expenses, settings] = await Promise.all([
             tx.income.findMany({
                 where: { userId },
                 select: {
                     id: true,
+                    invoiceId: true,
                     amount: true,
                     date: true,
                     taxRelevant: true,
@@ -97,6 +99,30 @@ export async function GET(request: NextRequest) {
             }),
             tx.settings.findUnique({ where: { userId } }),
         ]);
+            // Inspect only explicit indicators in SQLite. Avoid loading every original XML into the export.
+            const hasInvoiceIncomeInYear = incomes.some(income => income.invoiceId != null &&
+                isIncludedIncome(income) && isDateInCalendarYear(getIncomeAccountingDate(income), year));
+            const standardInvoices = hasInvoiceIncomeInYear ? await tx.$queryRaw<{ id: number }[]>`
+                SELECT invoice.id FROM "Invoice" invoice
+                WHERE invoice."userId" = ${userId}
+                  AND EXISTS (
+                      SELECT 1 FROM "Income" income
+                      WHERE income."invoiceId" = invoice.id AND income."userId" = ${userId} AND income."taxRelevant" = 1
+                  )
+                  AND CASE WHEN json_valid(invoice."parsedData") THEN (
+                      lower(json_extract(invoice."parsedData", '$.taxMode')) = 'standard'
+                      OR abs(CAST(json_extract(invoice."parsedData", '$.taxAmount') AS REAL)) > 0
+                      OR EXISTS (
+                          SELECT 1 FROM json_each(invoice."parsedData", '$.lineItems') item
+                          WHERE CASE WHEN item.type = 'object' THEN CAST(json_extract(item.value, '$.taxRate') AS REAL) > 0 ELSE 0 END
+                      )
+                      OR EXISTS (
+                          SELECT 1 FROM json_each(invoice."parsedData", '$.items') item
+                          WHERE CASE WHEN item.type = 'object' THEN CAST(json_extract(item.value, '$.taxRate') AS REAL) > 0 ELSE 0 END
+                      )
+                  ) ELSE 0 END
+            ` : [];
+            return [incomes, expenses, settings, new Set(standardInvoices.map(invoice => invoice.id))] as const;
         });
 
         const lineAmounts = new Map<number, number>();
@@ -106,6 +132,13 @@ export async function GET(request: NextRequest) {
         const includedIncomes = incomes.filter((income) =>
             isIncludedIncome(income) && isDateInCalendarYear(getIncomeAccountingDate(income), year),
         );
+        if (includedIncomes.some(income => income.invoiceId != null && standardInvoiceIds.has(income.invoiceId))) {
+            return NextResponse.json({
+                error: 'Das Jahr enthält vereinnahmte Rechnungen mit Umsatzsteuer oder Regelbesteuerung. Die EÜR-Übertragungshilfe für Kleinunternehmer kann sie nicht zuordnen. Bitte das Kanzleipaket verwenden.',
+                code: 'EUR_VAT_INCOME_UNSUPPORTED',
+                alternativeExport: { href: `/handoff?year=${year}`, previewUrl: `/api/accountant-export?year=${year}&preview=1` },
+            }, { status: 409 });
+        }
         const includedExpenses = expenses
             .map((expense) => ({ expense, amount: calculateExpenseDeductionForYear(expense, year) }))
             .filter(({ amount }) => amount !== 0);
@@ -146,7 +179,7 @@ export async function GET(request: NextRequest) {
                     date: getBusinessDate(expense.date),
                     description: expense.description,
                     category,
-                    amount,
+                    amount: roundAccountingAmount(amount),
                     lineNumber,
                     originalExpenseId: null,
                     correctionReason: 'Negativer Ausgabenbeleg/Korrektur; Vorzeichen übernommen, Ursprungsbeleg nicht dauerhaft verknüpft',
@@ -158,7 +191,7 @@ export async function GET(request: NextRequest) {
         for (const [lineNumber, amount] of lineAmounts) {
             const lineDef = getEURLineDefinition(lineNumber, year);
             if (lineDef && amount !== 0) {
-                eurLines.push({ lineNumber, name: lineDef.name, amount: roundCurrency(amount), type: lineDef.type });
+                eurLines.push({ lineNumber, name: lineDef.name, amount: roundAccountingAmount(amount), type: lineDef.type });
             }
         }
         eurLines.sort((a, b) => a.lineNumber - b.lineNumber);
@@ -166,11 +199,11 @@ export async function GET(request: NextRequest) {
         // This is the same pure aggregation used by simulation consumers. It
         // intentionally includes signed corrections and uses UTC year fields.
         const summary = calculateAccountingYear(year, incomes, expenses);
-        const totalIncome = roundCurrency(summary.totalIncome);
-        const totalExpense = roundCurrency(summary.totalExpense);
-        const profit = roundCurrency(summary.profit);
-        const lineIncomeTotal = roundCurrency(eurLines.filter((line) => line.type === 'income').reduce((sum, line) => sum + line.amount, 0));
-        const lineExpenseTotal = roundCurrency(eurLines.filter((line) => line.type === 'expense').reduce((sum, line) => sum + line.amount, 0));
+        const totalIncome = roundAccountingAmount(summary.totalIncome);
+        const totalExpense = roundAccountingAmount(summary.totalExpense);
+        const profit = roundAccountingAmount(totalIncome - totalExpense);
+        const lineIncomeTotal = roundAccountingAmount(eurLines.filter((line) => line.type === 'income').reduce((sum, line) => sum + line.amount, 0));
+        const lineExpenseTotal = roundAccountingAmount(eurLines.filter((line) => line.type === 'expense').reduce((sum, line) => sum + line.amount, 0));
         if (lineIncomeTotal !== totalIncome || lineExpenseTotal !== totalExpense) {
             warnings.push(`Kontrollsummenabweichung: Zeilen Einnahmen ${lineIncomeTotal.toFixed(2)} / ${totalIncome.toFixed(2)}, Ausgaben ${lineExpenseTotal.toFixed(2)} / ${totalExpense.toFixed(2)}. Export vor Übertragung prüfen.`);
         }
@@ -184,7 +217,7 @@ export async function GET(request: NextRequest) {
 
         const unmappedCategoriesArray: UnmappedCategory[] = Array.from(unmappedCategories.entries()).map(([category, data]) => ({
             category,
-            amount: roundCurrency(data.amount),
+            amount: roundAccountingAmount(data.amount),
             count: data.count,
         }));
         if (unmappedCategoriesArray.length > 0) {
@@ -252,8 +285,4 @@ export async function GET(request: NextRequest) {
         console.error('Error exporting EÜR:', error);
         return NextResponse.json({ error: 'Fehler beim Export der EÜR' }, { status: 500 });
     }
-}
-
-function roundCurrency(value: number): number {
-    return Math.round((value + Number.EPSILON) * 100) / 100;
 }

@@ -7,6 +7,7 @@ import { confirmBankImport, readBankImport } from '@/lib/bank-import-service';
 import { BANK_IMPORT_MAPPING_VERSION, BANK_IMPORT_PARSER_VERSION } from '@/lib/bank-import-contract';
 import { preflightBankPayment, preflightBankReallocation, recordBankPayment, reallocateBankPayment, recoverBankPayment } from '@/lib/bank-allocation-service';
 import { readInvoicePaymentJournal, recordFullPayment } from '@/lib/payment-journal/service';
+import { updateInvoiceStatus } from '@/lib/invoice-payments';
 import { recordPaymentAdjustment } from '@/lib/payment-journal/adjustment-service';
 import type { BankAllocationPreflight, BankRecordPaymentInput, BankReallocationInput } from '@/lib/bank-allocation-contract';
 import { generateZugferdXml } from '@/lib/zugferd-generator';
@@ -154,6 +155,17 @@ describe('bank recording and cash-neutral whole allocation using the shared jour
     await expect(recordBankPayment(g.userId, other.row.rowStableKey, await g.initial(other.row.rowStableKey))).rejects.toMatchObject({ code: 'BANK_ALLOCATION_REVIEW_REQUIRED' });
     // The initial ambiguity limit does not disable the manual root's unrelated correction capability.
     expect((await readInvoicePaymentJournal(g.userId, g.a.id, 3)).canRecordAdjustment).toBe(true);
+  });
+  it('detects same-day legacy status receipts with non-midnight times before another invoice can book the CSV row', async () => {
+    const f = await fixture(), saved = await f.saved(), command = await f.initial(saved.row.rowStableKey);
+    const legacy = await f.invoice('LEGACY-TIME', { totalAmount: 40 });
+    await updateInvoiceStatus(f.userId, legacy.id, 'PAID', '2026-10-20T15:20:00Z');
+    const before = await counts(f.userId);
+    const checked = await preflightBankPayment(f.userId, saved.row.rowStableKey, { invoiceId: f.a.id });
+    expect(checked.canConfirm).toBe(false);
+    expect(checked.reviewReasons.join(' ')).toContain('demselben Tag und Betrag');
+    await expect(recordBankPayment(f.userId, saved.row.rowStableKey, command)).rejects.toMatchObject({ code: 'BANK_ALLOCATION_REVIEW_REQUIRED' });
+    expect(await counts(f.userId)).toEqual(before);
   });
   it('finds/chooses an owned eligible invoice outside latest-100 suggestions with bounded read-only pages', async () => {
     const f = await fixture(), saved = await f.saved();

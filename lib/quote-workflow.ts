@@ -1,4 +1,4 @@
-import { formatBusinessDate, parseBusinessDate } from '@/lib/business-date';
+import { berlinBusinessDate, formatBusinessDate, parseBusinessDate } from '@/lib/business-date';
 
 export class QuoteWorkflowInputError extends Error {}
 
@@ -9,11 +9,7 @@ export type QuoteWorkflowCounts = Record<QuoteActionFilter, number>;
 export type QuoteWorkflowUpdate = { status: string; quoteFollowUpOn: string | null; quoteResponseNote: string | null };
 
 /** In-app tasks use a German business calendar, never an elapsed 24-hour timer. */
-export function quoteBusinessToday(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
-  const part = (type: string) => parts.find(value => value.type === type)!.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
-}
+export const quoteBusinessToday = berlinBusinessDate;
 
 export function parseQuoteWorkflowUpdate(input: Record<string, unknown>): Partial<QuoteWorkflowUpdate> {
   const result: Partial<QuoteWorkflowUpdate> = {};

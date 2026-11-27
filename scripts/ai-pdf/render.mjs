@@ -21,9 +21,9 @@ const MAX_PAGE_PIXELS = 4_000_000;
 const MAX_OPERATIONS = 100_000;
 // Match the separately generated, reviewed build-time adapter contract. Runtime
 // hashes bytes only: never rewrite/evaluate source or fall back to another worker.
-const OFFICIAL_WORKER_SHA256 = 'bb422f60804477de4a0b09091d8347a916a387755ed1cbad24ccaec1d09c78bf';
-const ADAPTED_WORKER_SHA256 = '0f463d40ad20db0c24f3f6a4a1b94818dfebea67c06b4a734a66b9fcd21b0135';
-const ADAPTED_WORKER_NAME = 'pdf.worker.bivaro-6.4.299.mjs';
+const OFFICIAL_WORKER_SHA256 = '8336aabf764cb08c818555a2fd2545e4fed10837146de927564875c93b3c4f83';
+const ADAPTED_WORKER_SHA256 = 'd2fdc593761b7698bbccb3579796709a6212ee0a3547be773f007384d71051ef';
+const ADAPTED_WORKER_NAME = 'pdf.worker.bivaro-6.5.438.mjs';
 let diagnostic = false;
 const diagnosticCodes = new Set();
 // Fixed protocol tokens only: no document strings, paths, error messages or
@@ -116,13 +116,13 @@ try {
   const pdfjsRoot = await realpath(path.dirname(require.resolve('pdfjs-dist/package.json')));
   progress('canvas-import');
   const canvas = require('@napi-rs/canvas');
-  if (require('@napi-rs/canvas/package.json').version !== '1.0.13') throw new Error('Unreviewed canvas version');
+  if (require('@napi-rs/canvas/package.json').version !== '1.2.1') throw new Error('Unreviewed canvas version');
   if ('pdfjsWorker' in globalThis) throw new Error('Unexpected preloaded PDF worker');
   progress('worker-attestation');
   const workerUrl = await attestedWorkerUrl(pdfjsRoot);
   progress('pdfjs-import');
   const { getDocument, version, AnnotationMode, VerbosityLevel, GlobalWorkerOptions } = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  if (version !== '6.4.299') throw new Error('Unreviewed PDF.js version');
+  if (version !== '6.5.438') throw new Error('Unreviewed PDF.js version');
   selectAttestedWorker(GlobalWorkerOptions, workerUrl);
   let livePixels = 0, allocatedPixels = 0;
   const sizes = new WeakMap();
@@ -134,6 +134,12 @@ try {
       const surface = canvas.createCanvas(width, height);
       livePixels += pixels; allocatedPixels += pixels; sizes.set(surface, pixels);
       return { canvas: surface, context: surface.getContext('2d', { willReadFrequently: true }) };
+    }
+    getNoAlphaContext(surface) {
+      // PDF.js 6.5 asks the factory for the final page context. Only surfaces
+      // already charged to the same live/cumulative pixel budget are valid.
+      if (!sizes.has(surface)) throw new Error('Unknown canvas');
+      return surface.getContext('2d', { alpha: false, willReadFrequently: true });
     }
     reset(target, width, height) {
       width = Math.ceil(width); height = Math.ceil(height); geometry(width, height);

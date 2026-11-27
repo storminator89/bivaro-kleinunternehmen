@@ -217,24 +217,28 @@ export async function resolveSmtpConfiguration(fallbackFrom?: string | null): Pr
 export async function saveSmtpSettings(input: SmtpSettingsInput): Promise<SmtpSettingsStatus> {
   const normalized = normalizeInput(input);
   const existing = await prisma.smtpSettings.findUnique({ where: { singletonKey: SMTP_SETTINGS_KEY } });
-  const clearPassword = normalized.user.length === 0;
-  const newPassword = !clearPassword && normalized.password !== undefined && normalized.password.length > 0
-    ? encryptPassword(normalized.password)
-    : null;
-  const passwordFields = clearPassword
-    ? { passwordCiphertext: null, passwordIv: null, passwordTag: null }
-    : newPassword
-      || (existing?.passwordCiphertext
-        ? {
-          passwordCiphertext: existing.passwordCiphertext,
-          passwordIv: existing.passwordIv,
-          passwordTag: existing.passwordTag,
-        }
-        : !existing && process.env.SMTP_PASSWORD
-          ? encryptPassword(process.env.SMTP_PASSWORD)
-          : null);
-  if (!clearPassword && !passwordFields && normalized.user.length > 0) {
-    throw new SmtpSettingsValidationError("SMTP-Passwort ist für einen SMTP-Benutzer erforderlich");
+  let passwordFields: { passwordCiphertext: string | null; passwordIv: string | null; passwordTag: string | null } = {
+    passwordCiphertext: null, passwordIv: null, passwordTag: null,
+  };
+  if (normalized.user) {
+    const environment = existing ? null : environmentValues();
+    const previous = existing ?? environment;
+    const sameDestination = previous?.host?.toLowerCase() === normalized.host.toLowerCase()
+      && previous.port === normalized.port && previous.secure === normalized.secure && previous.user === normalized.user;
+
+    if (normalized.password) {
+      passwordFields = encryptPassword(normalized.password);
+    } else if (sameDestination && existing?.passwordCiphertext && existing.passwordIv && existing.passwordTag) {
+      passwordFields = {
+        passwordCiphertext: existing.passwordCiphertext,
+        passwordIv: existing.passwordIv,
+        passwordTag: existing.passwordTag,
+      };
+    } else if (sameDestination && environment?.password) {
+      passwordFields = encryptPassword(environment.password);
+    } else {
+      throw new SmtpSettingsValidationError("SMTP-Passwort ist für neue oder geänderte Verbindungsdaten erforderlich");
+    }
   }
 
   await prisma.smtpSettings.upsert({

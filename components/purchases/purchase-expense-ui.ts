@@ -1,3 +1,4 @@
+import { browserSha256 } from '@/lib/browser-sha256';
 import { completePhotoDraft, isPhotoMedia } from '@/lib/purchase-documents/manual-photo-contract';
 import { parseBusinessDate } from '@/lib/business-date';
 import { parseMoneyEUR, formatMoneyEUR } from '@/lib/money';
@@ -33,9 +34,7 @@ export function approvalIdentityPrefix(tenantId: string, documentId: number): st
 }
 /** Persist only an opaque UUID. Financial fields never leave in-memory form state. */
 export async function approvalIdentityKey(tenantId: string, documentId: number, input: Omit<PurchaseExpenseApprovalInput, 'approvalRequestId'>): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(input));
-  const hash = await crypto.subtle.digest('SHA-256', bytes);
-  const fingerprint = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  const fingerprint = await browserSha256(JSON.stringify(input));
   return `${approvalIdentityPrefix(tenantId, documentId)}${fingerprint}`;
 }
 export function hasApprovalIdentity(storage: Storage, tenantId: string, documentId: number): boolean {

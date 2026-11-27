@@ -1,4 +1,5 @@
 'use client';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 import { CheckCircle, FileCheck2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BankAllocationRow } from '@/components/bank-csv/bank-allocation-row';
@@ -23,7 +24,7 @@ export function BankImportSave({ originalBase64, mapping, delimiter, mappingProf
   useEffect(() => { alive.current = true; return () => { alive.current = false; controller.current?.abort(); }; }, []);
   async function save() {
     if (!reviewed || controller.current) return;
-    key.current ??= crypto.randomUUID();
+    key.current ??= createBrowserRequestId();
     const owner = document.activeElement;
     const request = new AbortController(); controller.current = request;
     setBusy(true); setError(''); onPending(true);

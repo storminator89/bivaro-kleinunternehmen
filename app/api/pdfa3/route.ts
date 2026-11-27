@@ -87,7 +87,7 @@ async function postHandler(request: Request) {
       userId: session.user.id,
     });
 
-    return new Response(pdfA3Bytes, {
+    return new Response(new Uint8Array(pdfA3Bytes), {
       headers: {
         'Content-Type': 'application/pdf',
         'Cache-Control': 'no-store',

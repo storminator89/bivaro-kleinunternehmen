@@ -22,7 +22,7 @@ async function request({ type = 'full', includeOriginal = true, originalBytes = 
   if (includeOriginal) zip.file('invoices/invoice.pdf', originalBytes);
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
   expect(bytes.length).toBeLessThan(10 * 1024);
-  const form = new FormData(); form.append('file', new File([bytes], 'synthetic.zip', { type: 'application/zip' }));
+  const form = new FormData(); form.append('file', new File([new Uint8Array(bytes)], 'synthetic.zip', { type: 'application/zip' }));
   return new NextRequest('http://localhost/api/backup/full/preview', { method: 'POST', body: form });
 }
 

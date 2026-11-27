@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { acceptedWorkflowSha256 } from './helpers/accepted-workflow';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -17,7 +17,7 @@ const namesIn = (source: string) => [...source.matchAll(/allowed = \{([\s\S]*?)\
 describe('required bounded hosted flat-sidebar evidence', () => {
   it('retains the exact accepted workflow prefix and all 199 existing screenshot names and budgets', () => {
     expect(start).toBeGreaterThan(0);
-    expect(createHash('sha256').update(original).digest('hex')).toBe('2243c1e965f5bebd1043aa9128f4ed4aea458640349ff8a546f1f52310ad1711');
+    expect(acceptedWorkflowSha256(original)).toBe('2243c1e965f5bebd1043aa9128f4ed4aea458640349ff8a546f1f52310ad1711');
     const names = namesIn(original);
     expect(names).toHaveLength(199); expect(new Set(names).size).toBe(199);
     for (const value of ['timeout-minutes: 45', 'contents: read', '--retries=0',

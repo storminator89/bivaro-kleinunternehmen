@@ -2,7 +2,7 @@ import { protectMutation, MAX_API_JSON_BODY_BYTES } from '@/lib/request-security
 import { NextResponse } from 'next/server';
 import { auditCreate, auditUpdate, auditDelete } from '@/lib/audit-log';
 import { prisma } from '@/lib/prisma';
-import { calculateNextExecution, firstExecution, validateRecurringValues } from '@/lib/recurring-schedule';
+import { calculateNextExecution, firstExecution, parseRecurringAmount, validateRecurringValues } from '@/lib/recurring-schedule';
 import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/get-user-id';
 
 // Hilfsfunktion: Berechnet das nächste Ausführungsdatum
@@ -48,23 +48,26 @@ async function postHandler(request: Request) {
       return NextResponse.json({ error: 'Beschreibung, Betrag und Intervall sind erforderlich' }, { status: 400 });
     }
     
-    const validationError = validateRecurringValues({ amount, interval, dayOfMonth: dayOfMonth ?? 1, taxDeductiblePercentage, startDate, endDate, taxRelevant });
+    const parsedAmount = parseRecurringAmount(amount);
+    if (parsedAmount === null) return NextResponse.json({ error: 'Ungültiger Betrag' }, { status: 400 });
+    const day = Number(dayOfMonth ?? 1);
+    const validationError = validateRecurringValues({ amount: parsedAmount, interval, dayOfMonth: day, taxDeductiblePercentage, startDate, endDate, taxRelevant });
     if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
     const start = startDate ? new Date(startDate) : new Date();
-    const nextExecution = firstExecution(interval.toUpperCase(), Number(dayOfMonth), start);
+    const nextExecution = firstExecution(interval.toUpperCase(), day, start);
     
     // NICHT zum nächsten Intervall springen - verpasste Ausführungen werden nachgeholt
     
     const recurringExpense = await prisma.recurringExpense.create({
       data: {
         description,
-        amount: parseFloat(amount.toString()),
+        amount: parsedAmount,
         category,
         taxRelevant,
         taxDeductiblePercentage: taxDeductiblePercentage == null ? 100 : Number(taxDeductiblePercentage),
         interval: interval.toUpperCase(),
-        dayOfMonth: parseInt(dayOfMonth.toString()),
+        dayOfMonth: day,
         startDate: start,
         endDate: endDate ? new Date(endDate) : null,
         nextExecution,
@@ -119,15 +122,18 @@ async function putHandler(request: Request) {
     if (description !== undefined && (typeof description !== 'string' || !description.trim())) {
       return NextResponse.json({ error: 'Ungültige Beschreibung' }, { status: 400 });
     }
-    const validationError = validateRecurringValues({ ...existing, ...body });
+    const amountChanged = amount !== undefined && amount !== existing.amount && amount !== String(existing.amount);
+    const parsedAmount = amountChanged ? parseRecurringAmount(amount) : existing.amount;
+    if (parsedAmount === null) return NextResponse.json({ error: 'Ungültiger Betrag' }, { status: 400 });
+    const nextDay = dayOfMonth === undefined ? existing.dayOfMonth : Number(dayOfMonth);
+    const validationError = validateRecurringValues({ ...existing, ...body, amount: parsedAmount, dayOfMonth: nextDay });
     if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
     // Nächste Ausführung neu berechnen wenn Intervall oder Tag geändert wurde
     let nextExecution = existing.nextExecution;
     if ((interval !== undefined && interval.toUpperCase() !== existing.interval) ||
-        (dayOfMonth !== undefined && Number(dayOfMonth) !== existing.dayOfMonth) || startDate !== undefined) {
+        nextDay !== existing.dayOfMonth || startDate !== undefined) {
       const nextInterval = interval?.toUpperCase() ?? existing.interval;
-      const nextDay = dayOfMonth === undefined ? existing.dayOfMonth : Number(dayOfMonth);
       nextExecution = existing.lastExecuted
         ? calculateNextExecution(nextInterval, nextDay, existing.lastExecuted)
         : firstExecution(nextInterval, nextDay, startDate ? new Date(startDate) : existing.startDate);
@@ -139,12 +145,12 @@ async function putHandler(request: Request) {
       where: { id: Number(id) },
       data: {
         ...(description && { description }),
-        ...(amount !== undefined && { amount: parseFloat(amount.toString()) }),
+        ...(amountChanged && { amount: parsedAmount }),
         ...(category !== undefined && { category }),
         ...(taxRelevant !== undefined && { taxRelevant }),
         ...(taxDeductiblePercentage !== undefined && { taxDeductiblePercentage: taxDeductiblePercentage == null ? 100 : Number(taxDeductiblePercentage) }),
         ...(interval && { interval: interval.toUpperCase() }),
-        ...(dayOfMonth !== undefined && { dayOfMonth: parseInt(dayOfMonth.toString()) }),
+        ...(dayOfMonth !== undefined && { dayOfMonth: nextDay }),
         ...(startDate && { startDate: new Date(startDate) }),
         ...(endDate !== undefined && { endDate: endDate ? new Date(endDate) : null }),
         ...(isActive !== undefined && { isActive }),

@@ -287,4 +287,29 @@ describe("dashboard accounting routes", () => {
       expect(expenseLines.reduce((sum: number, line: { amount: number }) => sum + line.amount, 0)).toBe(680);
     } finally { state.userId = 'alice'; }
   });
+
+  it("rejects the Kleinunternehmer working paper when realized invoices carry VAT in that year", async () => {
+    const db = database.client;
+    const userId = 'vat-working-paper';
+    await db.user.create({ data: { id: userId, email: `${userId}@test.invalid`, password: 'unused' } });
+    state.userId = userId;
+    try {
+      for (const [index, parsedData] of [{ taxAmount: 19 }, { items: [{ taxRate: 19 }] }, { taxMode: 'standard' }].entries()) {
+        const invoice = await db.invoice.create({ data: {
+          userId, fileName: 'vat.pdf', storedFileName: 'vat.pdf', invoiceNumber: `VAT-${index}`, parsedData,
+          status: 'PAID', paidAt: new Date('2026-01-01'), totalAmount: 119,
+        } });
+        const income = await db.income.create({ data: { userId, invoiceId: invoice.id, amount: 119, description: 'VAT payment', date: new Date('2025-12-31') } });
+        for (const format of ['json', 'csv']) {
+          const current = await getEurExport(new NextRequest(`http://localhost/api/eur-export?year=2026&format=${format}`));
+          expect(current.status).toBe(409);
+          expect(await current.json()).toMatchObject({ code: 'EUR_VAT_INCOME_UNSUPPORTED', alternativeExport: { href: '/handoff?year=2026' } });
+        }
+        const prior = await getEurExport(new NextRequest('http://localhost/api/eur-export?year=2025&format=json'));
+        expect(prior.status).toBe(200);
+        expect(await prior.json()).toMatchObject({ data: { totalIncome: 0 } });
+        await db.income.delete({ where: { id: income.id } });
+      }
+    } finally { state.userId = 'alice'; }
+  });
 });

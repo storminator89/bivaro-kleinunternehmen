@@ -1,4 +1,5 @@
 "use client";
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import { useRef, useState } from 'react';
 import { AlertCircle, Download, FileCheck2, History, Mail, RefreshCw } from 'lucide-react';
@@ -38,7 +39,7 @@ export function ReminderWorkbenchDialog({ invoice, onClose, onRecorded }: {
       const response = await fetch('/api/reminders/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoiceId: invoice.id, ...options }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Der aktuelle Restbetrag konnte nicht geprüft werden.');
-      setPreview(data); key.current = crypto.randomUUID();
+      setPreview(data); key.current = createBrowserRequestId();
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Restbetrag konnte nicht geprüft werden.'); }
     finally { setBusy(false); }
   };

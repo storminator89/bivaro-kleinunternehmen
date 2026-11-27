@@ -1,4 +1,5 @@
 "use client";
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
@@ -420,7 +421,7 @@ export function EmailPreviewDialog({
       const saved = pendingRef.current;
       const request: PendingRequest = retryItem ? (
         saved?.operation === "retry" && saved.outboxId === retryItem.id ? saved : {
-          requestId: crypto.randomUUID(), operation: "retry", outboxId: retryItem.id,
+          requestId: createBrowserRequestId(), operation: "retry", outboxId: retryItem.id,
           from: retryItem.from, replyTo: retryItem.replyTo ?? null,
           attachmentSha256: retryItem.attachmentSha256, to: retryItem.to, cc: retryItem.cc ?? "", bcc: retryItem.bcc ?? "",
           subject: retryItem.subject, text: retryItem.text,
@@ -429,7 +430,7 @@ export function EmailPreviewDialog({
         requestId: latest.requestId, operation: "send", from: latest.from, replyTo: latest.replyTo ?? null, attachmentSha256: latest.attachmentSha256,
         to: latest.to, cc: latest.cc ?? "", bcc: latest.bcc ?? "", subject: latest.subject, text: latest.text,
       } : saved?.operation === "send" && !pendingItem ? saved : {
-        requestId: crypto.randomUUID(), operation: "send", from: draft.from, replyTo: draft.replyTo ?? null, attachmentSha256: draft.attachmentSha256, to, cc, bcc, subject, text,
+        requestId: createBrowserRequestId(), operation: "send", from: draft.from, replyTo: draft.replyTo ?? null, attachmentSha256: draft.attachmentSha256, to, cc, bcc, subject, text,
       };
       rememberPending(request);
       const response = await fetch(retryItem ? `/api/email/outbox/${encodeURIComponent(retryItem.id)}/retry` : "/api/email/send", {

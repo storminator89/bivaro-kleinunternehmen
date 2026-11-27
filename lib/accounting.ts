@@ -8,6 +8,7 @@
  */
 
 import { isPrivateWithdrawal } from '@/lib/private-categories';
+import { formatMoneyEUR, parseMoneyEUR } from '@/lib/money';
 
 export const ACCOUNTING_TIME_RANGES = [
   "all",
@@ -70,6 +71,10 @@ export type DepreciationCalculation = {
   monthlyAmount: number;
   explanation: string;
 };
+
+export function roundAccountingAmount(amount: number): number {
+  return Number(formatMoneyEUR(parseMoneyEUR(String(amount), { mode: 'normalize' })));
+}
 
 function asDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);

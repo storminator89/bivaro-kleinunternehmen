@@ -7,6 +7,7 @@ import { inTransaction, isRetryableDatabaseError } from '@/lib/db-transaction';
 import { createFinancialAuditLog } from '@/lib/audit-log';
 import { getEInvoiceBookingRejection } from '@/lib/e-invoice-parser';
 import { formatMoneyEUR } from '@/lib/money';
+import { berlinBusinessDate } from '@/lib/business-date';
 import { exactPaymentCents, paymentDate, paymentSummary, paymentText, PaymentJournalError, type FullPaymentInput } from './contract';
 
 export async function ownedInvoice(tx: Prisma.TransactionClient, userId: string, invoiceId: number, relationLimit = 10_000) {
@@ -112,6 +113,9 @@ export async function recordFullPaymentInTransaction(tx: Prisma.TransactionClien
     return { ...(current.requiresV3 ? invoicePaymentResponse(current) : {}), event: priorKey, summary: current.summary, replayed: true };
   }
   if (operation) throw new PaymentJournalError('Finanzaktionsbeleg ohne passende Originalzahlung; Prüfung erforderlich.', 409, 'PAYMENT_REVIEW_REQUIRED');
+  const now = new Date();
+  const futurePayment = input.paidAt.includes('T') ? paidAt.getTime() > now.getTime() : input.paidAt > berlinBusinessDate(now);
+  if (futurePayment) throw new PaymentJournalError('Das tatsächliche Zahlungsdatum darf nicht in der Zukunft liegen.', 400, 'PAYMENT_DATE_IN_FUTURE');
   const current = await loadInvoicePaymentState(tx, userId, invoiceId);
   const summary = current.summary;
   const currentVersion = current.requiresV3 ? current.ledgerVersion : paymentLedgerVersion(invoice);

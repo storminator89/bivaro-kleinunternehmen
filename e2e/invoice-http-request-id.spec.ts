@@ -51,7 +51,7 @@ test('HTTP-compatible invoice identity survives a lost save response without dup
   const saved: Array<{ id: number; idempotent?: boolean }> = [];
   await page.route('**/api/invoices/upload', async route => {
     const request = route.request();
-    const form = await new Request(request.url(), { method: 'POST', headers: request.headers(), body: request.postDataBuffer()! }).formData();
+    const form = await new Request(request.url(), { method: 'POST', headers: request.headers(), body: new Uint8Array(request.postDataBuffer()!) }).formData();
     const identity = form.get('generatedRequestId');
     expect(identity).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     identities.push(String(identity));

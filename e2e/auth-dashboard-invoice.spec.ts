@@ -183,11 +183,22 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
     await expect(page.getByRole('heading', { name: 'Jahresvergleich', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Letzte Aktivitäten', exact: true })).toBeVisible();
     // Generated artwork must load without breaking text labels or navigation.
-    const sidebarIcons = page.locator('aside [data-bivaro-sidebar-icon^="nav-"]');
+    const sidebar = page.locator('aside.app-sidebar');
+    const sidebarIcons = sidebar.locator('[data-bivaro-sidebar-icon^="nav-"]');
     await expect(sidebarIcons).toHaveCount(17);
-    await expect(page.locator('aside').getByRole('link', { name: 'Heute erledigen', exact: true })).toHaveAttribute('href', '/dashboard/today');
-    await expect(page.locator('aside').getByRole('link', { name: 'Rechnungshistorie', exact: true })).toHaveAttribute('href', '/history');
-    await expect(page.locator('aside').getByRole('link', { name: 'Belegeingang', exact: true })).toHaveAttribute('href', '/purchases');
+    const disclosures = [
+      sidebar.locator('summary').filter({ hasText: /^Historie und Mahnwesen$/ }),
+      sidebar.locator('summary').filter({ hasText: /^Auswertungen$/ }),
+    ];
+    // Expand both native disclosures so all sidebar icons have rendered dimensions.
+    for (const summary of disclosures) {
+      await expect(summary.locator('..')).toHaveJSProperty('open', false);
+      await summary.click();
+      await expect(summary.locator('..')).toHaveJSProperty('open', true);
+    }
+    await expect(sidebar.getByRole('link', { name: 'Heute erledigen', exact: true })).toHaveAttribute('href', '/dashboard/today');
+    await expect(sidebar.getByRole('link', { name: 'Rechnungshistorie', exact: true })).toHaveAttribute('href', '/history');
+    await expect(sidebar.getByRole('link', { name: 'Belegeingang', exact: true })).toHaveAttribute('href', '/purchases');
     await expect(page.locator('.dashboard-metrics [data-bivaro-icon^="tile-"]')).toHaveCount(4);
     await expect(page.getByRole('main').locator('img[data-bivaro-icon]')).toHaveCount(0);
     const flatAccents = page.locator('.dashboard-metrics [data-bivaro-style="flat"]');
@@ -252,6 +263,10 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
       }, source!);
       const size = source!.endsWith('/bivaro-sidebar.webp') ? 192 : 128;
       expect(decoded).toEqual({ width: size, height: size, transparent: true, solid: true });
+    }
+    for (const summary of disclosures) {
+      await summary.click();
+      await expect(summary.locator('..')).toHaveJSProperty('open', false);
     }
     for (const target of ['dark', 'light']) {
       await page.getByRole('button', { name: target === 'dark' ? 'Dunkles Farbschema aktivieren' : 'Helles Farbschema aktivieren', exact: true }).click();
@@ -593,9 +608,20 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
     await expect(page.getByText('· Passwort gespeichert', { exact: true })).toBeVisible();
     await page.locator('#smtp-port').fill('465');
     await page.locator('#smtp-secure').click();
+    const rejected = page.waitForResponse(response => response.url().endsWith('/api/settings/smtp') && response.request().method() === 'PUT');
+    await page.getByRole('button', { name: 'SMTP speichern', exact: true }).click();
+    expect((await rejected).status()).toBe(400);
+    await expect(page.getByText('SMTP-Passwort ist für neue oder geänderte Verbindungsdaten erforderlich', { exact: true })).toBeVisible();
+    const unchanged = await page.request.get('/api/settings/smtp');
+    expect(unchanged.ok()).toBe(true);
+    expect(await unchanged.json()).toMatchObject({ port: 587, secure: false, source: 'database', passwordConfigured: true });
+
+    const replacementPassword = 'synthetic-smtp-replacement-e2e';
+    await page.locator('#smtp-password').fill(replacementPassword);
     await page.getByRole('button', { name: 'SMTP speichern', exact: true }).click();
     await expect(page.getByText('SMTP-Konfiguration gespeichert.', { exact: true })).toBeVisible();
     await expect(page.locator('#smtp-host')).toBeVisible();
+    await expect(page.locator('#smtp-password')).toHaveValue('');
     const response = await page.request.get('/api/settings/smtp');
     expect(response.ok()).toBe(true);
     const configuration = await response.json();
@@ -603,9 +629,12 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
     expect(configuration).not.toHaveProperty('password');
     expect(configuration).not.toHaveProperty('encryptedPassword');
     expect(JSON.stringify(configuration)).not.toContain(syntheticPassword);
+    expect(JSON.stringify(configuration)).not.toContain(replacementPassword);
     const backup = await page.request.get('/api/backup');
     expect(backup.ok()).toBe(true);
-    expect(await backup.text()).not.toContain(syntheticPassword);
+    const backupText = await backup.text();
+    expect(backupText).not.toContain(syntheticPassword);
+    expect(backupText).not.toContain(replacementPassword);
     await page.setViewportSize({ width: 1280, height: 1200 });
     await page.locator('#smtp-versand').scrollIntoViewIfNeeded();
     await page.locator('#smtp-versand').screenshot({ path: testInfo.outputPath('smtp-settings.png') });

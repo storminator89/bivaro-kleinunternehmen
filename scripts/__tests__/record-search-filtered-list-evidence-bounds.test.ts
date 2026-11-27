@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { acceptedWorkflowSha256 } from './helpers/accepted-workflow';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -19,11 +19,11 @@ describe('bounded filtered-list record-search hosted visual evidence', () => {
   it('preserves every byte of the accepted 247-image/40 MiB workflow and all prior full-suite gates', () => {
     expect(start).toBeGreaterThan(0);
     expect(accepted).toHaveLength(95556);
-    expect(createHash('sha256').update(accepted).digest('hex')).toBe('65ae1edefa62b669ef711266eae04a650a83add04450a37f2fa5530fdd01041d');
+    expect(acceptedWorkflowSha256(accepted)).toBe('65ae1edefa62b669ef711266eae04a650a83add04450a37f2fa5530fdd01041d');
     expect(namesIn(accepted)).toHaveLength(247);
     expect(new Set(namesIn(accepted)).size).toBe(247);
     const original235 = accepted.slice(0, 86513);
-    expect(createHash('sha256').update(original235).digest('hex')).toBe('5b1927b2940b984f994d7d630869d6e709e116cdae9efb47d72efe8fd8613925');
+    expect(acceptedWorkflowSha256(original235)).toBe('5b1927b2940b984f994d7d630869d6e709e116cdae9efb47d72efe8fd8613925');
     expect(namesIn(original235)).toHaveLength(235);
     for (const value of ['total output cap is 37 MiB', 'permissions:\n  contents: read',
       'timeout-minutes: 45', 'npm run test:e2e --', '--headed', '--retries=0',

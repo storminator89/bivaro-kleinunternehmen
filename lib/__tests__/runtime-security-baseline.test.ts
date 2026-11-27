@@ -7,28 +7,28 @@ const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 
-describe('October 2026 patched runtime baseline', () => {
+describe('November 2026 patched runtime baseline', () => {
   it('aligns both Docker stages, development and CI with the patched Node 22 release', () => {
     const stages = read('Dockerfile').match(/^FROM node:[^\n]+/gm);
     expect(stages).toEqual([
-      'FROM node:22.23.4-trixie-slim AS base',
-      'FROM node:22.23.4-trixie-slim AS runner',
+      'FROM node:22.23.5-trixie-slim AS base',
+      'FROM node:22.23.5-trixie-slim AS runner',
     ]);
-    expect(read('.nvmrc').trim()).toBe('22.23.4');
-    expect(read('.github/workflows/ci.yml')).toContain("NODE_VERSION: '22.23.4'");
-    expect(read('.github/workflows/browser-acceptance.yml')).toContain("node-version: '22.23.4'");
+    expect(read('.nvmrc').trim()).toBe('22.23.5');
+    expect(read('.github/workflows/ci.yml')).toContain("NODE_VERSION: '22.23.5'");
+    expect(read('.github/workflows/browser-acceptance.yml')).toContain("node-version: '22.23.5'");
   });
 
   it('declares patched supported LTS lines, without allowing EOL Node 23', () => {
-    expect(pkg.engines.node).toBe('>=22.23.4 <23 || >=24.22.1 <25');
+    expect(pkg.engines.node).toBe('>=22.23.5 <23 || >=24.22.3 <25');
     expect(lock.packages[''].engines.node).toBe(pkg.engines.node);
   });
 
   it('locks the framework and its eslint integration to the security release', () => {
-    expect(pkg.dependencies.next).toBe('16.4.1');
-    expect(pkg.devDependencies['eslint-config-next']).toBe('16.4.1');
+    expect(pkg.dependencies.next).toBe('16.4.6');
+    expect(pkg.devDependencies['eslint-config-next']).toBe('16.4.6');
     for (const name of ['next', '@next/env', 'eslint-config-next', '@next/eslint-plugin-next']) {
-      expect(lock.packages[`node_modules/${name}`].version).toBe('16.4.1');
+      expect(lock.packages[`node_modules/${name}`].version).toBe('16.4.6');
     }
   });
 

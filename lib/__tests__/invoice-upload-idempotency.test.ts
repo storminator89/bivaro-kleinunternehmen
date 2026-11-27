@@ -16,11 +16,12 @@ let upload: typeof import('@/app/api/invoices/upload/route');
 
 const sourceXml = (invoiceNumber: string) => `<Invoice><ID>${invoiceNumber}</ID><IssueDate>2026-09-18</IssueDate><DocumentCurrencyCode>EUR</DocumentCurrencyCode><LegalMonetaryTotal><TaxInclusiveAmount currencyID="EUR">25</TaxInclusiveAmount><PayableAmount currencyID="EUR">25</PayableAmount></LegalMonetaryTotal></Invoice>`;
 
-function request(source: string | ArrayBuffer, generatedRequestId: string | null, kind: 'xml' | 'pdf' = 'xml', numberingSelection?: unknown) {
+function request(source: string | ArrayBuffer, generatedRequestId: string | null, kind: 'xml' | 'pdf' = 'xml', numberingSelection?: unknown, fromQuoteId?: number) {
   const form = new FormData();
   form.append('file', new File([source], `invoice.${kind}`, { type: kind === 'pdf' ? 'application/pdf' : 'application/xml' }));
   if (generatedRequestId) form.append('generatedRequestId', generatedRequestId);
   if (numberingSelection !== undefined) form.append('numberingSelection', JSON.stringify(numberingSelection));
+  if (fromQuoteId !== undefined) form.append('fromQuoteId', String(fromQuoteId));
   return new NextRequest('http://localhost/api/invoices/upload', { method: 'POST', body: form });
 }
 
@@ -228,6 +229,32 @@ describe('invoice upload idempotency', () => {
     } finally {
       state.userId = owner;
     }
+  });
+
+  it('checks generated retry identity even after the quote has already been converted', async () => {
+    const requestId = 'd0ee5cf2-ff12-4212-87b8-d4868e2e268c';
+    const otherRequestId = '5e2b614b-50e9-46dd-9ca9-388cc2e4b63f';
+    const quote = await database.client.invoice.create({ data: {
+      userId: state.userId, type: 'QUOTE', fileName: 'conversion-source.pdf', storedFileName: 'conversion-source.pdf', parsedData: {},
+    } });
+    const xml = sourceXml('IDEMP-CONVERSION');
+    const conversion = (source: string, id: string) => upload.POST(request(source, id, 'xml', undefined, quote.id));
+    const first = await conversion(xml, requestId);
+    expect(first.status).toBe(200);
+    const winner = await first.json();
+    const tenantDirectory = path.join(storageDirectory, 'data', 'uploads', state.userId);
+    const filesBefore = await readdir(tenantDirectory);
+    const auditBefore = await database.client.auditLog.count({ where: { userId: state.userId } });
+    const retry = await conversion(xml, requestId);
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({ id: winner.id, totalAmount: 25, idempotent: true });
+    const changedXml = xml.replaceAll('>25<', '>26<');
+    expect((await conversion(changedXml, requestId)).status).toBe(409);
+    expect((await conversion(changedXml, otherRequestId)).status).toBe(409);
+    expect(await database.client.invoice.count({ where: { convertedFromQuoteId: quote.id } })).toBe(1);
+    expect(await database.client.auditLog.count({ where: { userId: state.userId } })).toBe(auditBefore);
+    expect(await readdir(tenantDirectory)).toEqual(filesBefore);
+    expect(await readFile(path.join(tenantDirectory, winner.storedFileName), 'utf8')).toBe(xml);
   });
 
 });

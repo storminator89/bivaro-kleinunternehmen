@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha256';
+import { bytesToHex } from '@noble/hashes/utils';
 import type { EffectivePayment, RootCapabilities, PaymentLedgerV3 } from '@/lib/payment-journal/allocation-contract';
 import type { PaymentSummary as LedgerPaymentSummary } from '@/lib/payment-journal/contract';
 import { parseBusinessDate } from '@/lib/business-date';
@@ -127,8 +129,7 @@ export function paymentPendingStorageKey(tenantId: string, invoiceId: number): s
   return `bivaro:payment-pending:${encodeURIComponent(tenantId)}:${invoiceId}`;
 }
 export async function paymentIdentityStorageKey(tenantId: string, invoiceId: number, fingerprint: string): Promise<string> {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprint));
-  const digest = Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, '0')).join('');
+  const digest = bytesToHex(sha256(fingerprint));
   return `bivaro:payment-attempt:${encodeURIComponent(tenantId)}:${invoiceId}:${digest}`;
 }
 export function paymentFailure(value: unknown): string {

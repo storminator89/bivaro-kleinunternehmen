@@ -13,6 +13,7 @@ import { POST as createQuote, DELETE as deleteQuote } from '@/app/api/quotes/rou
 import { GET as invoicePreview } from '@/app/api/invoices/next-number/route';
 import { GET as quotePreview } from '@/app/api/quotes/next-number/route';
 import * as auditLog from '@/lib/audit-log';
+import { quoteCreateFingerprintForInvoice, quoteCreatePdfSha256 } from '@/lib/quote-create-request';
 import { POST as changePolicy } from '@/app/api/settings/document-numbering/route';
 let database: ReturnType<typeof createTestDatabase>;
 let index = 0;
@@ -57,6 +58,46 @@ describe('numbering provenance at generated document persistence', () => {
     expect((await quote(preview.nextQuoteNumber, preview.numberingSelection)).status).toBe(409);
     expect(await database.client.invoice.count({ where: { userId: state.userId, type: 'QUOTE' } })).toBe(1); expect(state.files.size).toBe(1);
     expect((await database.client.invoiceNumberCounter.findFirstOrThrow({ where: { userId: state.userId, type: 'QUOTE' } })).value).toBe(1);
+  });
+  it('validates declared quote amounts against grouped line totals before consuming numbering', async () => {
+    const preview = await (await quotePreview(new Request('http://localhost/api/quotes/next-number'))).json();
+    const items = ['A', 'B'].map(description => ({ description, quantity: 1, unitPrice: 0.03, taxRate: 19 }));
+    const parsedData = { createdBy: 'bivaro', taxMode: 'standard', items, totalAmount: 0.07 };
+    const id = crypto.randomUUID();
+    for (const invalid of [{ totalAmount: 0.08, parsedData }, {
+      totalAmount: 0.07, parsedData: { ...parsedData, totalAmount: 0.08 },
+    }, { totalAmount: 0.07, parsedData: { ...parsedData, taxMode: 'small-business' } }, {
+      totalAmount: 0.07, parsedData: { ...parsedData, items: items.map(item => ({ ...item, taxCategory: 'E' })) },
+    }]) {
+      const response = await quote(preview.nextQuoteNumber, preview.numberingSelection, id, invalid);
+      expect(response.status).toBe(400);
+      expect((await response.json()).code).toBe('QUOTE_AMOUNTS_INVALID');
+    }
+    expect(state.files.size).toBe(0);
+    expect(await database.client.invoiceNumberCounter.count({ where: { userId: state.userId } })).toBe(0);
+    expect(await database.client.quoteCreateReceipt.count({ where: { userId: state.userId } })).toBe(0);
+    const response = await quote(preview.nextQuoteNumber, preview.numberingSelection, id, { totalAmount: 0.07, parsedData });
+    expect(response.status).toBe(200);
+    expect((await response.json()).totalAmount).toBe(0.07);
+  });
+  it('replays a historical quote receipt even when its frozen amount predates validation', async () => {
+    const id = crypto.randomUUID();
+    const parsedData = { createdBy: 'bivaro', items: [{ quantity: 1, unitPrice: 19, taxRate: 0 }] };
+    const source = { fileName: 'synthetic.pdf', invoiceNumber: 'HISTORICAL', invoiceDate: new Date(`${year}-10-24`), validUntil: null, totalAmount: 1, parsedData };
+    const fingerprint = quoteCreateFingerprintForInvoice(source);
+    const storedFileName = 'historical.pdf';
+    const bytes = Buffer.from('%PDF-historical');
+    state.files.set(storedFileName, bytes);
+    const existing = await database.client.invoice.create({ data: {
+      ...source, type: 'QUOTE', userId: state.userId, storedFileName, quoteCreateRequestId: id, quoteCreateFingerprint: fingerprint,
+    } });
+    await database.client.quoteCreateReceipt.create({ data: {
+      userId: state.userId, requestId: id, fingerprint, pdfSha256: quoteCreatePdfSha256(bytes), invoiceId: existing.id, invoiceUserId: state.userId,
+    } });
+    const replay = await quote(source.invoiceNumber, undefined, id, { totalAmount: source.totalAmount, parsedData });
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({ id: existing.id, totalAmount: 1, idempotent: true });
+    expect(state.files).toEqual(new Map([[storedFileName, bytes]]));
   });
   it('replays simultaneous quote requests with a durable tenant/request unique identity', async () => {
     const preview = await (await quotePreview(new Request('http://localhost/api/quotes/next-number'))).json(); const id = crypto.randomUUID();

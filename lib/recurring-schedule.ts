@@ -1,4 +1,18 @@
+import { parseMoneyEUR } from '@/lib/money';
+
 const INTERVAL_MONTHS: Record<string, number> = { MONTHLY: 1, QUARTERLY: 3, YEARLY: 12 };
+const MAX_RECURRING_AMOUNT = 1e12;
+
+/** New writes require positive cents. Keep legacy validation for restore and untouched amounts. */
+export function parseRecurringAmount(value: unknown): number | null {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  try {
+    const amount = Number(parseMoneyEUR(value)) / 100;
+    return amount > 0 && amount <= MAX_RECURRING_AMOUNT ? amount : null;
+  } catch {
+    return null;
+  }
+}
 
 function validate(interval: string, day: number, date: Date) {
   if (!INTERVAL_MONTHS[interval] || !Number.isInteger(day) || day < 1 || day > 31 || !Number.isFinite(date.getTime())) {
@@ -8,23 +22,36 @@ function validate(interval: string, day: number, date: Date) {
 
 export function calculateNextExecution(interval: string, day: number, from: Date = new Date()): Date {
   validate(interval, day, from);
-  // Start on day one so January 31 cannot overflow February before clamping.
-  const next = new Date(from.getFullYear(), from.getMonth() + INTERVAL_MONTHS[interval], 1);
-  next.setDate(Math.min(day, new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()));
-  return next;
+  // Older schedules used host-local midnight. Preserve the old reference month
+  // for timestamps still recognizable on this host and write the next day in UTC.
+  const legacyLocalMidnight = from.getTime() % 86_400_000 !== 0 &&
+    from.getHours() === 0 && from.getMinutes() === 0 && from.getSeconds() === 0 && from.getMilliseconds() === 0;
+  const year = legacyLocalMidnight ? from.getFullYear() : from.getUTCFullYear();
+  const month = legacyLocalMidnight ? from.getMonth() : from.getUTCMonth();
+  return utcScheduleDay(year, month + INTERVAL_MONTHS[interval], day);
 }
 
 export function firstExecution(interval: string, day: number, start: Date): Date {
   validate(interval, day, start);
-  const first = new Date(start.getFullYear(), start.getMonth(), 1);
-  first.setDate(Math.min(day, new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()));
-  const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  return first < startDay ? calculateNextExecution(interval, day, first) : first;
+  const year = start.getUTCFullYear();
+  const month = start.getUTCMonth();
+  const first = utcScheduleDay(year, month, day);
+  return first.getUTCDate() < start.getUTCDate()
+    ? utcScheduleDay(year, month + INTERVAL_MONTHS[interval], day)
+    : first;
+}
+
+function utcScheduleDay(year: number, month: number, day: number): Date {
+  const lastDay = new Date(0);
+  lastDay.setUTCFullYear(year, month + 1, 0);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month, Math.min(day, lastDay.getUTCDate()));
+  return date;
 }
 
 export function endOfDay(date: Date): Date {
   const result = new Date(date);
-  result.setHours(23, 59, 59, 999);
+  result.setUTCHours(23, 59, 59, 999);
   return result;
 }
 
@@ -32,7 +59,7 @@ export function validateRecurringValues(value: {
   amount: unknown; interval: unknown; dayOfMonth: unknown; taxDeductiblePercentage?: unknown;
   startDate?: unknown; endDate?: unknown; taxRelevant?: unknown; isActive?: unknown;
 }): string | null {
-  if (!Number.isFinite(Number(value.amount)) || Number(value.amount) <= 0 || Number(value.amount) > 1e12) return 'Ungültiger Betrag';
+  if (!Number.isFinite(Number(value.amount)) || Number(value.amount) <= 0 || Number(value.amount) > MAX_RECURRING_AMOUNT) return 'Ungültiger Betrag';
   if (typeof value.interval !== 'string' || !INTERVAL_MONTHS[value.interval.toUpperCase()]) return 'Ungültiges Intervall';
   const day = Number(value.dayOfMonth);
   if (!Number.isInteger(day) || day < 1 || day > 31) return 'Ungültiger Monatstag';

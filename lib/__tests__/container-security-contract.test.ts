@@ -6,7 +6,10 @@ const read=(p:string)=>readFileSync(path.join(root,p),'utf8');
 describe('patched container compatibility gate',()=>{
   it('uses updated Debian security packages without installing a Ghostscript interpreter',()=>{
     const docker=read('Dockerfile');
-    expect(docker.match(/FROM node:22\.23\.4-trixie-slim/g)).toHaveLength(2);
+    expect(docker.match(/^FROM node:[^\r\n]+$/gm)).toEqual([
+      'FROM node:22.23.5-trixie-slim AS base',
+      'FROM node:22.23.5-trixie-slim AS runner',
+    ]);
     expect(docker).toContain('apt-get upgrade -y');
     expect(docker).not.toMatch(/apt-get install[^\n]*\bghostscript\b/);
     expect(docker).toContain('COPY --from=builder /app/scripts/assert-no-ghostscript.sh');

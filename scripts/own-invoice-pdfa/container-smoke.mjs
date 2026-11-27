@@ -201,7 +201,7 @@ export async function inspectRuntimeNotices(appRoot, veraRoot, expected = {
   const appNotice = await read(app, 'THIRD_PARTY_NOTICES.txt');
   const npm = JSON.parse(appSources);
   assert(npm.schemaVersion === 1 && npm.roots.pdfkit === '0.20.2' && npm.roots.fontkit === '2.0.4'
-    && npm.roots['pdfjs-dist'] === '6.4.299', 'Wrong PDF notice versions.');
+    && npm.roots['pdfjs-dist'] === '6.5.438', 'Wrong PDF notice versions.');
   const applicationLicense = await read(app, 'LICENSE');
   assert(npm.application?.declaredLicense === 'Apache-2.0' && npm.application.file === 'LICENSE'
     && npm.application.sha256 === expected.applicationLicense && hash(applicationLicense) === expected.applicationLicense, 'Application license changed or missing.');
@@ -234,9 +234,9 @@ export async function inspectRuntimeNotices(appRoot, veraRoot, expected = {
     }
   }
   assert(hash(await read(app, 'licenses/npm/pdfkit/LICENSE')) === expected.pdfkit, 'PDFKit license changed.');
-  const pdfjsPackages = npm.packages.filter(item => item.name === 'pdfjs-dist' && item.version === '6.4.299');
+  const pdfjsPackages = npm.packages.filter(item => item.name === 'pdfjs-dist' && item.version === '6.5.438');
   const pdfjsNotices = ['LICENSE', 'cmaps/LICENSE', 'iccs/LICENSE', 'standard_fonts/LICENSE_FOXIT', 'standard_fonts/LICENSE_LIBERATION',
-    ...['JBIG2', 'OPENJPEG', 'PDFJS_JBIG2', 'PDFJS_OPENJPEG', 'PDFJS_QCMS', 'QCMS'].map(name => `wasm/LICENSE_${name}`)]
+    ...['JBIG2', 'OPENJPEG', 'PDFJS_JBIG2', 'PDFJS_OPENJPEG', 'PDFJS_QCMS', 'PDFJS_QUICKJS', 'QCMS', 'QUICKJS'].map(name => `wasm/LICENSE_${name}`)]
     .map(file => `licenses/npm/pdfjs-dist/${file}`).sort();
   assert(pdfjsPackages.length === 1 && pdfjsPackages[0].metadata === 'licenses/npm/pdfjs-dist/package.json', 'Missing PDF.js notice package.');
   assert.deepEqual(pdfjsPackages[0].notices.map(item => item.file).sort(), pdfjsNotices, 'Incomplete PDF.js separate-resource notices.');

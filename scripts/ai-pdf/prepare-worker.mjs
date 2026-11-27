@@ -8,17 +8,17 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PDFJS_VERSION = '6.4.299';
-export const OFFICIAL_WORKER_SHA256 = 'bb422f60804477de4a0b09091d8347a916a387755ed1cbad24ccaec1d09c78bf';
-export const ADAPTED_WORKER_SHA256 = '0f463d40ad20db0c24f3f6a4a1b94818dfebea67c06b4a734a66b9fcd21b0135';
-export const ADAPTED_WORKER_NAME = 'pdf.worker.bivaro-6.4.299.mjs';
+export const PDFJS_VERSION = '6.5.438';
+export const OFFICIAL_WORKER_SHA256 = '8336aabf764cb08c818555a2fd2545e4fed10837146de927564875c93b3c4f83';
+export const ADAPTED_WORKER_SHA256 = 'd2fdc593761b7698bbccb3579796709a6212ee0a3547be773f007384d71051ef';
+export const ADAPTED_WORKER_NAME = 'pdf.worker.bivaro-6.5.438.mjs';
 const MAX_WORKER_BYTES = 4 * 1024 * 1024;
 const originalCondition = '    if (type !== this.type || subtype !== this.subtype) {';
 export const adaptedCondition = `    if ((type !== this.type || subtype !== this.subtype) && !(
       properties.isInternalFont === true && this.type === "Type1" &&
       this.subtype === undefined && type === "TrueType" && subtype === undefined
     )) {`;
-const notice = '/* Bivaro modification: diagnostic-only provenance guard for the exact built-in\n * Type1-to-TrueType substitution in PDF.js 6.4.299. Parsing/rendering unchanged.\n * Original worker retained. See scripts/ai-pdf/prepare-worker.mjs and security docs.\n */\n';
+const notice = '/* Bivaro modification: diagnostic-only provenance guard for the exact built-in\n * Type1-to-TrueType substitution in PDF.js 6.5.438. Parsing/rendering unchanged.\n * Original worker retained. See scripts/ai-pdf/prepare-worker.mjs and security docs.\n */\n';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 export function adaptWorkerBytes(original) {

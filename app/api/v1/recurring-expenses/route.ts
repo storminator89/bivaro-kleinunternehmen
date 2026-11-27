@@ -12,7 +12,7 @@ import { auditCreate, auditUpdate, auditDelete } from '@/lib/audit-log';
 import { NextRequest } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { calculateNextExecution, firstExecution, validateRecurringValues } from '@/lib/recurring-schedule';
+import { calculateNextExecution, firstExecution, parseRecurringAmount, validateRecurringValues } from '@/lib/recurring-schedule';
 import {
   withApiAuth,
   apiSuccess,
@@ -110,25 +110,10 @@ async function postHandler(request: NextRequest) {
       return apiError('Description is required', 400, 'VALIDATION_ERROR');
     }
 
-    if (amount === undefined || amount === null || isNaN(parseFloat(amount))) {
-      return apiError('Valid amount is required', 400, 'VALIDATION_ERROR');
-    }
-
-    if (parseFloat(amount) < 0) {
-      return apiError('Amount cannot be negative', 400, 'VALIDATION_ERROR');
-    }
-
-    const validIntervals = ['MONTHLY', 'QUARTERLY', 'YEARLY'];
-    if (!interval || !validIntervals.includes(interval.toUpperCase())) {
-      return apiError(`Interval must be one of: ${validIntervals.join(', ')}`, 400, 'VALIDATION_ERROR');
-    }
-
-    const day = dayOfMonth ? parseInt(dayOfMonth) : 1;
-    if (day < 1 || day > 31) {
-      return apiError('Day of month must be between 1 and 31', 400, 'VALIDATION_ERROR');
-    }
-
-    const validationError = validateRecurringValues({ amount, interval, dayOfMonth: dayOfMonth ?? 1, taxDeductiblePercentage, startDate, endDate, taxRelevant });
+    const parsedAmount = parseRecurringAmount(amount);
+    if (parsedAmount === null) return apiError('Valid amount is required', 400, 'VALIDATION_ERROR');
+    const day = Number(dayOfMonth ?? 1);
+    const validationError = validateRecurringValues({ amount: parsedAmount, interval, dayOfMonth: day, taxDeductiblePercentage, startDate, endDate, taxRelevant });
     if (validationError) return apiError(validationError, 400, 'VALIDATION_ERROR');
 
     const start = startDate ? new Date(startDate) : new Date();
@@ -137,7 +122,7 @@ async function postHandler(request: NextRequest) {
     const expense = await prisma.recurringExpense.create({
       data: {
         description: description.trim(),
-        amount: parseFloat(amount),
+        amount: parsedAmount,
         category: category?.trim() || null,
         taxRelevant: taxRelevant !== undefined ? Boolean(taxRelevant) : true,
         taxDeductiblePercentage: taxDeductiblePercentage == null ? 100 : Number(taxDeductiblePercentage),
@@ -204,31 +189,18 @@ async function putHandler(request: NextRequest) {
       return apiError('Description cannot be empty', 400, 'VALIDATION_ERROR');
     }
 
-    if (amount !== undefined && (isNaN(parseFloat(amount)) || parseFloat(amount) < 0)) {
-      return apiError('Invalid amount', 400, 'VALIDATION_ERROR');
-    }
-
-    const validIntervals = ['MONTHLY', 'QUARTERLY', 'YEARLY'];
-    if (interval !== undefined && (typeof interval !== 'string' || !validIntervals.includes(interval.toUpperCase()))) {
-      return apiError(`Interval must be one of: ${validIntervals.join(', ')}`, 400, 'VALIDATION_ERROR');
-    }
-
-    if (dayOfMonth !== undefined) {
-      const day = parseInt(dayOfMonth);
-      if (day < 1 || day > 31) {
-        return apiError('Day of month must be between 1 and 31', 400, 'VALIDATION_ERROR');
-      }
-    }
-
-    const validationError = validateRecurringValues({ ...existing, ...body });
+    const amountChanged = amount !== undefined && amount !== existing.amount && amount !== String(existing.amount);
+    const parsedAmount = amountChanged ? parseRecurringAmount(amount) : existing.amount;
+    if (parsedAmount === null) return apiError('Invalid amount', 400, 'VALIDATION_ERROR');
+    const nextDay = dayOfMonth === undefined ? existing.dayOfMonth : Number(dayOfMonth);
+    const validationError = validateRecurringValues({ ...existing, ...body, amount: parsedAmount, dayOfMonth: nextDay });
     if (validationError) return apiError(validationError, 400, 'VALIDATION_ERROR');
 
     // Recalculate next execution if interval or day changed
     let nextExecution = existing.nextExecution;
     if ((interval !== undefined && interval.toUpperCase() !== existing.interval) ||
-        (dayOfMonth !== undefined && Number(dayOfMonth) !== existing.dayOfMonth) || startDate !== undefined) {
+        nextDay !== existing.dayOfMonth || startDate !== undefined) {
       const nextInterval = interval?.toUpperCase() ?? existing.interval;
-      const nextDay = dayOfMonth === undefined ? existing.dayOfMonth : Number(dayOfMonth);
       nextExecution = existing.lastExecuted
         ? calculateNextExecution(nextInterval, nextDay, existing.lastExecuted)
         : firstExecution(nextInterval, nextDay, startDate ? new Date(startDate) : existing.startDate);
@@ -240,12 +212,12 @@ async function putHandler(request: NextRequest) {
       where: { id: parseInt(id) },
       data: {
         ...(description !== undefined && { description: description.trim() }),
-        ...(amount !== undefined && { amount: parseFloat(amount) }),
+        ...(amountChanged && { amount: parsedAmount }),
         ...(category !== undefined && { category: category?.trim() || null }),
         ...(taxRelevant !== undefined && { taxRelevant: Boolean(taxRelevant) }),
         ...(taxDeductiblePercentage !== undefined && { taxDeductiblePercentage: taxDeductiblePercentage == null ? 100 : Number(taxDeductiblePercentage) }),
         ...(interval !== undefined && { interval: interval.toUpperCase() }),
-        ...(dayOfMonth !== undefined && { dayOfMonth: parseInt(dayOfMonth) }),
+        ...(dayOfMonth !== undefined && { dayOfMonth: nextDay }),
         ...(startDate !== undefined && { startDate: new Date(startDate) }),
         ...(endDate !== undefined && { endDate: endDate ? new Date(endDate) : null }),
         ...(isActive !== undefined && { isActive: Boolean(isActive) }),

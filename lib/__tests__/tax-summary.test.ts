@@ -121,6 +121,61 @@ describe("buildTaxSummary", () => {
     expect(summary.warnings.some((warning) => warning.includes("kein vollständiges Veranlagungsjahr"))).toBe(true);
   });
 
+  it("counts only deductible expenses in period totals and reports excluded expenses separately", () => {
+    const summary = buildTaxSummary({
+      year: 2026,
+      timeRange: "last3Months",
+      now: annualNow,
+      incomes: [{ amount: 100, date: annualNow, taxRelevant: true }],
+      expenses: [
+        { amount: 40, date: annualNow, taxRelevant: true, taxDeductiblePercentage: 50 },
+        { amount: 30, date: annualNow, taxRelevant: false },
+        { amount: 25, date: annualNow, taxRelevant: true, taxDeductiblePercentage: 0 },
+        { amount: 70, date: annualNow, taxRelevant: false, category: "Privatentnahme" },
+      ],
+    });
+
+    expect(summary).toMatchObject({
+      totalExpenses: 20,
+      profit: 80,
+      expenseCount: 1,
+      sourceCount: 2,
+      nonTaxRelevantExpenseCount: 1,
+      nonTaxRelevantExpenseAmount: 30,
+      partialDeductionShortfall: 45,
+    });
+  });
+
+  it("reports the applicable annual AfA as a deduction shortfall at a zero deductible share", () => {
+    const summary = buildTaxSummary({
+      year: 2026,
+      timeRange: "thisYear",
+      now: annualNow,
+      incomes: [],
+      expenses: [
+        { amount: 1_200, date: "2025-07-01", taxRelevant: true, depreciationYears: 3, taxDeductiblePercentage: 0 },
+        { amount: 600, date: "2020-07-01", taxRelevant: true, depreciationYears: 3, taxDeductiblePercentage: 0 },
+        { amount: 300, date: "2025-07-01", taxRelevant: false, depreciationYears: 3 },
+      ],
+    });
+
+    expect(summary).toMatchObject({ totalExpenses: 0, expenseCount: 0, sourceCount: 0, partialDeductionShortfall: 400 });
+  });
+
+  it.each([[0.01, 0.01, 99.99], [-0.01, -0.01, 100.01]])(
+    "rounds the deductible share of %s and reconciles the reported profit",
+    (amount, totalExpenses, profit) => {
+      const summary = buildTaxSummary({
+        year: 2026,
+        timeRange: "thisYear",
+        now: annualNow,
+        incomes: [{ amount: 100, date: annualNow, taxRelevant: true }],
+        expenses: [{ amount, date: annualNow, taxRelevant: true, taxDeductiblePercentage: 50 }],
+      });
+      expect(summary).toMatchObject({ totalIncome: 100, totalExpenses, profit });
+    },
+  );
+
   it("does not silently reuse a rule pack for an unknown year", () => {
     expect(() => buildTaxSummary({
       year: 2024,

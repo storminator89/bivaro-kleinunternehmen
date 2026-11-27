@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { FullPaymentFields } from '@/components/dashboard/full-payment-dialog';
 import { PaymentHistory } from '@/components/payments/payment-history';
@@ -124,11 +125,16 @@ describe('partial-payment form safety', () => {
     expect(paymentFailure({ code: 'IDEMPOTENCY_CONFLICT' })).toMatch(/keine zweite Zahlung/);
   });
   it('namespaces opaque durable identity by tenant/invoice and hash, not plaintext payment fields', async () => {
-    const fingerprint = JSON.stringify([7, '40.00', 'EUR', '2026-10-19', 'Private bank statement', '0']);
-    const key = await paymentIdentityStorageKey('user:one', 7, fingerprint);
-    expect(key).toMatch(/^bivaro:payment-attempt:user%3Aone:7:[a-f0-9]{64}$/);
-    for (const text of ['40.00', '2026-10-19', 'Private']) expect(key).not.toContain(text);
-    expect(await paymentIdentityStorageKey('user:two', 7, fingerprint)).not.toBe(key);
+    const fingerprint = JSON.stringify([7, '40.00', 'EUR', '2026-10-19', 'Privater Kontoauszug · Zahlung', '0']);
+    const expectedDigest = createHash('sha256').update(fingerprint).digest('hex');
+    vi.stubGlobal('crypto', {}); // No SubtleCrypto on ordinary HTTP origins.
+    try {
+      const key = await paymentIdentityStorageKey('user:one', 7, fingerprint);
+      expect(key).toBe(`bivaro:payment-attempt:user%3Aone:7:${expectedDigest}`);
+      expect(await paymentIdentityStorageKey('user:two', 7, fingerprint)).not.toBe(key);
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(paymentPendingStorageKey('user:one', 7)).toBe('bivaro:payment-pending:user%3Aone:7');
   });
   it('keeps conflict resubmission deliberate and clears pending identity only after confirmed success', () => {

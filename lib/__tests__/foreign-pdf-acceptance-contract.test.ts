@@ -82,7 +82,7 @@ describe('mandatory foreign PDF release evidence contract (static only)',()=>{
     expect(config).toContain("'pdfkit', 'fontkit', 'pdfjs-dist', '@napi-rs/canvas'");
     expect(config).toContain("'/api/pdfa3'");expect(config).toContain("'/api/invoices/render'");
     expect(pkg.scripts.prebuild).toBe('node scripts/ai-pdf/prepare-worker.mjs');expect(pkg.scripts.postbuild).toBe('node scripts/third-party-notices/build-notices.mjs');
-    expect(pkg.dependencies['pdfjs-dist']).toBe('6.4.299');expect(pkg.dependencies.pdfkit).toBe('0.20.2');
+    expect(pkg.dependencies['pdfjs-dist']).toBe('6.5.438');expect(pkg.dependencies.pdfkit).toBe('0.20.2');
   });
   it('pins the single foreign application entry and build-only compiler without changing official validation or runtime confinement',()=>{
     const java=read('scripts/foreign-pdf/ForeignVerifierMain.java'),identity=read('scripts/foreign-pdf/adapter-identity.mjs'),prepare=read('scripts/foreign-pdf/prepare-verifier-adapter.mjs'),docker=read('Dockerfile');
@@ -90,8 +90,8 @@ describe('mandatory foreign PDF release evidence contract (static only)',()=>{
     expect(java).not.toMatch(/catch\s*\(|System\.|VeraPdfCli\.main|args\[|java\.io|java\.nio|reflect/);
     expect(identity).toContain("['--release','21','-proc:none','-g:none','-encoding','UTF-8']");
     expect(prepare).toContain("sha(source)!==ADAPTER_SOURCE_SHA256");expect(prepare).toContain("sha(await bytes(jar,64*1024*1024))!==OFFICIAL_CLI_SHA256");
-    expect(docker.split('FROM node:22.23.4-trixie-slim AS runner')[0]).toContain('default-jdk-headless');
-    expect(docker.split('FROM node:22.23.4-trixie-slim AS runner')[1]).not.toContain('default-jdk-headless');
+    expect(docker.split('FROM node:22.23.5-trixie-slim AS runner')[0]).toContain('default-jdk-headless');
+    expect(docker.split('FROM node:22.23.5-trixie-slim AS runner')[1]).not.toContain('default-jdk-headless');
     expect(read('scripts/foreign-pdf/container-gate.sh')).toContain('! command -v javac');
     expect(read('lib/server/foreign-pdf-verifier-adapter.ts')).toContain("['ForeignVerifierMain.class']");
     expect(read('lib/server/own-invoice-pdfa-validator.ts')).not.toContain('ForeignVerifierMain');

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { acceptedWorkflowSha256 } from './helpers/accepted-workflow';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -23,7 +23,7 @@ const captures = ['income', 'expense'].flatMap(kind => [360, 390, 1440].flatMap(
 describe('bounded manual-financial-record hosted viewport evidence', () => {
   it('preserves the complete accepted 235-name/37 MiB workflow byte for byte', () => {
     expect(start).toBeGreaterThan(0); expect(workflow.indexOf(marker, start + marker.length)).toBe(-1);
-    expect(createHash('sha256').update(accepted).digest('hex')).toBe('5b1927b2940b984f994d7d630869d6e709e116cdae9efb47d72efe8fd8613925');
+    expect(acceptedWorkflowSha256(accepted)).toBe('5b1927b2940b984f994d7d630869d6e709e116cdae9efb47d72efe8fd8613925');
     expect(namesIn(accepted)).toHaveLength(235); expect(new Set(namesIn(accepted)).size).toBe(235);
     for (const value of ['timeout-minutes: 45', 'contents: read', 'persist-credentials: false', '--retries=0', '--workers=1', '--forbid-only',
       'max 30 MiB total output', '# Independent record-search partition: at most 1 MiB extra output;',

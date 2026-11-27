@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const temporary: string[] = [];
+const pdfjsVersion = '6.5.438';
 const hash = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex');
 afterEach(async () => { await Promise.all(temporary.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 
@@ -30,9 +31,9 @@ async function fixture() {
   const packages = [
     { name: 'pdfkit', version: '0.20.2', metadata: 'licenses/npm/pdfkit/package.json', notices: [{ file: 'licenses/npm/pdfkit/LICENSE', sha256: expected.pdfkit }], limitations: [] },
     { name: 'fontkit', version: '2.0.4', metadata: 'licenses/npm/fontkit/package.json', notices: [], limitations: ['Missing upstream text.'] },
-    { name: 'pdfjs-dist', version: '6.4.299', metadata: 'licenses/npm/pdfjs-dist/package.json',
+    { name: 'pdfjs-dist', version: pdfjsVersion, metadata: 'licenses/npm/pdfjs-dist/package.json',
       notices: ['LICENSE', 'cmaps/LICENSE', 'iccs/LICENSE', 'standard_fonts/LICENSE_FOXIT', 'standard_fonts/LICENSE_LIBERATION',
-        ...['JBIG2', 'OPENJPEG', 'PDFJS_JBIG2', 'PDFJS_OPENJPEG', 'PDFJS_QCMS', 'QCMS'].map(name => `wasm/LICENSE_${name}`)]
+        ...['JBIG2', 'OPENJPEG', 'PDFJS_JBIG2', 'PDFJS_OPENJPEG', 'PDFJS_QCMS', 'PDFJS_QUICKJS', 'QCMS', 'QUICKJS'].map(name => `wasm/LICENSE_${name}`)]
         .map(file => ({ file: `licenses/npm/pdfjs-dist/${file}`, sha256: hash('Synthetic separate PDF.js resource license.') })), limitations: [] },
   ];
   for (const item of packages) await file(app, item.metadata, JSON.stringify({ name: item.name, version: item.version, license: 'MIT' }));
@@ -45,7 +46,7 @@ async function fixture() {
   await file(app, 'licenses/invoice-fonts/FONT-LICENSE.txt', font);
   await file(app, 'public/fonts/invoice/FONT-LICENSE.txt', font);
   await file(app, 'THIRD_PARTY_NOTICES.txt', 'Synthetic: attribution remains unresolved.');
-  const npm = { schemaVersion: 1, roots: { pdfkit: '0.20.2', fontkit: '2.0.4', 'pdfjs-dist': '6.4.299' }, packages,
+  const npm = { schemaVersion: 1, roots: { pdfkit: '0.20.2', fontkit: '2.0.4', 'pdfjs-dist': pdfjsVersion }, packages,
     application: { declaredLicense: 'Apache-2.0', file: 'LICENSE', sha256: expected.applicationLicense },
     supplemental: { file: 'licenses/third-party-sources.json', sha256: expected.supplemental, noticeFiles: 1, verifiedRuntimeFiles: 1 },
     scope: 'not an application/container SBOM', limitations: ['Synthetic incomplete inventory.'] };
@@ -84,7 +85,7 @@ describe('read-only actual-image notice assertion logic (isolated function; synt
     const result = await run(input);
     expect(result.status, result.stderr).toBe(0);
     const evidence = JSON.parse(result.stdout);
-    expect(evidence).toMatchObject({ status: 'passed', npmPackages: 3, npmNoticeFiles: 12, recoveredNoticeFiles: 1, verifiedRuntimeFiles: 1, supplementalSha256: input.expected.supplemental, applicationLicenseSha256: input.expected.applicationLicense, veraCopiedFiles: 2, veraSourceModules: 9, cliSha256: input.expected.cli, explicitAuditLimitsRetained: true });
+    expect(evidence).toMatchObject({ status: 'passed', npmPackages: 3, npmNoticeFiles: 14, recoveredNoticeFiles: 1, verifiedRuntimeFiles: 1, supplementalSha256: input.expected.supplemental, applicationLicenseSha256: input.expected.applicationLicense, veraCopiedFiles: 2, veraSourceModules: 9, cliSha256: input.expected.cli, explicitAuditLimitsRetained: true });
     expect(result.stdout.length).toBeLessThan(1800);
     expect(result.stdout).not.toContain('Synthetic');
     const source = await readFile(new URL('../own-invoice-pdfa/container-smoke.mjs', import.meta.url), 'utf8');

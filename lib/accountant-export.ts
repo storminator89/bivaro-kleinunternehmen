@@ -15,6 +15,7 @@ import { hashBytes, hashJson } from '@/lib/backup-manifest';
 import { BackupFileConsistencyError, BackupFileSizeError, getBackupFileVersion, readStableBackupFile } from '@/lib/backup-snapshot';
 import { findOwnedUploadedFile } from '@/lib/upload-ownership';
 import { findTenantUploadedFile, isSafeLegacyFileName, isSafeStoredFileName } from '@/lib/upload-path';
+import { spreadsheetTextCell } from '@/lib/spreadsheet-csv';
 
 export const ACCOUNTANT_EXPORT_LIMITS = {
   maxDays: 366,
@@ -63,9 +64,7 @@ export function parseAccountantExportPeriod(params: URLSearchParams): Accountant
 
 /** Quoted semicolon CSV; apostrophe neutralizes spreadsheet formulas. Raw data stays in JSON. */
 export function accountantCsvCell(value: unknown): string {
-  let text = value == null ? '' : String(value);
-  if (/^[\s\u0000-\u001f\u007f\ufeff]*[=+\-@]/u.test(text) || /^[\t\r\n]/u.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
+  return spreadsheetTextCell(value == null ? '' : String(value), true);
 }
 
 type Warning = { code: string; recordType: string; recordId: number | null; message: string };

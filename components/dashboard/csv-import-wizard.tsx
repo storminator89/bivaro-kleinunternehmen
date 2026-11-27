@@ -1,4 +1,5 @@
 'use client';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -76,7 +77,7 @@ export function CsvImportWizard({ initialKind = 'customers' }: { initialKind?: I
   async function confirmImport() {
     if (!preview || !reviewed || submitting.current) return;
     submitting.current = true; setBusy(true); setError('');
-    if (!requestId.current) requestId.current = crypto.randomUUID();
+    if (!requestId.current) requestId.current = createBrowserRequestId();
     const id = requestId.current;
     try {
       // Only an opaque receipt ID survives reload; never store CSV/customer data.

@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import JSZip from 'jszip';
 import { NextRequest } from 'next/server';
@@ -66,7 +69,12 @@ async function cancel(id: number) {
   expect(response.status).toBe(200);
   return (await response.json()).creditNote.id as number;
 }
-beforeAll(async () => { db = createTestDatabase(); expect(db.url).toMatch(/^file:\/tmp\/bivaro-test-/); state.client = db.client; await db.client.user.create({ data: { id: owner, email: 'allocation-consumer@test.invalid', password: 'synthetic' } }); }, 40_000);
+beforeAll(async () => {
+  db = createTestDatabase();
+  expect(relative(tmpdir(), fileURLToPath(db.url)).split(sep)).toEqual([expect.stringMatching(/^bivaro-test-[a-z0-9]+$/i), 'test.db']);
+  state.client = db.client;
+  await db.client.user.create({ data: { id: owner, email: 'allocation-consumer@test.invalid', password: 'synthetic' } });
+}, 40_000);
 afterAll(async () => { await db?.cleanup(); });
 
 describe('allocation-aware lifecycle consumers, origin cash and current receivable are distinct', () => {
@@ -146,7 +154,8 @@ describe('allocation-aware lifecycle consumers, origin cash and current receivab
     const timeline = await readCustomerTimeline(owner, f.customer.id, null);
     expect(timeline.entries.find(row => row.kind === 'ADJUSTMENT')).toMatchObject({ statusLabel: 'Zahlungskorrektur · fachlich ungeprüft', attribution: { originInvoiceId: f.a.id, allocatedInvoiceId: f.b.id } });
     await expect(previewReminder(owner, f.b.id)).rejects.toMatchObject({ code: 'PAYMENT_ADJUSTMENTS_REVIEW_REQUIRED' });
-    const result = await createAccountantExport(owner, parseAccountantExportPeriod(new URLSearchParams('from=2026-10-01&to=2026-10-31')));
+    const recordedOn = correction.adjustment.recordedAt.toISOString().slice(0, 10);
+    const result = await createAccountantExport(owner, parseAccountantExportPeriod(new URLSearchParams({ from: recordedOn, to: recordedOn })));
     const zip = await JSZip.loadAsync(result.bytes), records = JSON.parse(await zip.file('records.json')!.async('string'));
     expect(records.adjustments.find((row: { id: number }) => row.id === correction.adjustment.id)).toMatchObject({ kind: 'PAYMENT_CORRECTION', periodEffectCents: '0', contextOnly: true, accountingEffectiveInPeriod: false, recordedAtInPeriod: true });
     const originPeriod = await createAccountantExport(owner, parseAccountantExportPeriod(new URLSearchParams('from=2026-01-01&to=2026-01-31')));

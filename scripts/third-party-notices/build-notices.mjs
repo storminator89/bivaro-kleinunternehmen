@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const REQUIRED = Object.freeze({ pdfkit: '0.20.2', fontkit: '2.0.4', 'pdfjs-dist': '6.4.299' });
+const REQUIRED = Object.freeze({ pdfkit: '0.20.2', fontkit: '2.0.4', 'pdfjs-dist': '6.5.438' });
 const REVIEWED = Object.freeze({ ...REQUIRED, brotli: '1.3.3' });
 const SUPPLEMENTAL = 'licenses/third-party-sources.json';
 const PDFJS_NOTICE_DIRECTORIES = ['cmaps', 'iccs', 'standard_fonts', 'wasm'];
@@ -204,7 +204,7 @@ export async function collectPdfNotices(projectRoot = ROOT) {
     'Source and version inventory: THIRD_PARTY_SOURCES.json. License texts: licenses/.', '',
     'shadcn/ui copied scaffolds: exact original MIT notice in licenses/shadcn-ui/LICENSE.md (Copyright (c) 2023 shadcn).',
     'Brotli 1.3.3: seven exact Google-2013 Apache-2.0 decoder headers and complete Apache text in licenses/brotli/. Package wrapper metadata still declares MIT; missing wrapper attribution remains unresolved.',
-    'PDF.js 6.4.299 QuickJS assets: original engine MIT LICENSE and source-file headers in licenses/quickjs/, including separate dtoa 2024 attribution. Assets are unchanged.',
+    'PDF.js 6.5.438 QuickJS assets: original engine MIT LICENSE and source-file headers in licenses/quickjs/, including separate dtoa 2024 attribution. Assets are unchanged.',
     'LICENSE_PDFJS_QUICKJS is a subsequently supplied official wrapper project notice, not an original asset-build file. Exact compiler/libc-runtime provenance remains unresolved.',
     'Recovered notice source URLs, full-source and extracted-notice hashes, build pins, and explicit limits: licenses/third-party-sources.json.', '',
     ...manifest.packages.map(item => `${item.name} ${item.version} — declared license: ${item.declaredLicense ?? 'not declared; inspect copied LICENSE'}; ${item.notices.length ? item.notices.map(n => n.file).join(', ') : 'NO UPSTREAM LICENSE TEXT; inspect copied declarations'}`),

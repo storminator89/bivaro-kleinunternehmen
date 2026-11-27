@@ -52,6 +52,11 @@ async function allocate(page: Page, invoiceId: number, amount: string, paidAt: s
 
 test('treats a later deliberate equal amount/date/reference as a distinct allocation', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
+  // The runner uses loopback, which exposes APIs unavailable on an HTTP LAN address.
+  await page.addInitScript(() => {
+    Object.defineProperty(window.crypto, 'randomUUID', { value: undefined });
+    Object.defineProperty(window.crypto, 'subtle', { value: undefined });
+  });
   const userId = await isolatedAccount(page);
   try {
     await page.setViewportSize({ width: 1440, height: 1000 });

@@ -136,7 +136,7 @@ const snapshot=()=>prisma.$transaction([prisma.invoice.count(),prisma.expense.co
 let stage='prerequisites';
 try{
   assert.equal(process.platform,'linux');assert(['x64','arm64'].includes(process.arch));assert.notEqual(process.getuid(),0);
-  assert.equal(process.version,'v22.23.4');assert.equal(process.env.DATABASE_URL,'file:/tmp/bivaro-foreign-compatibility.db');
+  assert.equal(process.version,'v22.23.5');assert.equal(process.env.DATABASE_URL,'file:/tmp/bivaro-foreign-compatibility.db');
   assert(!process.env.BIVARO_VERAPDF_BIN||process.env.BIVARO_VERAPDF_BIN==='/opt/verapdf/verapdf');
   assert.equal(await prisma.user.count(),0);await mkdir(EVIDENCE,{mode:0o700});
   stage='trusted-verifier-adapter';

@@ -8,7 +8,7 @@
 # -----------------------------------------------------------------------------
 # Stage 1: Base - Common configuration
 # -----------------------------------------------------------------------------
-FROM node:22.23.4-trixie-slim AS base
+FROM node:22.23.5-trixie-slim AS base
 
 # Install security updates and required packages
 RUN apt-get update && apt-get upgrade -y && \
@@ -19,6 +19,9 @@ WORKDIR /app
 
 # Disable telemetry
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# Build tooling is pinned separately from the Node distribution's bundled npm.
+RUN npm install --global npm@12.2.3 && npm cache clean --force
 
 # -----------------------------------------------------------------------------
 # Stage 2: Dependencies - Install ALL dependencies for build
@@ -47,7 +50,8 @@ RUN node scripts/einvoice-validation/install-runtime.mjs /opt/bivaro/einvoice
 COPY scripts/own-invoice-pdfa ./scripts/own-invoice-pdfa
 COPY scripts/foreign-pdf/prepare-verifier-config.mjs ./scripts/foreign-pdf/prepare-verifier-config.mjs
 RUN node scripts/own-invoice-pdfa/install-runtime.mjs /opt/verapdf
-COPY scripts/foreign-pdf/prepare-verifier-adapter.mjs scripts/foreign-pdf/adapter-identity.mjs scripts/foreign-pdf/ForeignVerifierMain.java ./scripts/foreign-pdf/
+# Trusted compiler inputs must not inherit group-writable host checkout modes.
+COPY --chmod=0644 scripts/foreign-pdf/prepare-verifier-adapter.mjs scripts/foreign-pdf/adapter-identity.mjs scripts/foreign-pdf/ForeignVerifierMain.java ./scripts/foreign-pdf/
 RUN node scripts/foreign-pdf/prepare-verifier-adapter.mjs /opt/verapdf
 
 # -----------------------------------------------------------------------------
@@ -81,12 +85,17 @@ RUN npm prune --omit=dev && \
 # -----------------------------------------------------------------------------
 # Stage 4: Runner - Production runtime
 # -----------------------------------------------------------------------------
-FROM node:22.23.4-trixie-slim AS runner
+FROM node:22.23.5-trixie-slim AS runner
 
 # Install security updates and dumb-init for proper signal handling
 RUN apt-get update && apt-get upgrade -y && \
     apt-get install -y --no-install-recommends openssl dumb-init curl ca-certificates util-linux util-linux-extra default-jre-headless && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Startup and migrations invoke Node/Prisma directly. Package installers are
+# build-only and must not leave their unrelated dependency tree in production.
+RUN rm -rf /usr/local/lib/node_modules/npm /opt/yarn* && \
+    rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 WORKDIR /app
 
@@ -170,7 +179,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules/pkg-types ./node_mod
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/rc9 ./node_modules/rc9
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/destr ./node_modules/destr
 
-# Copy package.json for npx to work correctly
+# Copy runtime package metadata for module resolution and notices
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 
 # Copy entrypoint script

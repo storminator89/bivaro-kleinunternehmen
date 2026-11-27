@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { acceptedWorkflowSha256 } from './helpers/accepted-workflow';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -23,7 +23,7 @@ describe('bounded existing README-area hosted captures', () => {
   it('preserves the exact 220-image baseline and adds only fifteen disjoint owned names', () => {
     expect(start).toBeGreaterThan(0);
     expect(delivery).toBeGreaterThan(start);
-    expect(createHash('sha256').update(accepted).digest('hex')).toBe('5fe16287cf93a81f841bd5b2a2dc486b38f5c85e1e20a739ee5e14853993c4a8');
+    expect(acceptedWorkflowSha256(accepted)).toBe('5fe16287cf93a81f841bd5b2a2dc486b38f5c85e1e20a739ee5e14853993c4a8');
     expect(namesIn(accepted)).toHaveLength(220);
     expect(namesIn(partition).sort()).toEqual([...names].sort());
     const owned = namesIn(accepted + partition);

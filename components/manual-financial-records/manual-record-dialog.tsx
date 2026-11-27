@@ -1,4 +1,5 @@
 'use client';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
@@ -154,7 +155,7 @@ export function ManualRecordDialog({ selection, onClose, onRecord, onRefresh }: 
     if ((operation === 'FINALIZE' && !record.canFinalize) || (operation === 'CORRECT_AMOUNT' && !record.canCorrectAmount)) return;
     try {
       if (record.requiresLegacyDeclaration && !legacy) throw new Error('Bitte bestätigen Sie ausdrücklich, dass dies ein einzelner manueller Altbestand ist.');
-      const command: ManualFinancialRecordMutation = { kind: selection.kind, id: selection.id, operation, expectedRevision: record.revision, fingerprint: record.fingerprint, mutationId: crypto.randomUUID() };
+      const command: ManualFinancialRecordMutation = { kind: selection.kind, id: selection.id, operation, expectedRevision: record.revision, fingerprint: record.fingerprint, mutationId: createBrowserRequestId() };
       if (operation === 'CORRECT_AMOUNT') {
         command.amount = correctionAmount(amount); command.reason = reason.trim();
         if (!command.reason || command.reason.length > 1000) throw new Error('Bitte einen nachvollziehbaren Grund mit 1 bis 1000 Zeichen eingeben.');

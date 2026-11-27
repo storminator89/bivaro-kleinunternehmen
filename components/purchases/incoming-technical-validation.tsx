@@ -1,4 +1,5 @@
 'use client';
+import { createBrowserRequestId } from '@/lib/browser-request-id';
 
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Loader2, Shield } from 'lucide-react';
@@ -68,7 +69,7 @@ export function IncomingTechnicalValidation({ document, locked, onBusyChange }: 
     if (busyRef.current || locked || loading) return;
     busyRef.current = true; setBusy(true); setError(null); onBusyChange(true);
     try {
-      requestId.current ??= crypto.randomUUID();
+      requestId.current ??= createBrowserRequestId();
       const result = await incomingJson<PurchaseValidationResponse>(`/api/purchase-documents/${document.id}/validation`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedRevision: document.revision, expectedSha256: document.originalRef.sha256, requestId: requestId.current, checkerVersion: PURCHASE_VALIDATION_VERSION, rulesVersion: PURCHASE_RULES_VERSION }) });
       if (!alive.current) return;
       setReports(result.reports); requestId.current = null;

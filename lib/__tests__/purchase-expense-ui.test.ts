@@ -91,7 +91,7 @@ describe('deliberate purchase expense input', () => {
   it('persists before sending and confines booking to the approval route, never generic financial endpoints', () => {
     const source = readFileSync('components/purchases/purchase-expense-approval.tsx', 'utf8');
     expect(source.indexOf('sessionStorage.setItem')).toBeLessThan(source.indexOf('await incomingJson'));
-    expect(source).toContain('storedApprovalId(sessionStorage.getItem(key)) ?? crypto.randomUUID()');
+    expect(source).toContain('storedApprovalId(sessionStorage.getItem(key)) ?? createBrowserRequestId()');
     expect(source).toContain('sessionStorage.setItem(key, request.approvalRequestId)');
     expect(source).not.toContain('setItem(key, JSON.stringify');
     expect(source).toContain('lock.current'); expect(source).toContain('onPendingChange(true)');
