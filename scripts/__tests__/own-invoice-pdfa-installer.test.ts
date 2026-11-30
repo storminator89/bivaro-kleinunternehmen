@@ -3,9 +3,9 @@ import { automatedInstallation, downloadArchive, probeInstalledVersion, requireP
 
 describe('official own-invoice verifier asset contract (no download or child process)', () => {
   it('pins the official stable archive and its signature-reviewed digest', () => {
-    expect(VERAPDF_ASSET.version).toBe('1.30.3');
-    expect(VERAPDF_ASSET.url).toBe('https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.3-installer.zip');
-    expect(VERAPDF_ASSET.sha256).toBe('b512bf24945503a33fc10738ecffc1f2dccaaf8593a448e94ee9ac86a9559a59');
+    expect(VERAPDF_ASSET.version).toBe('1.30.4');
+    expect(VERAPDF_ASSET.url).toBe('https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.4-installer.zip');
+    expect(VERAPDF_ASSET.sha256).toBe('04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23');
     expect(() => requirePinnedArchive(Buffer.from('ordinary invalid archive'))).toThrow('integrity');
   });
 
@@ -38,7 +38,7 @@ describe('bounded build-only veraPDF version probe (injected executor; no child 
     vi.stubEnv('JAVA_TOOL_OPTIONS', '-Dsynthetic.injected=true');
     vi.stubEnv('_JAVA_OPTIONS', '-Dsynthetic.injected=true');
     vi.stubEnv('JDK_JAVA_OPTIONS', '-Dsynthetic.injected=true');
-    const executor = vi.fn(async () => ({ stdout: 'veraPDF 1.30.3\r\nAdditional synthetic version details\r\n', stderr: '' }));
+    const executor = vi.fn(async () => ({ stdout: 'veraPDF 1.30.4\r\nAdditional synthetic version details\r\n', stderr: '' }));
     await expect(probeInstalledVersion('/synthetic/runtime/verapdf', '/synthetic/build-temp', executor)).resolves.toBeUndefined();
     expect(executor).toHaveBeenCalledTimes(1);
     expect(executor).toHaveBeenCalledWith('/synthetic/runtime/verapdf', ['--version'], {
@@ -51,7 +51,7 @@ describe('bounded build-only veraPDF version probe (injected executor; no child 
     });
   });
 
-  it.each(['veraPDF 1.30.2', 'veraPDF 1.30.30', 'unknown version', ''])('rejects a mismatched version without retry: %j', async stdout => {
+  it.each(['veraPDF 1.30.2', 'veraPDF 1.30.3', 'veraPDF 1.30.40', 'unknown version', ''])('rejects a mismatched version without retry: %j', async stdout => {
     const executor = vi.fn(async () => ({ stdout, stderr: '' }));
     await expect(probeInstalledVersion('/synthetic/runtime/verapdf', '/synthetic/build-temp', executor)).rejects.toThrow('Installed veraPDF version mismatch.');
     expect(executor).toHaveBeenCalledTimes(1);

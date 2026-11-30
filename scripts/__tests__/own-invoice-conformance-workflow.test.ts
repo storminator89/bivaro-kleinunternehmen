@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { acceptedWorkflowSha256 } from './helpers/accepted-workflow';
 
 const workflow = readFileSync(new URL('../../.github/workflows/own-invoice-pdfa.yml', import.meta.url), 'utf8');
-// Normalize the reviewed orchestration ceiling and Node pin to compare with the accepted workflow.
+// Normalize the reviewed ceiling and runtime version pins to compare with the accepted workflow.
 const acceptedFifteenMinuteWorkflowSha256 = 'baeed2e9869d536fcc8b668aaa502d579d56609b12825f16283ff6490048fb49';
 
 describe('own-invoice native conformance orchestration budget', () => {
   it('preserves commands, resource overrides, trust, assertions and retention through the ceiling and Node updates', () => {
     expect(workflow.match(/^    timeout-minutes: 30$/gm)).toHaveLength(1);
-    const normalized = workflow.replace('    timeout-minutes: 30\n', '    timeout-minutes: 15\n');
+    const verifierPin = 'm.verifier!=="1.30.4"';
+    expect(workflow.split(verifierPin)).toHaveLength(2);
+    const normalized = workflow.replace('    timeout-minutes: 30\n', '    timeout-minutes: 15\n')
+      .replace(verifierPin, 'm.verifier!=="1.30.3"');
     expect(acceptedWorkflowSha256(normalized)).toBe(acceptedFifteenMinuteWorkflowSha256);
   });
 

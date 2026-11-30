@@ -14,7 +14,7 @@ import { prepareForeignVerifierConfig,assertForeignVerifierConfigOnly,FOREIGN_CO
 const ROOT='/opt/verapdf',ASSETS=`${ROOT}/foreign-runtime`,WORK='/tmp/private-config-unit',PRIVATE=`${WORK}/.verapdf/config`;
 const MANIFEST=`${ASSETS}/manifest.json`,LOGGING=`${ASSETS}/classes/org/verapdf/processor/logging.properties`;
 const sha=(value:Uint8Array)=>createHash('sha256').update(value).digest('hex');
-const expected=()=>({schema:1,version:'1.30.3',sourceArchiveSha256:'b512bf24945503a33fc10738ecffc1f2dccaaf8593a448e94ee9ac86a9559a59',cliSha256:'19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70',generatedBy:'official-cli-version-build-only',templates:FOREIGN_CONFIG_NAMES.map(name=>({name,bytes:m.entries.get(`${ASSETS}/templates/${name}`)!.value.length,sha256:sha(m.entries.get(`${ASSETS}/templates/${name}`)!.value)})),logging:{bytes:Buffer.byteLength(FOREIGN_LOGGING_PROPERTIES),sha256:sha(Buffer.from(FOREIGN_LOGGING_PROPERTIES))}});
+const expected=()=>({schema:1,version:'1.30.4',sourceArchiveSha256:'04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23',cliSha256:'61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac',generatedBy:'official-cli-version-build-only',templates:FOREIGN_CONFIG_NAMES.map(name=>({name,bytes:m.entries.get(`${ASSETS}/templates/${name}`)!.value.length,sha256:sha(m.entries.get(`${ASSETS}/templates/${name}`)!.value)})),logging:{bytes:Buffer.byteLength(FOREIGN_LOGGING_PROPERTIES),sha256:sha(Buffer.from(FOREIGN_LOGGING_PROPERTIES))}});
 function add(file:string,kind:Entry['kind']='file',value:Buffer=Buffer.alloc(0),uid=0,mode=kind==='directory'?0o755:0o444){m.entries.set(file,{kind,value,uid,mode,nlink:kind==='directory'?2:1});}
 function entry(file:string){const value=m.entries.get(file);if(!value)throw new Error('Synthetic missing entry');return value;}
 function stat(file:string,overrides=new Map<string,StatOverride>()){
@@ -96,7 +96,7 @@ describe('trusted foreign-verifier parent preparation (in-memory fs mocks only)'
     await expect(prepareForeignVerifierConfig(`${ROOT}/verapdf`,WORK)).rejects.toThrow();expect(m.mkdir).not.toHaveBeenCalled();
   });
   it.each([
-    ['schema',(v:ReturnType<typeof expected>)=>{v.schema=2;}],['version',(v:ReturnType<typeof expected>)=>{v.version='1.30.4';}],
+    ['schema',(v:ReturnType<typeof expected>)=>{v.schema=2;}],['version',(v:ReturnType<typeof expected>)=>{v.version='1.30.3';}],
     ['archive',(v:ReturnType<typeof expected>)=>{v.sourceArchiveSha256='0'.repeat(64);}],['cli',(v:ReturnType<typeof expected>)=>{v.cliSha256='0'.repeat(64);}],
     ['generator',(v:ReturnType<typeof expected>)=>{v.generatedBy='untrusted-runtime';}],['extra-key',(v:ReturnType<typeof expected>)=>{Object.assign(v,{password:'must-not-be-used'});}],
     ['extra-template',(v:ReturnType<typeof expected>)=>{v.templates.push(v.templates[0]);}],['template-order',(v:ReturnType<typeof expected>)=>{v.templates.reverse();}],

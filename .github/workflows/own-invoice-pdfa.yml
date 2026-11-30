@@ -86,7 +86,7 @@ jobs:
           EVIDENCE: ${{ runner.temp }}/bivaro-own-invoice-pdfa
           EXPECTED_ARCHITECTURE: ${{ matrix.architecture }}
         run: |
-          node -e 'const m=require(process.env.EVIDENCE+"/manifest.json"); if(m.status!=="matrix-passed" || m.verifier!=="1.30.3" || m.platform!=="linux" || m.architecture!==process.env.EXPECTED_ARCHITECTURE || m.cases.length!==10 || !m.malformedLogoPassed || !m.overlongIdentifierPassed || !m.overlongUnitPassed) throw Error("Incomplete conformance matrix")'
+          node -e 'const m=require(process.env.EVIDENCE+"/manifest.json"); if(m.status!=="matrix-passed" || m.verifier!=="1.30.4" || m.platform!=="linux" || m.architecture!==process.env.EXPECTED_ARCHITECTURE || m.cases.length!==10 || !m.malformedLogoPassed || !m.overlongIdentifierPassed || !m.overlongUnitPassed) throw Error("Incomplete conformance matrix")'
           mkdir "$EVIDENCE/rendered"
           for pdf in "$EVIDENCE"/*.pdf; do
             case "$pdf" in *-preview.pdf) continue ;; esac

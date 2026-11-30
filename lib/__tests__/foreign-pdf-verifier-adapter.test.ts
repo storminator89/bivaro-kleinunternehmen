@@ -11,11 +11,11 @@ vi.mock('node:fs/promises',()=>({open:m.open,lstat:m.lstat,realpath:m.realpath,r
 // separate mandatory hosted-image/build-evidence requirement.
 vi.mock('node:crypto',async importOriginal=>{
   const actual=await importOriginal<typeof import('node:crypto')>();
-  return {...actual,createHash:(algorithm:string)=>{let value=Buffer.alloc(0);return {update(bytes:Uint8Array){value=Buffer.concat([value,Buffer.from(bytes)]);return this;},digest(){return value.equals(Buffer.from('INERT OFFICIAL JAR DIGEST FIXTURE'))?'19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70':actual.createHash(algorithm).update(value).digest('hex');}};}};
+  return {...actual,createHash:(algorithm:string)=>{let value=Buffer.alloc(0);return {update(bytes:Uint8Array){value=Buffer.concat([value,Buffer.from(bytes)]);return this;},digest(){return value.equals(Buffer.from('INERT OFFICIAL JAR DIGEST FIXTURE'))?'61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac':actual.createHash(algorithm).update(value).digest('hex');}};}};
 });
 import { requireForeignVerifierAdapterEvidence,verifyForeignVerifierAdapter } from '@/lib/server/foreign-pdf-verifier-adapter';
 import { ADAPTER_MAIN,ADAPTER_CLASS,ADAPTER_SOURCE,ADAPTER_SOURCE_SHA256,OFFICIAL_CLI_SHA256,NEW_STREAM_MAX_BYTES,BUFFER_THRESHOLD_BYTES,COMPILER_FLAGS } from '../../scripts/foreign-pdf/adapter-identity.mjs';
-const ROOT='/opt/verapdf',ADAPTER=`${ROOT}/foreign-runtime/adapter`,MANIFEST=`${ADAPTER}/manifest.json`,SOURCE=`${ADAPTER}/${ADAPTER_SOURCE}`,CLASS=`${ADAPTER}/classes/${ADAPTER_CLASS}`,JAR=`${ROOT}/bin/cli-1.30.3.jar`;
+const ROOT='/opt/verapdf',ADAPTER=`${ROOT}/foreign-runtime/adapter`,MANIFEST=`${ADAPTER}/manifest.json`,SOURCE=`${ADAPTER}/${ADAPTER_SOURCE}`,CLASS=`${ADAPTER}/classes/${ADAPTER_CLASS}`,JAR=`${ROOT}/bin/cli-1.30.4.jar`;
 const source=Buffer.from(`package org.bivaro.pdfa;\n\nimport org.verapdf.apps.GreenfieldCliWrapper;\nimport org.verapdf.io.SeekableInputStream;\n\n/** Foreign-only stream storage configuration; official validation is unchanged. */\npublic final class ForeignVerifierMain {\n    private ForeignVerifierMain() { }\n\n    public static void main(String[] args) throws Exception {\n        SeekableInputStream.setMaxStreamSize(2097152);\n        SeekableInputStream.setMaxBufferSize(2097153);\n        GreenfieldCliWrapper.main(args);\n    }\n}\n`);
 const sha=(value:Uint8Array)=>createHash('sha256').update(value).digest('hex');
 function add(file:string,value:Buffer|string='',kind:Entry['kind']='file'){m.files.set(file,{kind,value:Buffer.from(value),uid:0,mode:kind==='directory'?0o755:0o444,nlink:kind==='directory'?2:1,ino:m.files.size+1,dev:99});}
@@ -37,7 +37,7 @@ afterEach(()=>vi.restoreAllMocks());
 describe('fixed foreign verifier adapter identity (virtual filesystem; no compiler/JVM)',()=>{
   it('pins exact reviewed source, original wrapper, Java21 compiler recipe and N/N+1 constants',()=>{
     expect(ADAPTER_MAIN).toBe('org.bivaro.pdfa.ForeignVerifierMain');expect(ADAPTER_CLASS).toBe('org/bivaro/pdfa/ForeignVerifierMain.class');expect(ADAPTER_SOURCE).toBe('ForeignVerifierMain.java');
-    expect(sha(source)).toBe(ADAPTER_SOURCE_SHA256);expect(ADAPTER_SOURCE_SHA256).toBe('6ead7b6d5f29551359661e8b077dd43461af4c9a3d4608a9812e96c2465484b9');expect(OFFICIAL_CLI_SHA256).toBe('19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70');
+    expect(sha(source)).toBe(ADAPTER_SOURCE_SHA256);expect(ADAPTER_SOURCE_SHA256).toBe('6ead7b6d5f29551359661e8b077dd43461af4c9a3d4608a9812e96c2465484b9');expect(OFFICIAL_CLI_SHA256).toBe('61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac');
     expect(NEW_STREAM_MAX_BYTES).toBe(2*1024*1024);expect(BUFFER_THRESHOLD_BYTES).toBe(NEW_STREAM_MAX_BYTES+1);expect(COMPILER_FLAGS).toEqual(['--release','21','-proc:none','-g:none','-encoding','UTF-8']);expect(Object.isFrozen(COMPILER_FLAGS)).toBe(true);
   });
   it('checks actual bounded source/class/JAR bytes, closes all descriptors and never changes immutable assets',async()=>{

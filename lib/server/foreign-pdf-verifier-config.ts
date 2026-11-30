@@ -6,9 +6,9 @@ import { verifyForeignVerifierAdapter } from './foreign-pdf-verifier-adapter';
 /** Configuration only: no validation profiles, parser or conformance rules here. */
 export const FOREIGN_CONFIG_NAMES = ['app.xml','features.xml','fixer.xml','plugins.xml','validator.xml'] as const;
 export const FOREIGN_LOGGING_PROPERTIES = '# Foreign-only runtime logging; PDF/A validation defaults are unchanged.\nhandlers=\n.level=OFF\n';
-const VERSION='1.30.3';
-const ARCHIVE='b512bf24945503a33fc10738ecffc1f2dccaaf8593a448e94ee9ac86a9559a59';
-const CLI='19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70';
+const VERSION='1.30.4';
+const ARCHIVE='04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23';
+const CLI='61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac';
 const MAX_TEMPLATE=64*1024, MAX_MANIFEST=4096;
 const digest=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 type Identity={name:string;bytes:number;sha256:string};

@@ -157,7 +157,7 @@ async function financialSnapshot(userId) {
 export async function inspectRuntimeNotices(appRoot, veraRoot, expected = {
   pdfkit: '5f0d5197d2b5d91f41de43143b0be42fb55515bc2b894f2a9b62de9f7056c0f8',
   font: 'f32df582a2aab128c07b2f7e36e7b928dc5f6bd82657b905c04f91459f9e5cf9',
-  cli: '19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70',
+  cli: '61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac',
   applicationLicense: 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30',
   supplemental: '71796ff2cb5d48582356a0020a1f7cb4de100e20c020e67827611819ac081553',
 }) {
@@ -249,8 +249,8 @@ export async function inspectRuntimeNotices(appRoot, veraRoot, expected = {
   const veraSources = await read(vera, 'THIRD_PARTY_SOURCES.json');
   const veraNotice = await read(vera, 'THIRD-PARTY-NOTICES.txt');
   const verifier = JSON.parse(veraSources);
-  assert(verifier.schemaVersion === 1 && verifier.veraPDF.version === '1.30.3'
-    && verifier.veraPDF.binary === 'bin/cli-1.30.3.jar' && verifier.veraPDF.binarySha256 === expected.cli
+  assert(verifier.schemaVersion === 1 && verifier.veraPDF.version === '1.30.4'
+    && verifier.veraPDF.binary === 'bin/cli-1.30.4.jar' && verifier.veraPDF.binarySha256 === expected.cli
     && verifier.veraPDF.selectedLicense === 'MPL-2.0 for dual-licensed veraPDF components, not the entire shaded JAR'
     && verifier.veraPDF.license === 'licenses/MPL-2.0.txt', 'Wrong veraPDF notice/version selection.');
   const cliHash = hash(await read(vera, verifier.veraPDF.binary, 64 * 1024 * 1024));
@@ -266,7 +266,7 @@ export async function inspectRuntimeNotices(appRoot, veraRoot, expected = {
   const sources = verifier.artifacts.filter(item => item.sourceArtifact);
   assert.deepEqual(sources.map(item => `${item.groupId}:${item.artifactId}`).sort(), modules, 'Incomplete veraPDF source mappings.');
   for (const item of sources) {
-    assert(item.version === '1.30.3' && item.sourceArtifact === `https://repo.maven.apache.org/maven2/${item.groupId.replaceAll('.', '/')}/${item.artifactId}/1.30.3/${item.artifactId}-1.30.3-sources.jar`
+    assert(item.version === '1.30.4' && item.sourceArtifact === `https://repo.maven.apache.org/maven2/${item.groupId.replaceAll('.', '/')}/${item.artifactId}/1.30.4/${item.artifactId}-1.30.4-sources.jar`
       && item.selectedLicense === (item.artifactId === 'verapdf-xmp-core' ? null : 'MPL-2.0'), 'Wrong module source/license mapping.');
   }
   assert(verifier.artifacts.filter(item => !item.sourceArtifact).every(item => item.selectedLicense === null), 'MPL must not be applied to separate dependencies.');
@@ -416,7 +416,7 @@ async function main() {
   const previewBytes = await render(true);
   assert.deepEqual(await financialSnapshot(userId), before, 'Preview changed financial state.');
   // Final 200 is impossible without production's mandatory official, pinned
-  // veraPDF 1.30.3 gate over these exact post-attachment response bytes.
+  // veraPDF 1.30.4 gate over these exact post-attachment response bytes.
   const finalBytes = await render(false);
   await writeFile(`${EVIDENCE_DIRECTORY}/final.pdf`, finalBytes, { flag: 'wx', mode: 0o600 });
   const after = await financialSnapshot(userId);
@@ -497,7 +497,7 @@ async function main() {
     originalLogoSha256: sha256(alphaLogo), normalizedLogoSha256, normalizedQrSha256,
     finalByteCount: finalBytes.length, previewAndFinalPageStreamsEqual: true,
     originalLogoPreserved: true, before, after, financialStateUnchanged: true,
-    backendFinalByteGate: 'Mandatory official pinned veraPDF 1.30.3; actual final HTTP 200',
+    backendFinalByteGate: 'Mandatory official pinned veraPDF 1.30.4; actual final HTTP 200',
     limitations: 'HTTP/container smoke only; retained PDF pixel review and native cross-architecture execution are separate gates.',
   }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
   // Deliberately no cookies, tokens, passwords, addresses, source XML or IDs.

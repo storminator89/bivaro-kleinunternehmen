@@ -1,6 +1,6 @@
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
 import { EventEmitter } from 'node:events';
-const m=vi.hoisted(()=>({spawn:vi.fn(),prepare:vi.fn(),confinement:vi.fn(),mkdtemp:vi.fn(),writeFile:vi.fn(),rm:vi.fn(),children:[] as Child[],report:'',version:'veraPDF 1.30.3\n',versionCode:0 as number|null,validationCode:1 as number|null,versionSignal:null as string|null,validationSignal:null as string|null,manual:false}));
+const m=vi.hoisted(()=>({spawn:vi.fn(),prepare:vi.fn(),confinement:vi.fn(),mkdtemp:vi.fn(),writeFile:vi.fn(),rm:vi.fn(),children:[] as Child[],report:'',version:'veraPDF 1.30.4\n',versionCode:0 as number|null,validationCode:1 as number|null,versionSignal:null as string|null,validationSignal:null as string|null,manual:false}));
 vi.mock('node:child_process',()=>({spawn:m.spawn}));
 vi.mock('fs/promises',()=>({mkdtemp:m.mkdtemp,writeFile:m.writeFile,rm:m.rm}));
 vi.mock('@/lib/server/foreign-pdf-verifier-config',()=>({prepareForeignVerifierConfig:m.prepare}));
@@ -18,7 +18,7 @@ async function foreign(){return outcome(validatePdfA3(BYTES,{confined:true}));}
 function expectSafeUnavailable(value:Awaited<ReturnType<typeof outcome>>){expect(value.ok).toBe(false);expect(value.error).toBeInstanceOf(PdfA3ValidationError);expect(value.error).toMatchObject({kind:'unavailable',status:503});expect(value.error.message).not.toContain(PRIVATE);expect(value.error.message).not.toContain(DIR);expect(JSON.stringify(value.error)).not.toContain(PRIVATE);}
 function expectUnsupported(value:Awaited<ReturnType<typeof outcome>>){expect(value.ok).toBe(false);expect(value.error).toBeInstanceOf(PdfA3ValidationError);expect(value.error).toMatchObject({kind:'unsupported',status:422});expect(value.error.message).not.toContain(PRIVATE);expect(JSON.stringify(value.error)).not.toContain(PRIVATE);}
 beforeEach(()=>{
-  vi.clearAllMocks();vi.stubEnv('BIVARO_VERAPDF_BIN',undefined);m.children=[];m.report=JSON.stringify(report());m.version='veraPDF 1.30.3\n';m.versionCode=0;m.validationCode=1;m.versionSignal=null;m.validationSignal=null;m.manual=false;
+  vi.clearAllMocks();vi.stubEnv('BIVARO_VERAPDF_BIN',undefined);m.children=[];m.report=JSON.stringify(report());m.version='veraPDF 1.30.4\n';m.versionCode=0;m.validationCode=1;m.versionSignal=null;m.validationSignal=null;m.manual=false;
   m.prepare.mockResolvedValue(undefined);m.confinement.mockImplementation(async()=> (args:string[])=>['/usr/bin/setpriv','--','/usr/bin/java',...args]);
   m.mkdtemp.mockResolvedValue(DIR);m.writeFile.mockResolvedValue(undefined);m.rm.mockResolvedValue(undefined);vi.spyOn(process,'kill').mockImplementation(()=>true);
   m.spawn.mockImplementation((_binary:string,args:string[])=>{const child=new Child(47000+m.children.length);m.children.push(child);const version=args.includes('--version');if(!version&&m.manual)return child;
@@ -77,7 +77,7 @@ describe('confined foreign veraPDF exit/report contract (mocked processes only)'
   it.each(['SIGTERM','SIGSYS','SIGKILL','SIGABRT','SIGSEGV'])('keeps signal%s unavailable even alongside exit1/coherent false',async signal=>{
     m.validationSignal=signal;expectSafeUnavailable(await foreign());
   });
-  it.each(['veraPDF 1.30.3\n','coherent-report'])('never interprets version exit1 as noncompliance or writes the document (%s)',async text=>{
+  it.each(['veraPDF 1.30.4\n','coherent-report'])('never interprets version exit1 as noncompliance or writes the document (%s)',async text=>{
     m.versionCode=1;m.version=text==='coherent-report'?m.report:text;expectSafeUnavailable(await foreign());expect(m.writeFile).not.toHaveBeenCalled();expect(m.spawn).toHaveBeenCalledTimes(1);
   });
   it('never applies the exit1 report context to the unconfined shared/own-invoice path',async()=>{

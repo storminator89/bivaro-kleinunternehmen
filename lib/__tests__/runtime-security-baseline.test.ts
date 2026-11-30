@@ -33,8 +33,8 @@ describe('November 2026 patched runtime baseline', () => {
   });
 
   it('retains the documented sharp workaround and upgraded Vitest mocker', () => {
-    expect(pkg.overrides.next.sharp).toBe('0.35.5');
-    expect(lock.packages['node_modules/sharp'].version).toBe('0.35.5');
+    expect(pkg.overrides.next.sharp).toBe('0.35.6');
+    expect(lock.packages['node_modules/sharp'].version).toBe('0.35.6');
     expect(pkg.devDependencies.vitest).toBe('4.1.12');
     for (const name of ['vitest', '@vitest/mocker', '@vitest/runner', '@vitest/expect']) {
       expect(lock.packages[`node_modules/${name}`].version).toBe('4.1.12');

@@ -36,6 +36,6 @@ export async function verifyForeignVerifierAdapter(distribution:string):Promise<
   const evidence=requireForeignVerifierAdapterEvidence(JSON.parse((await bytes(path.join(root,'manifest.json'),8192)).toString('utf8')));
   const source=await bytes(path.join(root,ADAPTER_SOURCE),8192);requireValue(source.length===evidence.source.bytes&&sha(source)===ADAPTER_SOURCE_SHA256);
   const compiled=await bytes(path.join(root,'classes',ADAPTER_CLASS),16384);requireValue(compiled.length===evidence.compiled.bytes&&sha(compiled)===evidence.compiled.sha256&&compiled.readUInt32BE(0)===0xcafebabe&&compiled.readUInt16BE(4)===0&&compiled.readUInt16BE(6)===65&&compiled.includes(Buffer.from(ADAPTER_MAIN.replaceAll('.','/'))));
-  requireValue(sha(await bytes(path.join(distribution,'bin/cli-1.30.3.jar'),64*1024*1024))===OFFICIAL_CLI_SHA256);
+  requireValue(sha(await bytes(path.join(distribution,'bin/cli-1.30.4.jar'),64*1024*1024))===OFFICIAL_CLI_SHA256);
   return evidence;
 }

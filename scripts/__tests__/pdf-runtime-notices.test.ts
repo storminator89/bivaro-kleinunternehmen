@@ -228,14 +228,14 @@ describe('veraPDF exact embedded notices and source references (synthetic ZIP on
     zip.file('org/xmlresolver/notices/w3c-license.txt', 'Exact synthetic license\n');
     zip.file('net/sf/saxon/trans/LicenseException.class', 'not a notice');
     for (const [groupId, artifactId] of [['org.verapdf.apps', 'cli'], ['org.verapdf', 'verapdf-xmp-core'], ['com.example', 'separate']]) {
-      zip.file(`META-INF/maven/${groupId}/${artifactId}/pom.properties`, `groupId=${groupId}\nartifactId=${artifactId}\nversion=1.30.3\n`);
+      zip.file(`META-INF/maven/${groupId}/${artifactId}/pom.properties`, `groupId=${groupId}\nartifactId=${artifactId}\nversion=1.30.4\n`);
       zip.file(`META-INF/maven/${groupId}/${artifactId}/pom.xml`, '<project>Synthetic POM</project>');
     }
     const result = await collectVerapdfMetadata(zip);
     expect(result.files.get('licenses/embedded/META-INF/NOTICE.txt')?.toString()).toBe('Exact synthetic notice\r\n');
     expect(result.files.has('licenses/embedded/org/xmlresolver/notices/w3c-license.txt')).toBe(true);
     expect(result.files.has('licenses/embedded/net/sf/saxon/trans/LicenseException.class')).toBe(false);
-    expect(result.artifacts.find(item => item.artifactId === 'cli')).toMatchObject({ selectedLicense: 'MPL-2.0', sourceArtifact: 'https://repo.maven.apache.org/maven2/org/verapdf/apps/cli/1.30.3/cli-1.30.3-sources.jar' });
+    expect(result.artifacts.find(item => item.artifactId === 'cli')).toMatchObject({ selectedLicense: 'MPL-2.0', sourceArtifact: 'https://repo.maven.apache.org/maven2/org/verapdf/apps/cli/1.30.4/cli-1.30.4-sources.jar' });
     expect(result.artifacts.find(item => item.artifactId === 'verapdf-xmp-core')).toMatchObject({ selectedLicense: null });
     expect(result.artifacts.find(item => item.artifactId === 'verapdf-xmp-core')?.licensingNote).toContain('BSD');
     expect(result.artifacts.find(item => item.artifactId === 'separate')).toMatchObject({ selectedLicense: null, sourceArtifact: null });
@@ -245,8 +245,8 @@ describe('veraPDF exact embedded notices and source references (synthetic ZIP on
     const root = await mkdtemp(path.join(tmpdir(), 'bivaro-verapdf-notices-unit-'));
     roots.push(root);
     await mkdir(path.join(root, 'bin'));
-    await writeFile(path.join(root, 'bin/cli-1.30.3.jar'), 'not the reviewed JAR');
+    await writeFile(path.join(root, 'bin/cli-1.30.4.jar'), 'not the reviewed JAR');
     await expect(writeVerapdfNotices(root, VERAPDF_ASSET)).rejects.toThrow('notice-reviewed artifact');
-    expect(VERAPDF_CLI_SHA256).toBe('19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70');
+    expect(VERAPDF_CLI_SHA256).toBe('61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac');
   });
 });

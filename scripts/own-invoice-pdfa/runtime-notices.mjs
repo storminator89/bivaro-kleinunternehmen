@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
 
-export const VERAPDF_CLI_SHA256 = '19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70';
+export const VERAPDF_CLI_SHA256 = '61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const veraSources = Object.freeze({
   'org.verapdf.apps:cli': 'veraPDF-apps',
@@ -50,7 +50,7 @@ export async function collectVerapdfMetadata(zip) {
       upstreamRepository: repository ? `https://github.com/veraPDF/${repository}` : null,
       selectedLicense: repository && artifactId !== 'verapdf-xmp-core' ? 'MPL-2.0' : null,
       licensingNote: artifactId === 'verapdf-xmp-core'
-        ? 'Embedded POM declares BSD 3-Clause while its header offers GPLv3+ OR MPLv2+; preserve both notices and audit source-file licenses, do not relicense this module en bloc.'
+        ? 'Embedded POM declares BSD 3-Clause. See the upstream 1.30.4 source archive for the restored Adobe XMP Toolkit license and separate veraPDF notices.'
         : repository ? 'MPL-2.0 alternative selected for veraPDF code offered under GPLv3+ OR MPLv2+; separately licensed code remains under its own terms.'
           : 'Separate dependency: inspect original embedded POM/notices. No license selection or complete source mapping asserted here.',
     });
@@ -76,7 +76,7 @@ export async function writeVerapdfNotices(destination, asset) {
       license: 'licenses/MPL-2.0.txt', alternativeUpstreamLicense: 'licenses/GPL-3.0.txt',
       modified: false,
       sourceInstructions: 'Source Code Form for inventoried veraPDF modules is available without charge from the versioned upstream Maven -sources.jar URLs below. Preserve the original source notices and MPL terms. These URLs do not assert complete shaded-dependency source coverage.',
-      licensingEvidence: 'https://github.com/veraPDF/veraPDF-apps/blob/v1.30.3/README.md',
+      licensingEvidence: 'https://github.com/veraPDF/veraPDF-apps/blob/v1.30.4/README.md',
     },
     artifacts: inventory.artifacts,
     copiedFiles: [...inventory.files].map(([file, bytes]) => ({ file, sha256: digest(bytes) })).sort((a, b) => a.file.localeCompare(b.file, 'en')),
@@ -94,7 +94,7 @@ export async function writeVerapdfNotices(destination, asset) {
     'MPL license: licenses/MPL-2.0.txt. The upstream alternative GPL text is retained as licenses/GPL-3.0.txt.',
     'Source Code Form and observed component versions: THIRD_PARTY_SOURCES.json (upstream versioned -sources.jar links, available without charge).',
     'Upstream copyright/license notices and Maven evidence are copied verbatim under licenses/embedded/; original JAR remains unchanged.',
-    'The embedded verapdf-xmp-core POM declares BSD-3-Clause as well as a dual-license header; those notices are preserved, not overridden.',
+    'The embedded verapdf-xmp-core POM declares BSD-3-Clause. The corresponding upstream source archive contains the restored Adobe XMP Toolkit license and separate veraPDF notices.',
     asset.url, `SHA-256 ${asset.sha256}`, `CLI SHA-256 ${VERAPDF_CLI_SHA256}`,
     `The archive digest was pinned after detached GPG signature verification with official fingerprint ${asset.signingFingerprint}.`,
     'Official verification documentation: https://docs.verapdf.org/install/',

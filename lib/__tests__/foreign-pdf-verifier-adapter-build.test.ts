@@ -17,12 +17,12 @@ vi.mock('node:crypto',async original=>{
   const actual=await original<typeof import('node:crypto')>();
   return {...actual,createHash:(algorithm:string)=>{
     const hash=actual.createHash(algorithm),chunks:Buffer[]=[];
-    const wrapper={update:(bytes:Uint8Array)=>{const value=Buffer.from(bytes);chunks.push(value);hash.update(value);return wrapper;},digest:()=>Buffer.concat(chunks).equals(Buffer.from('PINNED_OFFICIAL_JAR_VIRTUAL_DOUBLE'))?'19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70':hash.digest('hex')};return wrapper;
+    const wrapper={update:(bytes:Uint8Array)=>{const value=Buffer.from(bytes);chunks.push(value);hash.update(value);return wrapper;},digest:()=>Buffer.concat(chunks).equals(Buffer.from('PINNED_OFFICIAL_JAR_VIRTUAL_DOUBLE'))?'61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac':hash.digest('hex')};return wrapper;
   }};
 });
 import { prepareForeignVerifierAdapter } from '../../scripts/foreign-pdf/prepare-verifier-adapter.mjs';
 import { ADAPTER_MAIN,ADAPTER_CLASS,ADAPTER_SOURCE,ADAPTER_SOURCE_SHA256,OFFICIAL_CLI_SHA256,NEW_STREAM_MAX_BYTES,BUFFER_THRESHOLD_BYTES,COMPILER_FLAGS } from '../../scripts/foreign-pdf/adapter-identity.mjs';
-const ROOT='/opt/verapdf',TEMP='/tmp/bivaro-verifier-compiler-unit',OUT=`${ROOT}/foreign-runtime/adapter`,JAR=`${ROOT}/bin/cli-1.30.3.jar`,SOURCE=fileURLToPath(new URL('../../scripts/foreign-pdf/ForeignVerifierMain.java',import.meta.url));
+const ROOT='/opt/verapdf',TEMP='/tmp/bivaro-verifier-compiler-unit',OUT=`${ROOT}/foreign-runtime/adapter`,JAR=`${ROOT}/bin/cli-1.30.4.jar`,SOURCE=fileURLToPath(new URL('../../scripts/foreign-pdf/ForeignVerifierMain.java',import.meta.url));
 const PRIVATE='PRIVATE_CREDENTIAL_INPUT_NEVER_EXPOSE';
 const SOURCE_BYTES=Buffer.from(`package org.bivaro.pdfa;
 

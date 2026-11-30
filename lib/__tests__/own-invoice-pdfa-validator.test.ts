@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   writeFile: vi.fn(),
   rm: vi.fn(),
   directory: '/tmp/bivaro-own-invoice-validator-unit',
-  version: 'veraPDF 1.30.3\nBuilt: synthetic unit fixture\n',
+  version: 'veraPDF 1.30.4\nBuilt: synthetic unit fixture\n',
   report: '',
   error: null as Error | null,
   manualVersion: false,
@@ -114,7 +114,7 @@ beforeEach(() => {
   // Mocked lifecycle assertions are independent of the real acceptance gate's
   // administrator-configured runtime inherited by an aggregate test command.
   vi.stubEnv('BIVARO_VERAPDF_BIN', undefined);
-  mocks.version = 'veraPDF 1.30.3\nBuilt: synthetic unit fixture\n';
+  mocks.version = 'veraPDF 1.30.4\nBuilt: synthetic unit fixture\n';
   mocks.report = JSON.stringify(compliantReport());
   mocks.error = null;
   mocks.manualVersion = false;
@@ -216,7 +216,7 @@ describe('independent final own-invoice PDF/A-3b validation', () => {
     expect(mocks.writeFile.mock.calls[0][1]).not.toBe(supplied);
   });
 
-  it.each(['veraPDF 1.28.2', 'veraPDF 1.30.2', 'veraPDF 1.30.30', 'veraPDF 1.30.3-SNAPSHOT', 'another validator 1.30.3', ''])('fails closed for a different/missing pinned runtime (%s)', async version => {
+  it.each(['veraPDF 1.28.2', 'veraPDF 1.30.2', 'veraPDF 1.30.3', 'veraPDF 1.30.40', 'veraPDF 1.30.4-SNAPSHOT', 'another validator 1.30.4', ''])('fails closed for a different/missing pinned runtime (%s)', async version => {
     mocks.version = `${version}\n`;
     await expect(validateOwnInvoicePdfA3(bytes)).rejects.toBeInstanceOf(OwnInvoicePdfAValidationError);
     expect(mocks.spawn).toHaveBeenCalledTimes(1);
@@ -511,7 +511,7 @@ describe('closed validator phase and startup diagnostics (mocked children only)'
     const identity=await validatePdfA3(bytes).catch(error=>error);
     expect(identity).toMatchObject({validatorStage:'version-identity',startupCategory:'unknown',processOutcome:'unknown',kind:'unavailable',status:503});
     expect(JSON.stringify(identity)).not.toContain('secret');
-    mocks.version='veraPDF 1.30.3\n';mocks.report='secret invalid report';
+    mocks.version='veraPDF 1.30.4\n';mocks.report='secret invalid report';
     const report=await validatePdfA3(bytes).catch(error=>error);
     expect(report).toMatchObject({validatorStage:'report',startupCategory:'unknown',kind:'unavailable',status:503});
     expect(JSON.stringify(report)).not.toContain('secret');
@@ -541,7 +541,7 @@ describe('closed validator phase and startup diagnostics (mocked children only)'
     expect(JSON.stringify(error)).not.toContain('secret');
   });
   it('never treats a startup marker as acceptance evidence or changes successful report validation', async () => {
-    mocks.version='veraPDF 1.30.3\nError loading java.security file';
+    mocks.version='veraPDF 1.30.4\nError loading java.security file';
     await expect(validatePdfA3(bytes)).resolves.toBeUndefined();
     mocks.report='not a compliant report';
     await expect(validatePdfA3(bytes)).rejects.toMatchObject({validatorStage:'report',kind:'unavailable',status:503});

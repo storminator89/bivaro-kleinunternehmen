@@ -181,7 +181,7 @@ export async function collectPdfNotices(projectRoot = ROOT) {
     packages: [...packages.values()].sort((a, b) => a.installedPath.localeCompare(b.installedPath, 'en')),
     invoiceFonts: { declaredLicense: 'OFL-1.1', originalNotice: 'licenses/invoice-fonts/FONT-LICENSE.txt', files: fonts },
     externalRuntime: {
-      veraPDF: { version: '1.30.3', notices: '/opt/verapdf/THIRD-PARTY-NOTICES.txt', sources: '/opt/verapdf/THIRD_PARTY_SOURCES.json' },
+      veraPDF: { version: '1.30.4', notices: '/opt/verapdf/THIRD-PARTY-NOTICES.txt', sources: '/opt/verapdf/THIRD_PARTY_SOURCES.json' },
     },
     limitations: [
       'Original package license/copyright/notice files are copied byte-for-byte. MIT-reference.txt is the SPDX v3.26.0 template, with unfilled placeholders, not a recovered fontkit/brotli/dfa copyright notice.',
@@ -199,7 +199,7 @@ export async function collectPdfNotices(projectRoot = ROOT) {
     'PDFKit 0.20.2: MIT. Its exact upstream LICENSE is included below licenses/npm/pdfkit/.',
     'fontkit 2.0.4: upstream declares MIT, but publishes no full license/copyright text. Exact package/README declarations are retained; attribution remains unresolved.',
     'Invoice fonts remain OFL-1.1; the original FONT-LICENSE.txt is preserved unchanged alongside the fonts and in licenses/invoice-fonts/.',
-    'veraPDF 1.30.3: select MPL-2.0 for the components offered as GPLv3+ OR MPLv2+; this selection does not relicense separately licensed dependencies.',
+    'veraPDF 1.30.4: select MPL-2.0 for the components offered as GPLv3+ OR MPLv2+; this selection does not relicense separately licensed dependencies.',
     'For veraPDF source locations, exact embedded notices and incomplete shaded-artifact inventory, see /opt/verapdf/THIRD_PARTY_SOURCES.json and /opt/verapdf/THIRD-PARTY-NOTICES.txt.',
     'Source and version inventory: THIRD_PARTY_SOURCES.json. License texts: licenses/.', '',
     'shadcn/ui copied scaffolds: exact original MIT notice in licenses/shadcn-ui/LICENSE.md (Copyright (c) 2023 shadcn).',

@@ -54,13 +54,13 @@ async function fixture() {
   const modules = ['org.verapdf.apps:apps', 'org.verapdf.apps:cli', ...['core', 'feature-reporting', 'metadata-fixer', 'parser', 'pdf-model', 'validation-model', 'verapdf-xmp-core'].map(name => `org.verapdf:${name}`)];
   const artifacts = modules.map(coordinate => {
     const [groupId, artifactId] = coordinate.split(':');
-    return { groupId, artifactId, version: '1.30.3', selectedLicense: artifactId === 'verapdf-xmp-core' ? null : 'MPL-2.0', sourceArtifact: `https://repo.maven.apache.org/maven2/${groupId.replaceAll('.', '/')}/${artifactId}/1.30.3/${artifactId}-1.30.3-sources.jar` };
+    return { groupId, artifactId, version: '1.30.4', selectedLicense: artifactId === 'verapdf-xmp-core' ? null : 'MPL-2.0', sourceArtifact: `https://repo.maven.apache.org/maven2/${groupId.replaceAll('.', '/')}/${artifactId}/1.30.4/${artifactId}-1.30.4-sources.jar` };
   });
   const licenses = ['licenses/MPL-2.0.txt', 'licenses/GPL-3.0.txt'];
   for (const license of licenses) await file(vera, license, 'Synthetic license fixture: ' + license);
-  await file(vera, 'bin/cli-1.30.3.jar', cli);
+  await file(vera, 'bin/cli-1.30.4.jar', cli);
   await file(vera, 'THIRD-PARTY-NOTICES.txt', 'Synthetic separate-license notice.');
-  const verifier = { schemaVersion: 1, veraPDF: { version: '1.30.3', binary: 'bin/cli-1.30.3.jar', binarySha256: expected.cli, selectedLicense: 'MPL-2.0 for dual-licensed veraPDF components, not the entire shaded JAR', license: 'licenses/MPL-2.0.txt' }, artifacts, copiedFiles: licenses.map(file => ({ file, sha256: hash('Synthetic license fixture: ' + file) })), scope: 'incomplete inventory', limitations: ['Synthetic incomplete source coverage.'] };
+  const verifier = { schemaVersion: 1, veraPDF: { version: '1.30.4', binary: 'bin/cli-1.30.4.jar', binarySha256: expected.cli, selectedLicense: 'MPL-2.0 for dual-licensed veraPDF components, not the entire shaded JAR', license: 'licenses/MPL-2.0.txt' }, artifacts, copiedFiles: licenses.map(file => ({ file, sha256: hash('Synthetic license fixture: ' + file) })), scope: 'incomplete inventory', limitations: ['Synthetic incomplete source coverage.'] };
   await file(vera, 'THIRD_PARTY_SOURCES.json', JSON.stringify(verifier));
   return { root, app, vera, expected, npm, verifier };
 }
@@ -105,7 +105,7 @@ describe('read-only actual-image notice assertion logic (isolated function; synt
   it.each(['npm', 'embedded', 'binary', 'application', 'recovered', 'runtime', 'manifest'])('rejects tampered %s bytes', async kind => {
     const input = await fixture();
     const appPaths: Record<string, string> = { npm: 'licenses/npm/pdfkit/LICENSE', application: 'LICENSE', recovered: 'licenses/recovered/NOTICE', runtime: 'node_modules/pdfjs-dist/wasm/synthetic.js', manifest: 'licenses/third-party-sources.json' };
-    const target = appPaths[kind] ? path.join(input.app, appPaths[kind]) : path.join(input.vera, kind === 'embedded' ? 'licenses/MPL-2.0.txt' : 'bin/cli-1.30.3.jar');
+    const target = appPaths[kind] ? path.join(input.app, appPaths[kind]) : path.join(input.vera, kind === 'embedded' ? 'licenses/MPL-2.0.txt' : 'bin/cli-1.30.4.jar');
     await writeFile(target, 'Tampered synthetic bytes.');
     const result = await run(input);
     expect(result.status).not.toBe(0);

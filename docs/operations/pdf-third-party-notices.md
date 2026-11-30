@@ -104,23 +104,23 @@ alternative**, not a relicensing of the entire shaded JAR or application.
   libc-runtime provenance remains unresolved**. Matching source pins/assets
   does not prove reproducible compilation or complete binary-license coverage.
 - Exact original font OFL notices remain authoritative. No font license changes.
-- veraPDF CLI 1.30.3 is from the installer archive pinned in
+- veraPDF CLI 1.30.4 is from the installer archive pinned in
   `scripts/own-invoice-pdfa/install-runtime.mjs`. The inspected CLI SHA-256 is
-  `19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70`.
+  `61f833f6766ca277784fe70b2048161b2ca65ee0de2f3ba092b822ba883c63ac`.
   Original dual-license statement:
-  <https://github.com/veraPDF/veraPDF-apps/blob/v1.30.3/README.md>.
-- Nine observed veraPDF Maven modules provide version **1.30.3** in the actual
+  <https://github.com/veraPDF/veraPDF-apps/blob/v1.30.4/README.md>.
+- Nine observed veraPDF Maven modules provide version **1.30.4** in the actual
   JAR's `pom.properties`: `org.verapdf.apps:{cli,apps}` and
   `org.verapdf:{parser,metadata-fixer,feature-reporting,validation-model,
   verapdf-xmp-core,pdf-model,core}`. Their exact-coordinate Maven source JAR URLs
   are recorded in the runtime manifest; all nine returned HTTP 200 during this
   packaging review. Example:
-  <https://repo.maven.apache.org/maven2/org/verapdf/apps/cli/1.30.3/cli-1.30.3-sources.jar>.
+  <https://repo.maven.apache.org/maven2/org/verapdf/apps/cli/1.30.4/cli-1.30.4-sources.jar>.
   Links identify published Source Code Form; source-to-binary reproducibility
   and full source coverage are **not** claimed.
-- The embedded `verapdf-xmp-core` POM declares BSD 3-Clause while its source header
-  also offers GPLv3+/MPLv2+. Both original texts are retained. The collector does
-  not apply a blanket MPL selection over that module's separate file licenses.
+- The embedded `verapdf-xmp-core` POM declares BSD 3-Clause. The 1.30.4
+  upstream source archive contains the restored Adobe XMP Toolkit license and
+  separate veraPDF notices. The collector leaves the module's license selection unset.
 - The CLI has 20 surviving Maven metadata entries, but also shaded namespaces
   without complete coordinates (Rhino, Saxon, XML Resolver, JCommander and
   stax-utils). Surviving embedded notices may omit notices lost during upstream
@@ -184,7 +184,7 @@ startup duration.
 The build-only version probe now has a hard 120-second limit, matching the
 already-existing installer Java execution ceiling. It retains a fixed 192 MiB
 maximum Java heap, 32 KiB captured-output bound per stdout/stderr stream,
-SIGKILL on timeout and exact `veraPDF 1.30.3` first-line check. Its explicitly allowlisted environment adds
+SIGKILL on timeout and exact `veraPDF 1.30.4` first-line check. Its explicitly allowlisted environment adds
 Serial GC and `ActiveProcessorCount=1` for this startup probe only. The latter
 is a JVM thread-pool sizing input, **not** an OS CPU quota; see the
 [Java 21 option reference](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html).

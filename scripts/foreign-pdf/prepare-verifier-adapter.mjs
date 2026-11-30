@@ -24,7 +24,7 @@ async function moduleDigest(file){
 export async function prepareForeignVerifierAdapter(distribution){
   if(process.getuid?.()!==0||!path.isAbsolute(distribution)||await realpath(distribution)!==distribution)unavailable();
   const source=await bytes(fileURLToPath(new URL('./'+ADAPTER_SOURCE,import.meta.url)),8192);if(sha(source)!==ADAPTER_SOURCE_SHA256)unavailable();
-  const jar=path.join(distribution,'bin/cli-1.30.3.jar');if(sha(await bytes(jar,64*1024*1024))!==OFFICIAL_CLI_SHA256)unavailable();
+  const jar=path.join(distribution,'bin/cli-1.30.4.jar');if(sha(await bytes(jar,64*1024*1024))!==OFFICIAL_CLI_SHA256)unavailable();
   const compiler=await realpath('/usr/bin/javac');if(!/^\/usr\/lib\/jvm\/java-21-openjdk-(?:amd64|arm64)\/bin\/javac$/u.test(compiler))unavailable();
   const compilerBytes=await bytes(compiler,1024*1024),modules=path.resolve(compiler,'../../lib/modules');
   let temporary;

@@ -9,7 +9,7 @@ export async function foreignVerifierCommand(binary: string, directory: string):
   if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch) || !process.getuid || !process.geteuid || process.getuid() === 0 || process.geteuid() === 0)
     throw new Error('Verifier confinement unavailable');
   const launcher = await realpath(binary), distribution = path.dirname(launcher);
-  const jar = path.join(distribution, 'bin', 'cli-1.30.3.jar');
+  const jar = path.join(distribution, 'bin', 'cli-1.30.4.jar');
   const jarInfo = await lstat(jar);
   if (!jarInfo.isFile() || jarInfo.isSymbolicLink())
     throw new Error('Missing official validator distribution');

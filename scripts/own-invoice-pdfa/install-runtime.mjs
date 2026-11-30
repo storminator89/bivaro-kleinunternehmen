@@ -12,12 +12,12 @@ import { writeVerapdfNotices } from './runtime-notices.mjs';
 import { prepareVerifierConfigAssets } from '../foreign-pdf/prepare-verifier-config.mjs';
 
 export const VERAPDF_ASSET = Object.freeze({
-  version: '1.30.3',
-  url: 'https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.3-installer.zip',
-  sha256: 'b512bf24945503a33fc10738ecffc1f2dccaaf8593a448e94ee9ac86a9559a59',
-  bytes: 32_971_125,
-  jar: 'verapdf-greenfield-1.30.3/verapdf-izpack-installer-1.30.3.jar',
-  jarBytes: 33_217_113,
+  version: '1.30.4',
+  url: 'https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.4-installer.zip',
+  sha256: '04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23',
+  bytes: 32_971_924,
+  jar: 'verapdf-greenfield-1.30.4/verapdf-izpack-installer-1.30.4.jar',
+  jarBytes: 33_217_920,
   signingFingerprint: '13DD102B4DD69354D12DE5A83184863278B17FE7',
 });
 const execFile = promisify(execFileCallback);

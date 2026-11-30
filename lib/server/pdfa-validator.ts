@@ -5,7 +5,7 @@ import path from 'path';
 import { foreignVerifierCommand } from './foreign-pdf-validator-confinement';
 import { prepareForeignVerifierConfig } from './foreign-pdf-verifier-config';
 import { MAX_PDF_INPUT_BYTES } from '@/lib/resource-limits';
-export const PDF_A_VERAPDF_VERSION = '1.30.3';
+export const PDF_A_VERAPDF_VERSION = '1.30.4';
 const VERAPDF_TIMEOUT_MS = 30000;
 const MAX_VERAPDF_REPORT_BYTES = 2 * 1024 * 1024;
 const VERAPDF_JAVA_OPTIONS = [
@@ -63,11 +63,11 @@ function requirePositiveCount(actual: unknown): void {
   }
 }
 /**
- * These are veraPDF 1.30.3's JSON names, not its XML/JAXB attribute names.
+ * These are veraPDF 1.30.4's JSON names, not its XML/JAXB attribute names.
  * JsonHandler uses Jackson getters: isCompliant -> compliant,
  * getValidationSummary -> validationSummary, etc. Schema references:
- * https://github.com/veraPDF/veraPDF-library/blob/v1.30.3/core/src/main/java/org/verapdf/processor/JsonHandler.java
- * https://github.com/veraPDF/veraPDF-library/tree/v1.30.3/core/src/main/java/org/verapdf/processor/reports
+ * https://github.com/veraPDF/veraPDF-library/blob/v1.30.4/core/src/main/java/org/verapdf/processor/JsonHandler.java
+ * https://github.com/veraPDF/veraPDF-library/tree/v1.30.4/core/src/main/java/org/verapdf/processor/reports
  * Unknown/missing structures must fail, not fall back to a metadata claim.
  */
 function requireSingleCompliantReport(stdout: string, pdfPath: string, pdfSize: number): void {
@@ -132,7 +132,7 @@ function requireSingleCompliantReport(stdout: string, pdfPath: string, pdfSize: 
  * The pinned official launcher execs Java, but reads JAVA_OPTS/JAVACMD and
  * classpath overrides from its environment. Never inherit application secrets,
  * Java agents/options, LD_PRELOAD, proxies or classpath inputs.
- * Source: https://github.com/veraPDF/veraPDF-apps/blob/v1.30.3/installer/src/main/scripts/verapdf.sh#L111
+ * Source: https://github.com/veraPDF/veraPDF-apps/blob/v1.30.4/installer/src/main/scripts/verapdf.sh#L111
  * Linux prlimit and a private process group bound both the launcher and JVM.
  */
 /** Shared exact command/resource/environment recipe. The synthetic no-input
