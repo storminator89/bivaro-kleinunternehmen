@@ -85,18 +85,20 @@ RUN npm prune --omit=dev && \
 # -----------------------------------------------------------------------------
 # Stage 4: Runner - Production runtime
 # -----------------------------------------------------------------------------
-FROM node:22.23.5-trixie-slim AS runner
+FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7 AS runner
 
-# Install security updates and dumb-init for proper signal handling
-RUN apt-get update && apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends openssl dumb-init ca-certificates util-linux util-linux-extra default-jre-headless && \
-    apt-get purge -y mount && \
-    apt-get clean && rm -rf /var/lib/apt/lists/*
+# Wolfi provides GNU libc for the same native Node and Prisma binaries.
+# Install the full util-linux setpriv, including Landlock and seccomp support.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates dumb-init openssl-3.6 libstdc++ \
+      openjdk-21-jre-headless java-common-jre posix-libc-utils \
+      util-linux util-linux-misc setpriv && \
+    ln -s java-21-openjdk /usr/lib/jvm/default-jvm && \
+    test -x /usr/bin/java && \
+    /usr/bin/setpriv --help | grep -q -- --landlock-access
 
-# Startup and migrations invoke Node/Prisma directly. Package installers are
-# build-only and must not leave their unrelated dependency tree in production.
-RUN rm -rf /usr/local/lib/node_modules/npm /opt/yarn* && \
-    rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg
+# Start with the same official Node binary and exclude npm and yarn.
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
 
 WORKDIR /app
 
@@ -107,8 +109,7 @@ ENV NODE_ENV=production \
     HOSTNAME="0.0.0.0"
 
 # Create non-root user for security
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nextjs
+RUN addgroup -g 1001 nodejs && adduser -D -H -u 1001 -G nodejs nextjs
 
 # Create necessary directories with correct permissions
 RUN mkdir -p /app/data /app/public/uploads /app/prisma && \

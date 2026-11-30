@@ -8,7 +8,7 @@ const script = path.resolve('scripts/assert-no-ghostscript.sh');
 const clean = 'nodejs installed\nlibc6:amd64 installed\n';
 // Only shell plumbing and synthetic command stand-ins run. No gs, real package
 // query, installer, JVM, compiler, renderer or browser is executed.
-function inspect(records = clean, options: { binary?: boolean; queryStatus?: number; missingQuery?: boolean; missingAwk?: boolean } = {}) {
+function inspect(records = clean, options: { binary?: boolean; queryStatus?: number; missingQuery?: boolean; missingAwk?: boolean; apk?: boolean } = {}) {
   const directory = mkdtempSync(path.join(tmpdir(), 'bivaro-no-gs-'));
   try {
     const bin = path.join(directory, 'bin'); mkdirSync(bin);
@@ -16,9 +16,11 @@ function inspect(records = clean, options: { binary?: boolean; queryStatus?: num
     const executable = (name: string, contents: string) => {
       const file = path.join(bin, name); writeFileSync(file, `#!/bin/sh\n${contents}\n`); chmodSync(file, 0o755);
     };
-    if (!options.missingQuery) executable('dpkg-query', [
-      'test "$#" = 2 && test "$1" = -W || exit 91',
-      "test \"$2\" = '-f=${binary:Package} ${db:Status-Status}\\n' || exit 92",
+    if (!options.missingQuery) executable(options.apk ? 'apk' : 'dpkg-query', [
+      ...(options.apk ? ['test "$#" = 1 && test "$1" = info || exit 91'] : [
+        'test "$#" = 2 && test "$1" = -W || exit 91',
+        "test \"$2\" = '-f=${binary:Package} ${db:Status-Status}\\n' || exit 92",
+      ]),
       'printf \'%s\' "$BIVARO_PACKAGE_RECORDS"',
       'exit "$BIVARO_QUERY_STATUS"',
     ].join('\n'));
@@ -73,6 +75,14 @@ describe('read-only actual-runtime Ghostscript absence guard', () => {
   }
   it('fails closed on a query error even with otherwise valid output', () => {
     expect(inspect(clean, { queryStatus: 73 }).status).toBe(1);
+  });
+  it('checks APK inventories and rejects both interpreter packages and malformed output', () => {
+    const packages = 'wolfi-baselayout\nlibgstreamer\n';
+    expect(inspect(packages, { apk: true }).status).toBe(0);
+    for (const invalid of ['ghostscript\n', 'libgs10\n', 'ghostscript removed\n']) {
+      expect(inspect(packages + invalid, { apk: true }).status).toBe(1);
+    }
+    expect(inspect(packages, { apk: true, queryStatus: 73 }).status).toBe(1);
   });
   it('fails closed if the package-query command is unavailable', () => {
     const result = inspect(clean, { missingQuery: true });

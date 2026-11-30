@@ -5,7 +5,8 @@ set -eu
 [ "$(node --version)" = v22.23.5 ]
 sh /app/scripts/assert-no-ghostscript.sh
 ! command -v javac >/dev/null 2>&1
-dpkg-query -W -f='${binary:Package} ${db:Status-Status}\n' | awk '$2=="installed" && $1~/^(default-jdk|openjdk-[0-9]+-jdk)(-|:|$)/{found=1} END{exit found?1:0}'
+packages="$(apk info)"
+printf '%s\n' "$packages" | awk 'NF != 1 {invalid=1} /^(openjdk-[0-9]+|openjdk-[0-9]+-default-jdk|openjdk-[0-9]+-jdk)(-headless)?$/ {found=1} END{exit (invalid || found || !NR)}'
 [ -f "/app/scripts/foreign-pdf/sandbox-$(node -p process.arch).bpf" ]
 [ "${DATABASE_URL:-}" = file:/tmp/bivaro-foreign-compatibility.db ]
 node /app/node_modules/prisma/build/index.js migrate deploy --schema=/app/prisma/schema.prisma

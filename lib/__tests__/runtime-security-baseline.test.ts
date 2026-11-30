@@ -8,12 +8,12 @@ const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 
 describe('November 2026 patched runtime baseline', () => {
-  it('aligns both Docker stages, development and CI with the patched Node 22 release', () => {
+  it('aligns the Docker runtime, development and CI with the patched Node 22 release', () => {
     const stages = read('Dockerfile').match(/^FROM node:[^\n]+/gm);
     expect(stages).toEqual([
       'FROM node:22.23.5-trixie-slim AS base',
-      'FROM node:22.23.5-trixie-slim AS runner',
     ]);
+    expect(read('Dockerfile')).toContain('COPY --from=base /usr/local/bin/node /usr/local/bin/node');
     expect(read('.nvmrc').trim()).toBe('22.23.5');
     expect(read('.github/workflows/ci.yml')).toContain("NODE_VERSION: '22.23.5'");
     expect(read('.github/workflows/browser-acceptance.yml')).toContain("node-version: '22.23.5'");

@@ -90,8 +90,10 @@ describe('mandatory foreign PDF release evidence contract (static only)',()=>{
     expect(java).not.toMatch(/catch\s*\(|System\.|VeraPdfCli\.main|args\[|java\.io|java\.nio|reflect/);
     expect(identity).toContain("['--release','21','-proc:none','-g:none','-encoding','UTF-8']");
     expect(prepare).toContain("sha(source)!==ADAPTER_SOURCE_SHA256");expect(prepare).toContain("sha(await bytes(jar,64*1024*1024))!==OFFICIAL_CLI_SHA256");
-    expect(docker.split('FROM node:22.23.5-trixie-slim AS runner')[0]).toContain('default-jdk-headless');
-    expect(docker.split('FROM node:22.23.5-trixie-slim AS runner')[1]).not.toContain('default-jdk-headless');
+    const [build, runner] = docker.split(/^FROM cgr\.dev\/chainguard\/wolfi-base@sha256:[a-f0-9]{64} AS runner$/m);
+    expect(build).toContain('default-jdk-headless');
+    expect(runner).toContain('openjdk-21-jre-headless');
+    expect(runner).not.toMatch(/default-jdk-headless|openjdk-21-(?:default-)?jdk/);
     expect(read('scripts/foreign-pdf/container-gate.sh')).toContain('! command -v javac');
     expect(read('lib/server/foreign-pdf-verifier-adapter.ts')).toContain("['ForeignVerifierMain.class']");
     expect(read('lib/server/own-invoice-pdfa-validator.ts')).not.toContain('ForeignVerifierMain');

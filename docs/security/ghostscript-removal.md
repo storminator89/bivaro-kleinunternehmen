@@ -10,7 +10,8 @@ assertion is removed, skipped or weakened.
 `scripts/assert-no-ghostscript.sh` is a read-only, fail-closed inspection:
 
 - `command -v gs` must find no executable; it never invokes `gs`.
-- `dpkg-query` must succeed with a nonempty coherent package inventory.
+- The package inventory must be nonempty and coherent. The guard reads it
+  through `apk info` on Wolfi or `dpkg-query` on Debian-based test hosts.
 - No payload-bearing package may match `ghostscript`, `ghostscript-*`, `libgs`,
   `libgs-*` or `libgs<version>*`, including architecture-qualified names.
   Unpacked/partially configured payload also fails. Removed-package metadata in

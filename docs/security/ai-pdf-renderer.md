@@ -97,8 +97,10 @@ npm's matching Linux GNU canvas optional native package on amd64 and arm64.
 The child checks these versions, so an upgrade requires explicit review and
 acceptance updates rather than silently changing the renderer.
 
-Debian trixie runner needs `util-linux` (prlimit/setpriv) and `util-linux-extra`
-(enosys). During **image build only**, run:
+The Wolfi runtime uses the GNU loader with the Node binary from the pinned
+Debian build stage. Its `util-linux-misc` package supplies `prlimit` and
+`enosys`. The separate `setpriv` package supplies Landlock and seccomp support.
+During **image build only**, run:
 
 ```sh
 sh scripts/ai-pdf/build-sandbox-filter.sh "scripts/ai-pdf/sandbox-$(node -p process.arch).bpf"

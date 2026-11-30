@@ -3,17 +3,18 @@
 set -eu
 [ "$(id -u)" != 0 ]
 . /etc/os-release
-[ "$ID" = debian ] && [ "$VERSION_ID" = 13 ]
+[ "$ID" = wolfi ]
 [ "$(node --version)" = v22.23.5 ]
 sh /app/scripts/assert-no-ghostscript.sh
-dpkg-query -W openssl default-jre-headless util-linux util-linux-extra
-for package in curl libcurl4t64 mount; do
-  if dpkg-query -W -f='${db:Status-Status}\n' "$package" 2>/dev/null | grep -qx installed; then
+apk info -e openssl-3.6 openjdk-21-jre-headless util-linux-misc setpriv
+for package in curl libcurl mount; do
+  if apk info -e "$package" >/dev/null 2>&1; then
     echo "Unexpected runtime package: $package" >&2
     exit 1
   fi
 done
 ! command -v mount >/dev/null 2>&1
+! command -v curl >/dev/null 2>&1
 node -e 'if (require("/app/node_modules/next/package.json").version !== "16.4.6") process.exit(1)'
 java -version
 echo '799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9  /opt/bivaro/einvoice/validator-1.6.3-standalone.jar' | sha256sum -c -
