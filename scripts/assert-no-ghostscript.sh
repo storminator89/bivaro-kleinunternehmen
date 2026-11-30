@@ -22,8 +22,12 @@ fi
 # Debian interpreter libraries use libgs, libgs-... or libgs<version> names.
 if ! {
   printf '%s\n' "$packages" | awk -v format="$format" '
-  format == "apk" && NF != 1 { invalid=1; next }
-  format == "apk" { $2="installed" }
+  format == "apk" {
+    if (NF != 1 || $1 !~ /^[A-Za-z0-9][A-Za-z0-9._+-]*$/) invalid=1
+    if (tolower($1) ~ /^(ghostscript($|[-_])|libgs($|[0-9_-]))/) found=1
+    rows++
+    next
+  }
   NF != 2 { invalid=1; next }
   $1 !~ /^[a-z0-9][a-z0-9+.-]*(:[a-z0-9][a-z0-9-]*)?$/ { invalid=1 }
   $2 !~ /^(not-installed|config-files|half-installed|unpacked|half-configured|triggers-awaited|triggers-pending|installed)$/ { invalid=1 }

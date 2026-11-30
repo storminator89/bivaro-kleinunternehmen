@@ -77,9 +77,9 @@ describe('read-only actual-runtime Ghostscript absence guard', () => {
     expect(inspect(clean, { queryStatus: 73 }).status).toBe(1);
   });
   it('checks APK inventories and rejects both interpreter packages and malformed output', () => {
-    const packages = 'wolfi-baselayout\nlibgstreamer\n';
+    const packages = 'wolfi-baselayout\nlibgstreamer\nlibLLVM-23\n';
     expect(inspect(packages, { apk: true }).status).toBe(0);
-    for (const invalid of ['ghostscript\n', 'libgs10\n', 'ghostscript removed\n']) {
+    for (const invalid of ['ghostscript\n', 'Ghostscript-tools\n', 'libgs10\n', 'libGS_common\n', 'ghostscript removed\n', 'libLLVM:amd64\n']) {
       expect(inspect(packages + invalid, { apk: true }).status).toBe(1);
     }
     expect(inspect(packages, { apk: true, queryStatus: 73 }).status).toBe(1);
