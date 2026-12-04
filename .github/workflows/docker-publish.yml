@@ -32,7 +32,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Skip already obsolete main before Docker work
         id: prebuild
