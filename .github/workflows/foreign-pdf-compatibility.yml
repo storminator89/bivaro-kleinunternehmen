@@ -21,6 +21,8 @@ on:
       - 'lib/server/*pdf*.ts'
       - 'scripts/foreign-pdf/**'
       - 'scripts/assert-no-ghostscript.sh'
+      - 'lib/resource-limits.ts'
+      - 'lib/processing-limit.ts'
       - 'Dockerfile'
       - 'scripts/container-healthcheck.mjs'
       - 'next.config.ts'
