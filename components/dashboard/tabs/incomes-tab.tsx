@@ -33,7 +33,23 @@ import { formatBusinessDateDisplay } from "@/lib/business-date";
 /** Income remains immutable origin cash; invoice allocation is a separate live view. */
 export function IncomeInvoiceAttribution({ income }: { income: Income }) {
   if (!income.originInvoiceId) return null;
+  if (!income.paymentAllocationReviewRequired && income.allocatedInvoiceId === income.originInvoiceId) {
+    return <SharedInvoiceLink income={income} />;
+  }
   return <div className="mt-1 space-y-1 text-xs font-normal text-muted-foreground"><p>Originaleingang: <Link className="text-primary underline underline-offset-4" href={`/history?invoiceId=${income.originInvoiceId}`}>{income.originInvoiceNumber || `Rechnung #${income.originInvoiceId}`}</Link></p>{income.paymentAllocationReviewRequired ? <p role="status">Aktuelle Zuordnung prüfen</p> : income.allocatedInvoiceId ? <p>Aktuell zugeordnet: <Link className="text-primary underline underline-offset-4" href={`/history?invoiceId=${income.allocatedInvoiceId}`}>{income.allocatedInvoiceNumber || `Rechnung #${income.allocatedInvoiceId}`}</Link>{income.allocationRevision !== null && income.allocationRevision !== undefined ? ` · Stand ${income.allocationRevision}` : ''}</p> : null}</div>;
+}
+
+function SharedInvoiceLink({ income }: { income: Income }) {
+  const number = income.originInvoiceNumber || income.allocatedInvoiceNumber || `Rechnung #${income.originInvoiceId}`;
+  return (
+    <div className="mt-1 text-xs font-normal text-muted-foreground">
+      <Link className="text-primary hover:underline" href={`/history?invoiceId=${income.originInvoiceId}`}
+        title="Originaleingang und aktuelle Zuordnung">
+        {income.description === `Rechnung ${number}` ? 'Rechnungsverlauf' : number}
+      </Link>
+      {income.allocationRevision != null && ` · Stand ${income.allocationRevision}`}
+    </div>
+  );
 }
 
 type NewIncome = {
@@ -224,9 +240,70 @@ export function IncomesTab({
       </details>
 
       {/* Incomes List */}
-      <div className={`ledger-list ${styles.ledger}`}>
+      <div className={`ledger-list ${styles.ledger} ${styles.incomeList}`}>
         <div className={styles.ledgerHeader}>
-          <LedgerListHeading icon="nav-incomes" isLoading={isLoading} isError={isError} title="Ihre Einnahmen" total={total} amounts={isError || isLoading ? [] : incomes.map(item => item.amount)} />
+          <div className={styles.incomeToolbar}>
+            <LedgerListHeading icon="nav-incomes" isLoading={isLoading} isError={isError} title="Ihre Einnahmen" total={total} amounts={isError || isLoading ? [] : incomes.map(item => item.amount)} />
+            {/* Filter Actions */}
+            <div className={styles.incomeTools}>
+              <div className="ledger-result-summary">
+                <div className="sr-only">
+                  <span className="font-medium text-foreground">{incomes.length}</span> Einnahmen auf dieser Seite
+                </div>
+                <LedgerSortControl id="incomes-sort" sort={sort} onChange={next => setFilters({ ...filters, ...next })} />
+                {exportError && (
+                  <p className="mt-1 text-xs text-critical">
+                    {exportError}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  className="h-8 border-transparent shadow-none text-xs text-muted-foreground"
+                  variant="outline"
+                  onClick={onExportDocuments}
+                  disabled={isExportingDocuments}
+                >
+                  {isExportingDocuments ? (
+                    <>
+                      <svg className="animate-spin h-3.5 w-3.5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                      </svg>
+                      Export läuft...
+                    </>
+                  ) : (
+                    <>
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M7 10l5 5m0 0l5-5m-5 5V4" />
+                      </svg>
+                      Rechnungen exportieren
+                    </>
+                  )}
+                </Button>
+                {(hasFilters || sort.sortBy !== 'date' || sort.sortOrder !== 'desc') && <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 border-transparent shadow-none text-xs text-muted-foreground"
+                  onClick={() => setFilters({
+                    customer: '',
+                    dateRange: 'all',
+                    taxRelevant: 'all',
+                    searchTerm: '',
+                    sortBy: 'date',
+                    sortOrder: 'desc',
+                  })}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Filter zurücksetzen
+                </Button>}
+              </div>
+            </div>
+          </div>
           <div className="ledger-filters">
             <div className={styles.filters}>
               {/* Search */}
@@ -331,66 +408,6 @@ export function IncomesTab({
 
 
             </div>
-
-            {/* Filter Actions */}
-            <div className={styles.filterActions}>
-              <div className="ledger-result-summary">
-                <div className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">{incomes.length}</span> Einnahmen auf dieser Seite
-                </div>
-                <LedgerSortControl id="incomes-sort" sort={sort} onChange={next => setFilters({ ...filters, ...next })} />
-                {exportError && (
-                  <p className="mt-1 text-xs text-critical">
-                    {exportError}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  className="h-8 text-xs"
-                  variant="outline"
-                  onClick={onExportDocuments}
-                  disabled={isExportingDocuments}
-                >
-                  {isExportingDocuments ? (
-                    <>
-                      <svg className="animate-spin h-3.5 w-3.5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                      </svg>
-                      Export läuft...
-                    </>
-                  ) : (
-                    <>
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M7 10l5 5m0 0l5-5m-5 5V4" />
-                      </svg>
-                      Rechnungen exportieren
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs"
-                  onClick={() => setFilters({
-                    customer: '',
-                    dateRange: 'all',
-                    taxRelevant: 'all',
-                    searchTerm: '',
-                    sortBy: 'date',
-                    sortOrder: 'desc',
-                  })}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                  Filter zurücksetzen
-                </Button>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -441,7 +458,7 @@ export function IncomesTab({
                       <TableCell className="font-medium">{income.description}<IncomeInvoiceAttribution income={income} /></TableCell>
                       <TableCell className="text-muted-foreground">
                         {income.customerName ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-foreground">
+                          <span className="text-sm">
                             {income.customerName}
                           </span>
                         ) : "-"}
@@ -449,12 +466,14 @@ export function IncomesTab({
                       <TableCell className="text-center">
                         {income.taxRelevant ? (
                           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-positive-surface">
+                            <span className="sr-only">{'Ja'}</span>
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-positive" viewBox="0 0 20 20" fill="currentColor">
                               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                             </svg>
                           </span>
                         ) : (
                           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-critical-surface">
+                            <span className="sr-only">{'Nein'}</span>
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-critical" viewBox="0 0 20 20" fill="currentColor">
                               <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414z" clipRule="evenodd" />
                             </svg>
@@ -463,7 +482,7 @@ export function IncomesTab({
                       </TableCell>
                       <TableCell className="text-center">
                         {income.invoiceStatus ? (
-                          <div className="space-y-1"><p className="text-xs text-muted-foreground">Original-Rechnung</p>
+                          <div className="space-y-1"><p className="sr-only">Original-Rechnung</p>
                           <StatusBadge
                             status={income.invoiceStatus}
                             availableStatuses={[]}
@@ -473,7 +492,7 @@ export function IncomesTab({
                           <span className="text-muted-foreground">-</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right font-medium text-positive">{formatCurrency(income.amount)}</TableCell>
+                      <TableCell className="text-right font-semibold text-foreground">{formatCurrency(income.amount)}</TableCell>
                       <TableCell className="text-right">
                         <IncomeRowActions income={income} onEdit={onEdit} onDuplicate={onDuplicate} onDelete={onDelete} isDeleting={isDeleting} onManualRecord={onManualRecord} compact />
                       </TableCell>

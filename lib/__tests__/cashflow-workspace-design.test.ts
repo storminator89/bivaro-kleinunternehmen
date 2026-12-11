@@ -66,6 +66,7 @@ for (const kind of ['incomes', 'expenses'] as const) {
   const tree = ts.createSourceFile('tab.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const attrs: string[] = [], copy: string[] = [];
   const declarations: Record<string, string> = {};
+  const sharedLinkBindings: string[] = [];
   const lifecycleBindings: string[][] = [];
   const lifecycleProps: string[] = [];
   const submissionAttrs: string[] = [];
@@ -113,6 +114,11 @@ for (const kind of ['incomes', 'expenses'] as const) {
           lifecycleBindings.push([n.getText(source)]);
           return; // Existing expense action/data bindings remain fingerprinted.
         }
+        const owner = ts.findAncestor(element, ts.isFunctionDeclaration);
+        if (owner?.name?.text === 'SharedInvoiceLink' || element.tagName.getText(source) === 'SharedInvoiceLink') {
+          sharedLinkBindings.push(element.tagName.getText(source) + ':' + n.getText(source));
+          return;
+        }
         attrs.push(element.tagName.getText(source) + ':' + n.getText(source).replace(/\s+/g, ' '));
       }
     }
@@ -130,6 +136,13 @@ for (const kind of ['incomes', 'expenses'] as const) {
         declaration = declaration.replace(/onManualRecord\?: ManualRecordOpener;\s*/u, '');
         declaration = declaration.replace(/submission\?: ManualEntrySubmitControls;\s*/u, '').replace(/expenseReceiptInputKey\?: number;\s*/u, '');
       }
+      // Only collapse identical, verified references. Retain the full original
+      // fingerprint for review-required and reassigned payments.
+      if (n.name.getText(source) === 'IncomeInvoiceAttribution') {
+        declaration = declaration.replace(`  if (!income.paymentAllocationReviewRequired && income.allocatedInvoiceId === income.originInvoiceId) {
+    return <SharedInvoiceLink income={income} />;
+  }`, '');
+      }
       declarations[n.name.getText(source)] = digest(declaration);
     }
     ts.forEachChild(n, child => inspect(child, source));
@@ -138,6 +151,11 @@ for (const kind of ['incomes', 'expenses'] as const) {
   if (kind === 'incomes') inspect(previousIncomeActions, previousIncomeActions);
   describe(`${kind} presentation contract`, () => {
     it('preserves all non-presentation bindings and financial declarations', () => {
+      expect(sharedLinkBindings).toEqual(kind === 'incomes' ? [
+        'SharedInvoiceLink:income={income}',
+        'Link:href={`/history?invoiceId=${income.originInvoiceId}`}',
+        'Link:title="Originaleingang und aktuelle Zuordnung"',
+      ] : []);
       expect({ bindings: digest(attrs.sort().join('\n')), count: attrs.length, copy: digest(copy.sort().join('\n')), declarations }).toEqual(baseline[kind]);
     });
     it('permits only the explicit approved lifecycle extension/action bindings', () => {
@@ -211,7 +229,8 @@ it('preserves extracted income actions, data and copy under the explicit finaliz
     expect(attribute(button, 'aria-label')).toBe('aria-label={`' + '${income.description} ' + expected[index][2] + '`}');
     expect(attribute(button, 'disabled')).toBe(index === 2 ? 'disabled={isDeleting}' : undefined);
     const element = button.parent as ts.JsxElement;
-    expect(element.children.filter(ts.isJsxText).map(child => child.getText(tree).trim()).join('')).toBe(expected[index][1]);
+    expect(attribute(button, 'title')).toBe(`title="${expected[index][1]}"`);
+    expect(element.getText(tree)).toContain(`<${['Pencil', 'Copy', 'Trash2'][index]} aria-hidden="true" />`);
     let ancestor: ts.Node | undefined = element.parent;
     while (ancestor && !ts.isBinaryExpression(ancestor)) ancestor = ancestor.parent;
     expect(ancestor && ts.isBinaryExpression(ancestor) ? ancestor.operatorToken.kind : undefined).toBe(ts.SyntaxKind.AmpersandAmpersandToken);

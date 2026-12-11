@@ -57,6 +57,12 @@ describe('allocation-aware invoice presentation without rewritten cash evidence'
     const income = { id: 1, description: 'Receipt', amount: 40, date: '2026-10-21', taxRelevant: true, originInvoiceId: 7, originInvoiceNumber: 'RE-A', allocatedInvoiceId: 8, allocatedInvoiceNumber: 'RE-B', allocationRevision: 2 };
     const html = renderToStaticMarkup(createElement(IncomeInvoiceAttribution, { income }));
     for (const phrase of ['Originaleingang', 'RE-A', 'Aktuell zugeordnet', 'RE-B', '/history?invoiceId=7', '/history?invoiceId=8']) expect(html).toContain(phrase);
+    const same = { ...income, allocatedInvoiceId: 7, allocatedInvoiceNumber: 'RE-A' };
+    const shared = renderToStaticMarkup(createElement(IncomeInvoiceAttribution, { income: same }));
+    expect(shared.match(/href="\/history\?invoiceId=7"/g)).toHaveLength(1);
+    expect(shared).toContain('RE-A');
+    expect(shared).toContain('Stand 2');
+    expect(renderToStaticMarkup(createElement(IncomeInvoiceAttribution, { income: { ...same, paymentAllocationReviewRequired: true } }))).toContain('Aktuelle Zuordnung prüfen');
     const review = renderToStaticMarkup(createElement(IncomeInvoiceAttribution, { income: { ...income, paymentAllocationReviewRequired: true } }));
     expect(review).toContain('Aktuelle Zuordnung prüfen'); expect(review).not.toContain('RE-B');
   });

@@ -59,6 +59,32 @@ test('overview payment links open the right invoices and keep status filters in 
       }
     });
 
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await page.goto('/dashboard?tab=incomes');
+    const ledger = page.locator('.bookkeeping-workspace table');
+    await expect(ledger.locator('tbody tr')).toHaveCount(3);
+    const quickCreate = page.getByRole('button', { name: 'Neu', exact: true });
+    const layout = () => page.evaluate(() => [
+      document.body.getBoundingClientRect().right,
+      document.querySelector('#income-search')!.getBoundingClientRect().x,
+      document.querySelector('button[aria-label="Neu"]')!.getBoundingClientRect().x,
+    ]);
+    await page.evaluate(() => document.fonts.ready);
+    const initial = await layout();
+    await quickCreate.click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expect(page.locator('body')).not.toHaveAttribute('data-scroll-locked');
+    expect(await layout()).toEqual(initial);
+    await page.keyboard.press('Escape');
+    await expect(quickCreate).toBeFocused();
+    expect(await layout()).toEqual(initial);
+    expect(await ledger.evaluate(el => el.scrollWidth <= el.parentElement!.clientWidth + 1)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('income-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.bookkeeping-workspace article').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('income-mobile.png'), fullPage: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/dashboard');
     const openMetric = page.getByRole('link', { name: /Offene Rechnungen: 180,00\s*€/u });
     const reviewLink = page.getByRole('link', { name: 'Zahlungsstände prüfen', exact: true });

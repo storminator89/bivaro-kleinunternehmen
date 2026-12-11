@@ -68,3 +68,34 @@
   /* Native select labels cannot wrap; retain readable selections on narrow phones. */
   .workspace .filters { grid-template-columns: minmax(0, 1fr); }
 }
+
+.incomeList .ledgerHeader { padding: 1rem 1.25rem; }
+.incomeToolbar, .incomeTools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.incomeToolbar { justify-content: space-between; }
+.incomeToolbar :global(.ledger-list-heading) { margin: 0; gap: 1rem; flex: 0 1 auto; }
+.incomeToolbar :global(.ledger-page-total) { flex-direction: row; align-items: baseline; gap: .5rem; }
+.incomeToolbar :global(.ledger-page-total) strong { font-size: 1rem; }
+.incomeToolbar h2 { font-size: 1rem; }
+.incomeList .desktopList { padding: 0; }
+.incomeList .desktopList td { vertical-align: middle; padding-block: .625rem; }
+.incomeList .desktopList :is(th,td):first-child { padding-left: 1.25rem; }
+.incomeList .desktopList :is(th,td):last-child { padding-right: 1rem; width: 1%; }
+.incomeList .record { gap: .25rem; padding: 1rem; }
+.incomeList .recordActions { border: 0; padding: 0; }
+@media (max-width: 639px) {
+  .incomeList .ledgerHeader { padding: 1rem; }
+  .incomeTools { gap: .25rem; }
+  .incomeTools button { white-space: normal; height: auto; }
+  .incomeToolbar :global(.ledger-list-heading) { gap: .25rem; }
+}
+.incomeToolbar :global(.ledger-sort-control) select { width: 11.5rem; }
+.incomeList .desktopList td:nth-child(3) { min-width: 6rem; }
+@media (min-width: 375px) and (max-width: 1279px) {
+  .incomeList .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .incomeList .filters > div:nth-child(2) { grid-column: 1 / -1; }
+  .incomeList .filters select { padding-inline: .5rem 1.5rem; }
+  .incomeList .filters select + div { right: .375rem; }
+}
+@media (min-width: 1280px) {
+  .incomeList .desktopList :is(th,td) { padding-inline: .5rem; }
+}

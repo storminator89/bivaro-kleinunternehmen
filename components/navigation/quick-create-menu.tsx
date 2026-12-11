@@ -19,7 +19,7 @@ const actions = [
 
 export function QuickCreateMenu() {
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="ghost" aria-label="Neu" className="min-w-11 gap-1.5 hover:translate-y-0 active:translate-y-0">
           <Plus aria-hidden="true" className="size-5" />
