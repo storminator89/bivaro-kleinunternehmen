@@ -6,6 +6,23 @@ import { DocumentTaxProfileFields } from '@/components/dashboard/document-tax-pr
 const base = { id: 'invoice', settings: null, issueDate: '2026-10-20', selection: null, acknowledged: false, onAcknowledged: vi.fn(), onModeChange: vi.fn(), taxCase: 'domestic' as const, onTaxCaseChange: vi.fn() };
 
 describe('fiscal-start UI safety and accessible recovery', () => {
+  it('collapses only an applicable domestic company default', () => {
+    const settings = { fiscalTaxRegime: 'SMALL_BUSINESS', fiscalEffectiveFrom: '2026-01-01', fiscalConfirmedAt: '2026-10-20T20:00:00Z' };
+    const props = { ...base, settings };
+    const compact = renderToStaticMarkup(createElement(DocumentTaxProfileFields, props));
+    expect(compact).toContain('Kleinunternehmer (§ 19) · Inland · EUR');
+    expect(compact).toContain('aria-controls="invoice-tax-fields"');
+    expect(compact).toMatch(/id="invoice-tax-fields"[^>]*hidden/);
+    for (const exception of [
+      { issueDate: '2025-12-31' }, { foreignAddress: true }, { taxCase: 'reverse-charge' as const },
+      { selection: { mode: 'standard' as const, source: 'manual' as const } },
+      { selection: { mode: 'small-business' as const, source: 'template' as const } },
+    ]) {
+      const html = renderToStaticMarkup(createElement(DocumentTaxProfileFields, { ...props, ...exception }));
+      expect(html).not.toMatch(/id="invoice-tax-fields"[^>]*hidden/);
+      expect(html).not.toContain('aria-controls="invoice-tax-fields"');
+    }
+  });
   it('shows a deliberate empty selection for unknown companies, not a selected §19 mode', () => {
     const html = renderToStaticMarkup(createElement(DocumentTaxProfileFields, base));
     expect(html).toMatch(/value=""[^>]*selected=""/);

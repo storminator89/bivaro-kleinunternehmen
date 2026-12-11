@@ -254,7 +254,7 @@ export function InvoicesTab({
                 <Input
                   id="invoice-search"
                   type="text"
-                  placeholder="Nummer oder Dateiname…"
+                  placeholder="Suchen…" aria-description="Nach Nummer oder Dateiname suchen"
                   className="pl-9 pr-11"
                   value={filters.searchTerm}
                   onChange={(e) => setFilters({ ...filters, searchTerm: e.target.value })}

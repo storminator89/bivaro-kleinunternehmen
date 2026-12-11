@@ -257,3 +257,42 @@ test('reverting to an old saved baseline cannot bypass reconciliation after an u
   expect((await prisma.purchaseDocument.findUniqueOrThrow({ where: { id: source.id } })).reviewDraft).toMatchObject({ note: 'Newer save with a lost response.' });
   await noFinancialWrites(user.id);
 });
+
+test('editor profile and XML review expose details on demand without financial writes', async ({ page }, testInfo) => {
+  const user = await signIn(page);
+  await prisma.settings.create({ data: {
+    userId: user.id, fiscalTaxRegime: 'STANDARD', fiscalEffectiveFrom: '2026-01-01', fiscalConfirmedAt: new Date('2026-01-01'),
+  } });
+  await upload(page, 1, 'profile');
+  for (const [kind, width] of [['invoices', 1440], ['quotes', 390]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/dashboard/${kind}/new`);
+    const section = page.getByRole('region', { name: 'Steuerbehandlung', exact: true });
+    await expect(section.getByRole('status')).toContainText('Regelbesteuerung · Inland · EUR');
+    const mode = section.getByLabel('Umsatzsteuer', { exact: true });
+    await expect(mode).toBeHidden();
+    await expect(mode).toHaveValue('standard');
+    expect(await section.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.screenshot({ animations: 'disabled', path: testInfo.outputPath(`profile-${width}.png`) });
+    await section.getByRole('button', { name: 'Ändern', exact: true }).press('Enter');
+    await expect(mode).toBeVisible();
+    await section.getByLabel('Steuerfall', { exact: true }).selectOption('reverse-charge');
+    await expect(section.getByRole('alert')).toContainText('gesperrt');
+    await expect(section.getByRole('button', { name: 'Einklappen' })).toHaveCount(0);
+    await page.goto('/purchases');
+    await page.getByRole('list', { name: 'Eingangsbelege', exact: true }).getByRole('button').filter({ hasText: 'profile-1.xml' }).click();
+    const panel = review(page).getByRole('region', { name: 'Technische E-Rechnungsprüfung' });
+    await expect(panel).toContainText('Noch kein technischer Prüfbericht');
+    await expect(panel.getByText(/Auslesen ist keine Validierung/)).toBeHidden();
+    const original = review(page).getByRole('region', { name: 'Originaldatei', exact: true });
+    const amount = review(page).getByText('Bruttobetrag laut Original · ungeprüft', { exact: true });
+    const top = (locator: typeof panel) => locator.evaluate(el => el.getBoundingClientRect().top);
+    expect(await top(original)).toBeLessThan(await top(panel));
+    expect(await top(panel)).toBeLessThan(await top(amount));
+    expect(await review(page).evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.screenshot({ animations: 'disabled', path: testInfo.outputPath(`review-${width}.png`) });
+    await panel.getByText('Prüfumfang und Grenzen').press('Enter');
+    await expect(panel.getByText(/Auslesen ist keine Validierung/)).toBeVisible();
+  }
+  await noFinancialWrites(user.id);
+});

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { ExternalLink } from 'lucide-react';
@@ -26,18 +28,31 @@ export function DocumentTaxProfileFields({ id, settings, issueDate, selection, a
   const state = resolveDocumentTaxState(settings, issueDate, selection, acknowledged);
   const profile = readFiscalProfile(settings);
   const futureProfile = profile.fiscalEffectiveFrom && issueDate < profile.fiscalEffectiveFrom;
+  const [expanded, setExpanded] = useState(false);
+  const canCollapse = state.source === 'profile' && taxCase === 'domestic' && !foreignAddress;
+  const compact = canCollapse && !expanded;
+  const sourceLabel = {
+    template: 'Vorlage', quote: 'Angebot', manual: 'Dieses Dokument',
+    profile: 'Firmenprofil', unresolved: 'Profil fehlt',
+  }[state.source];
+  const profileLabel = state.mode === 'standard' ? 'Regelbesteuerung' : 'Kleinunternehmer (§ 19)';
   return (
     <section className={`${styles.section} ${styles.taxSection}`} aria-labelledby={`${id}-tax-heading`}>
-      <div className={styles.sectionHeading}>
-        <div>
+      <div className={styles.sectionHeading} data-compact={compact}>
+        <div className="min-w-0">
           <h2 id={`${id}-tax-heading`}>Steuerbehandlung</h2>
-          <p role="status">{state.source === 'template' ? 'Vorlage' : state.source === 'quote' ? 'Angebot' : state.source === 'manual' ? 'Dieses Dokument' : state.profileMode ? 'Firmenprofil' : 'Profil fehlt'}</p>
+          <p role="status">{compact ? `${profileLabel} · Inland · EUR (Firmenprofil)` : sourceLabel}</p>
         </div>
-        <a href="/settings#fiscal-profile" target="_blank" rel="noopener noreferrer" aria-label="Steuerprofil öffnen (neuer Tab)" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
-          Steuerprofil <ExternalLink className="size-3.5" aria-hidden="true" />
-        </a>
+        <div className="flex flex-wrap items-center gap-1">
+          {canCollapse && <Button type="button" variant="ghost" aria-expanded={expanded} aria-controls={`${id}-tax-fields`} onClick={() => setExpanded(value => !value)}>
+            {expanded ? 'Einklappen' : 'Ändern'}
+          </Button>}
+          {!compact && <a href="/settings#fiscal-profile" target="_blank" rel="noopener noreferrer" aria-label="Steuerprofil öffnen (neuer Tab)" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+            Steuerprofil <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>}
+        </div>
       </div>
-      <div className="space-y-3 text-sm">
+      <div id={`${id}-tax-fields`} hidden={compact} className="space-y-3 text-sm">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor={`${id}-tax-mode`}>Umsatzsteuer</Label>

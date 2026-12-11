@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         {/* Desktop top bar */}
         <header className="app-topbar sticky top-0 z-30 hidden border-b border-border bg-card lg:block">
-          <div className="flex h-16 items-center justify-between gap-6 px-6 xl:px-10">
+          <div className="flex mx-auto h-16 max-w-[100rem] items-center justify-between gap-6 px-6 xl:px-10">
             <Suspense fallback={<div className="h-6 w-32 animate-pulse rounded bg-muted/60" />}>
               <PageHeading />
             </Suspense>

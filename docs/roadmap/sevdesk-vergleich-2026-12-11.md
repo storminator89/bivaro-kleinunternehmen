@@ -133,3 +133,8 @@ Die zentralen REA-Nachweise sind Startansicht `ev_af316108c737965303b7d46df273ec
 - **Belegprüfung.** JPEG- und PNG-Originale stehen am Desktop neben den Prüffeldern und bleiben auch in der Freigabe erreichbar. Mobil folgen die Felder unter der zoombaren Vorschau. PDF- und XML-Originale sind über den geschützten Download verfügbar.
 - **Rechnungsentwurf.** Eine gespeicherte Arbeitskopie pro Konto lässt sich auf derselben Installation fortsetzen. Die App verwendet beim Wiederöffnen die aktuelle Nummernvorschau und verlangt nötige Steuerbestätigungen erneut. Erst die Erstellung verbraucht den Entwurf und bindet die Rechnungsnummer. Zum Speichern müssen verknüpfte Leistungsnotizen aus den Positionen entfernt sein.
 - **Wiederherstellung.** Arbeitsentwürfe bleiben auf ihrer Installation. Zusammenführen erhält den dortigen Entwurf. Überschreiben erfordert vorheriges Fertigstellen oder Verwerfen. Die portable JSON- und ZIP-Sicherung spart die Arbeitskopie aus.
+
+### Dritte UI-Runde
+
+- **Rechnung und Angebot.** Bei einem gültigen Firmenprofil zeigt der Editor Steuerart und Inlandsfall kompakt an. „Ändern“ öffnet die Felder. Bei fehlendem Profil, übernommenen oder manuellen Angaben, einer erkannten Auslandsanschrift oder einem abweichenden Steuerfall bleiben die Felder sichtbar.
+- **XML-Eingang.** Die technische Prüfung steht direkt unter dem Original. Der aktuelle Prüfstand und die wichtigsten Befunde bleiben sichtbar. „Prüfumfang und Grenzen“ erklärt die unterstützten Formate. Die Buchung erfordert weiterhin eine eigene Bestätigung.

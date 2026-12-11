@@ -1,8 +1,8 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Ledger workspace / Marquee Hero · design-system: design.md · designed-as-app */
 /* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V4 */
-.authLayout { display: grid; width: 100%; max-width: 29rem; min-height: calc(100dvh - 9rem); align-items: center; gap: var(--space-xl); margin-inline: auto; padding-block: var(--space-xl); }
-.authCard { width: 100%; max-width: 29rem; margin-inline: auto; box-shadow: none; border-radius: var(--radius-card); gap: 0; }
-.authCard > :first-child { padding: var(--space-lg); }
+.authLayout { display: grid; width: 100%; padding-inline: var(--space-md); background: var(--color-paper-2); min-height: calc(100dvh - 9rem); align-items: center; gap: var(--space-xl); margin-inline: auto; padding-block: var(--space-xl); }
+.authCard { width: 100%; max-width: 29rem; margin-inline: auto; box-shadow: var(--shadow-card); border-radius: var(--radius-card); gap: 0; overflow: clip; }
+.authCard > :first-child { padding: var(--space-lg); color: var(--color-feature-ink); background: var(--color-feature-surface); margin-bottom: var(--space-lg); }
 .authCard > :nth-child(2) { padding-inline: var(--space-lg); }
 .authCard > :last-child { padding: var(--space-md) var(--space-lg); margin-top: var(--space-md); }
 .authCard :global(input) { background: var(--color-paper); }

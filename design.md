@@ -15,24 +15,22 @@ Modern-minimal with a utilitarian, calm and trustworthy tone.
 
 ## Theme
 
-Bivaro Ledger palette · cool off-white canvas · white data surfaces · dark evergreen navigation · mint selected navigation · emerald actions · Inter product UI. The teal logo colour is part of the action
-family rather than a separate decorative accent; blue is reserved for neutral
-information states and charts.
+Navy navigation, cobalt actions, slate blue navigation selection and cool grey canvas. White working surfaces in light mode, slate in dark mode. Inter for product UI, tabular figures for amounts. Green signals positive states.
 
 ```css
 :root {
   --color-paper: #FFFFFF;
-  --color-paper-2: #F3F7FA;
-  --color-paper-3: #F1F5F8;
-  --color-ink: #12202C;
-  --color-ink-2: #34465A;
-  --color-rule: #E2E9ED;
-  --color-rule-2: #7C8D9F;
+  --color-paper-2: #F4F6FC;
+  --color-paper-3: #EBF0FA;
+  --color-ink: #141E37;
+  --color-ink-2: #344363;
+  --color-rule: #DBE1F0;
+  --color-rule-2: #808DA8;
   --color-muted: var(--bivaro-color-muted);
   --color-accent: var(--bivaro-color-accent);
-  --color-accent-ink: oklch(100% 0 0);
+  --color-accent-ink: #FAFCFF;
   --color-brand-teal: oklch(68% 0.12 174);
-  --color-focus: #006B46;
+  --color-focus: #234BDC;
 
   --font-display: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -45,8 +43,8 @@ information states and charts.
   --dur-short: 180ms;
   --dur-long: 300ms;
 
-  --radius-card: 1rem;
-  --radius-input: 0.625rem;
+  --radius-card: 0.75rem;
+  --radius-input: 0.5rem;
   --radius-pill: 999px;
 }
 ```
@@ -67,7 +65,7 @@ container. Nested pages must not introduce a second full-page gutter.
 
 - One containment layer per task or data block; avoid cards nested in cards.
 - App surfaces use crisp white panels against a cool off-white canvas.
-- Navigation is consistently dark evergreen, with mint selection and light text.
+- Navigation is consistently navy, with slate blue navigation selection and light text.
 - Page headers put their primary task action to the right, without a marketing-style hero.
 - The overview leads with four metrics: income, expenses, profit (all year-to-date), and currently outstanding invoices. Monthly and lifetime figures are disclosed below the annual comparison.
 - Invoice counts label page-scoped status counts explicitly.
@@ -75,7 +73,7 @@ container. Nested pages must not introduce a second full-page gutter.
 - Mobile navigation has one entry point in the top bar; avoid a second work-area selector.
 - Invoice detail dialogs lead with the amount and status, then dates and source files.
 - App surfaces use borders and lightness before shadows.
-- Primary actions use the emerald action accent; teal supports brand and progress.
+- Primary actions use the cobalt action accent; teal supports brand and progress.
 - Status never relies on colour alone: pair colour with text and an icon.
 - Inputs, buttons and touch actions are at least 44 CSS pixels high.
 
@@ -88,7 +86,7 @@ container. Nested pages must not introduce a second full-page gutter.
 
 ## CTA voice
 
-- Primary: emerald fill, paper text, input-radius corners, short verb-first labels.
+- Primary: cobalt fill, paper text, input-radius corners, short verb-first labels.
 - Secondary: quiet outline or ghost treatment with the same height and radius.
 - Success is silent when the changed result is already visible.
 
@@ -112,54 +110,57 @@ defined centrally in tokens.css, with the same component API.
   color-scheme: light;
 
   --color-paper: #FFFFFF;
-  --color-paper-2: #F3F7FA;
-  --color-paper-3: #F1F5F8;
-  --color-ink: #12202C;
-  --color-ink-2: #34465A;
-  --color-rule: #E2E9ED;
-  --color-rule-2: #7C8D9F;
+  --color-paper-2: #F4F6FC;
+  --color-paper-3: #EBF0FA;
+  --color-ink: #141E37;
+  --color-ink-2: #344363;
+  --color-rule: #DBE1F0;
+  --color-rule-2: #808DA8;
   /* Stable aliases avoid collisions with shadcn's utility-level accent/muted. */
-  --bivaro-color-muted: #5F7087;
-  --bivaro-color-accent: #006B46;
+  --bivaro-color-muted: #536383;
+  --bivaro-color-accent: #294DCE;
+  --color-selection: #E4ECFF;
+  --color-icon: #536383;
+  --color-overlay: #09152F80;
   --color-muted: var(--bivaro-color-muted);
   --color-accent: var(--bivaro-color-accent);
-  --color-accent-hover: #005538;
-  --color-accent-ink: oklch(100% 0 0);
+  --color-accent-hover: #1837AF;
+  --color-accent-ink: #FAFCFF;
   --color-brand-teal: oklch(68% 0.12 174);
-  --color-nav-surface: #06251F;
-  --color-nav-hover: #123A31;
-  --color-nav-text: #C6D8D4;
-  --color-nav-muted: #BDCFCA;
-  --color-nav-rule: #21443A;
-  --color-nav-active: #79E1AB;
-  --color-nav-active-ink: #06251F;
-  --color-feature-surface: oklch(25% 0.047 174);
-  --color-feature-ink: oklch(98% 0.008 174);
-  --color-feature-muted: oklch(80% 0.035 174);
-  --color-feature-rule: oklch(40% 0.035 174);
-  --color-focus: #006B46;
-  --color-chart-cyan: oklch(57% 0.11 205);
-  --color-chart-magenta: oklch(61% 0.13 335);
+  --color-nav-surface: #111C39;
+  --color-nav-hover: #243457;
+  --color-nav-text: #EEF3FF;
+  --color-nav-muted: #B6C4E4;
+  --color-nav-rule: #314163;
+  --color-nav-active: #304771;
+  --color-nav-active-ink: #FAFCFF;
+  --color-feature-surface: #1C3269;
+  --color-feature-ink: #F7FAFF;
+  --color-feature-muted: #CBD8FF;
+  --color-feature-rule: #47629F;
+  --color-focus: #234BDC;
+  --color-chart-cyan: #007B85;
+  --color-chart-magenta: #A93780;
 
-  --color-success: #087B50;
-  --color-success-ink: #08613F;
-  --color-success-surface: #E1F5E9;
-  --color-warning: #B66A10;
-  --color-warning-ink: #87500D;
-  --color-warning-surface: #FFF4DF;
-  --color-danger: #C7353F;
-  --color-danger-ink: #A32630;
-  --color-danger-surface: #FDEBED;
-  --color-info: #2563EB;
-  --color-info-ink: #1D4FB8;
-  --color-info-surface: #EAF1FF;
+  --color-success: #097250;
+  --color-success-ink: #075C40;
+  --color-success-surface: #DCF6EA;
+  --color-warning: #995500;
+  --color-warning-ink: #804000;
+  --color-warning-surface: #FFF1D4;
+  --color-danger: #BE2F49;
+  --color-danger-ink: #9E1837;
+  --color-danger-surface: #FFE6EC;
+  --color-info: #0B6086;
+  --color-info-ink: #094D71;
+  --color-info-surface: #DFF3FF;
 
   --text-md: 1rem;
   --text-page-title: 2rem;
   --layout-sidebar: 15rem;
   --layout-topbar: 4rem;
   --layout-content: 100rem;
-  --color-chart-previous: #5D957C;
+  --color-chart-previous: #697FAE;
 
   --font-display: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -208,10 +209,10 @@ defined centrally in tokens.css, with the same component API.
   --dur-short: 180ms;
   --dur-long: 300ms;
 
-  --radius-card: 1rem;
-  --radius-input: 0.625rem;
+  --radius-card: 0.75rem;
+  --radius-input: 0.5rem;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px color-mix(in oklch, var(--color-ink) 7%, transparent);
+  --shadow-card: 0 2px 5px color-mix(in oklch, var(--color-nav-surface) 5%, transparent);
   --shadow-floating: 0 16px 36px color-mix(in oklch, var(--color-ink) 12%, transparent);
 }
 ```
@@ -235,17 +236,17 @@ defined centrally in tokens.css, with the same component API.
 ```json
 {
   "color": {
-    "canvas": { "$value": "#F3F7FA", "$type": "color" },
+    "canvas": { "$value": "#F4F6FC", "$type": "color" },
     "surface": { "$value": "#FFFFFF", "$type": "color" },
-    "ink": { "$value": "#12202C", "$type": "color" },
-    "primary": { "$value": "#006B46", "$type": "color" },
-    "sidebar": { "$value": "#06251F", "$type": "color" },
-    "selected": { "$value": "#79E1AB", "$type": "color" }
+    "ink": { "$value": "#141E37", "$type": "color" },
+    "primary": { "$value": "#294DCE", "$type": "color" },
+    "sidebar": { "$value": "#111C39", "$type": "color" },
+    "selected": { "$value": "#304771", "$type": "color" }
   },
   "font": { "body": { "$value": "Inter", "$type": "fontFamily" } },
   "radius": {
-    "control": { "$value": { "value": 10, "unit": "px" }, "$type": "dimension" },
-    "surface": { "$value": { "value": 16, "unit": "px" }, "$type": "dimension" }
+    "control": { "$value": { "value": 8, "unit": "px" }, "$type": "dimension" },
+    "surface": { "$value": { "value": 12, "unit": "px" }, "$type": "dimension" }
   }
 }
 ```
@@ -271,7 +272,7 @@ defined centrally in tokens.css, with the same component API.
 
 ## Detailed workspaces · October 2026
 
-- Dashboard: profit-led balance beside compact monthly indicators; expanded annual comparison and linked recent booking feed below. Every figure comes from the existing accounting queries.
+- Dashboard: four linked figures share a single surface. The annual income chart precedes the comparison totals. Setup uses one compact disclosure and a next-step link. The primary action is invoice creation. Every figure comes from the existing accounting queries.
 - Tax studio: compact EÜR source context, grouped assumptions and a sticky live result; calculation details and data limitations remain accessible. Mobile keeps the current result within reach.
 - Settings: anchored section navigation beside the existing administrative forms; a compact section picker on small screens.
 - Customers: quiet desktop directory and contact-led mobile records with the existing edit, notes and deletion flows.
@@ -294,11 +295,11 @@ visual language. Keep the existing component boundaries, routes and financial
 calculations. Use `PageHeader`, `MetricCard`, `TrendIndicator`,
 `LedgerListHeading`, `QueryFeedback` and existing shadcn primitives.
 
-- Evergreen sidebar 240px, topbar 64px, content gutter 40px on wide screens,
+- Navy sidebar 240px, topbar 64px, content gutter 40px on wide screens,
   24px on tablets, 16px on phones.
 - Inter product typography: 32px page titles, 20px list titles, 14px body,
   12px metadata floor; 24px page titles on phones.
-- 16px surfaces and 10px controls, subtle borders and shadows.
+- 12px surfaces and 8px controls, subtle borders and shadows.
 - The font variable classes belong on the html element: root-level token
   aliases must resolve the next/font variables on the same element.
 - Semantically assessed trends: direction and positive/negative meaning are
@@ -309,9 +310,7 @@ calculations. Use `PageHeader`, `MetricCard`, `TrendIndicator`,
   Never invent account balances or deadlines.
 - Income, expense and quote query failures have explicit retry controls;
   unavailable totals show a dash instead of a false zero.
-- Muted ink is #5F7087 (4.69:1 on the cool canvas); the reference #64748B
-  was slightly adjusted for small-text contrast. Previous-year chart marks
-  use #5D957C for visibility, with a separate labelled legend.
+- Muted ink uses #536383 on the canvas. Previous-year chart marks use #697FAE with a labelled legend.
 - Public pages retain the Newsreader display voice; authenticated product
   headings use Inter throughout. No decorative notification icon without a
   working data source. Global command navigation is available on mobile.
@@ -336,9 +335,9 @@ the default ordering. The same selected order is visible on desktop and mobile.
 
 ## Individuelle Icon-Familie · 17. Oktober 2026
 
-Die Sidebar behält die bestätigten 14 individuell generierten Emaille-Symbole in Waldgrün und Mint. Das Marken-Zeichen verwendet in der dunklen Sidebar eine separate helle, flache Variante; diese gilt auch für die mobile und eingeklappte Navigation. Die öffentliche Marke und das Favicon behalten ihre vorhandene Variante.
+Die Sidebar behält die bestätigten 14 individuell generierten Emaille-Symbole in Nachtblau und Schieferblau. Das Marken-Zeichen verwendet in der dunklen Sidebar eine separate helle, flache Variante; diese gilt auch für die mobile und eingeklappte Navigation. Die öffentliche Marke und das Favicon behalten ihre vorhandene Variante.
 
-Dashboard-Kacheln, Aktivitäten, Beleglisten, Formularüberschriften und Auswertungen verwenden zwölf separat generierte flache Motive. Die zentrale Komponente `DashboardIcon` stellt ihre Alpha-Umrisse einfarbig und ohne Glanz, Texturen oder räumliche Schattierungen dar. Die gedeckte Akzentfarbe ist `#456F62`, im dunklen Farbschema `#A5BFB3`. Die sichtbare Bildfläche ist höchstens 32 px groß. Beschriftungen und Zahlen haben Vorrang vor der Illustration.
+Dashboard-Kacheln, Aktivitäten, Beleglisten, Formularüberschriften und Auswertungen verwenden zwölf separat generierte flache Motive. Die zentrale Komponente `DashboardIcon` stellt ihre Alpha-Umrisse einfarbig und ohne Glanz, Texturen oder räumliche Schattierungen dar. Die gedeckte Akzentfarbe ist `#536383`, im dunklen Farbschema `#B0C7FF`. Die sichtbare Bildfläche ist höchstens 32 px groß. Beschriftungen und Zahlen haben Vorrang vor der Illustration.
 
 Quellen, alle Einzelprompts, Exportpipeline, Screenshots und aktueller Deployment-Nachweis: [Flache Dashboard-Icons](docs/design/BIVARO-Icons-Flat-2026-10-17.md). Die ursprüngliche Icon-Familie und ihre Generierungsnachweise bleiben unter [BIVARO-Icons](docs/design/BIVARO-Icons-2026-10-17.md) dokumentiert.
 

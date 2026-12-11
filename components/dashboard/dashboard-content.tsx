@@ -906,8 +906,8 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
           date={<time dateTime={formatLocalBusinessDate(new Date())}>{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>}
           actions={<>
             {(!tabParam || activeTab === 'expenses' || activeTab === 'incomes') && <>
-              <Button type="button" variant={tabParam && activeTab === 'expenses' ? 'default' : 'outline'} onClick={() => { setExpenseEntryOpen(true); handleTabChange('expenses'); }}><ArrowUpRight aria-hidden="true" />Ausgabe erfassen</Button>
-              <Button type="button" variant={tabParam && activeTab === 'incomes' ? 'default' : 'outline'} onClick={() => { setIncomeEntryOpen(true); handleTabChange('incomes'); }}><ArrowDownLeft aria-hidden="true" />Einnahme erfassen</Button>
+              <Button type="button" variant={tabParam && activeTab === 'expenses' ? 'default' : 'ghost'} onClick={() => { setExpenseEntryOpen(true); handleTabChange('expenses'); }}><ArrowUpRight aria-hidden="true" />Ausgabe erfassen</Button>
+              <Button type="button" variant={tabParam && activeTab === 'incomes' ? 'default' : 'ghost'} onClick={() => { setIncomeEntryOpen(true); handleTabChange('incomes'); }}><ArrowDownLeft aria-hidden="true" />Einnahme erfassen</Button>
             </>}
             {(!tabParam || activeTab === 'invoices') && <Button type="button" onClick={() => router.push('/dashboard/invoices/new')}><Plus aria-hidden="true" />Rechnung erstellen</Button>}
             {activeTab === 'quotes' && tabParam && <Button type="button" onClick={() => router.push('/dashboard/quotes/new')}><Plus aria-hidden="true" />Angebot erstellen</Button>}

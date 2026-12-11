@@ -74,7 +74,7 @@ export function DashboardHeader({ data }: DashboardHeaderProps) {
         <MetricCard title="Offene Rechnungen" amount={data.openInvoices} icon="tile-open-invoices" tone="notice" period={reviewCount > 0 ? "Bestätigter offener Teilbetrag" : "Aktuell ausstehender Betrag"} href={invoiceListHref('unpaid')} />
       </div>
       {reviewCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-lg border border-caution/40 bg-caution-surface px-3 py-1 text-sm text-caution-foreground">
+        <div className="dashboard-payment-notice">
           <p role="status">{reviewCount} {reviewCount === 1 ? 'Rechnung mit unklarem Zahlungsstand fehlt' : 'Rechnungen mit unklarem Zahlungsstand fehlen'} im offenen Betrag. Gesamter offener Betrag unbekannt.</p>
           <Link href={invoiceListHref('review')} className="inline-flex min-h-11 items-center rounded-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             Zahlungsstände prüfen

@@ -21,7 +21,7 @@ export function QuickCreateMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" aria-label="Neu" className="min-w-11 gap-1.5 hover:translate-y-0 active:translate-y-0">
+        <Button type="button" variant="ghost" aria-label="Neu" className="min-w-11 gap-1.5 hover:translate-y-0 active:translate-y-0">
           <Plus aria-hidden="true" className="size-5" />
           <span className="hidden lg:inline">Neu</span>
         </Button>

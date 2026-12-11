@@ -210,7 +210,7 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
     })));
     for (const accent of masks) {
       expect(accent.mask).toContain('/brand/icons/flat/');
-      expect(accent.ink).toBe('rgb(69, 111, 98)');
+      expect(accent.ink).toBe('rgb(83, 99, 131)');
       expect(accent.width).toBeLessThanOrEqual(32);
       const source = accent.mask.match(/url\(["']?([^"')]+)/)?.[1];
       expect(source).toBeTruthy();
@@ -273,11 +273,11 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
       await expect(page.locator('html')).toHaveClass(target === 'dark' ? /\bdark\b/ : /\blight\b/);
       const active = page.locator('aside [data-bivaro-sidebar-icon="nav-dashboard"]');
       const inactive = page.locator('aside [data-bivaro-sidebar-icon="nav-cashbook"]');
-      await expect(active).toHaveCSS('background-color', 'rgb(6, 37, 31)');
-      await expect(active.locator('..')).toHaveCSS('background-color', 'rgb(121, 225, 171)');
-      await expect(inactive).toHaveCSS('background-color', 'rgb(189, 207, 202)');
+      await expect(active).toHaveCSS('background-color', 'rgb(250, 252, 255)');
+      await expect(active.locator('..')).toHaveCSS('background-color', 'rgb(48, 71, 113)');
+      await expect(inactive).toHaveCSS('background-color', 'rgb(182, 196, 228)');
       await inactive.locator('..').hover();
-      await expect(inactive).toHaveCSS('background-color', 'rgb(198, 216, 212)');
+      await expect(inactive).toHaveCSS('background-color', 'rgb(238, 243, 255)');
       await page.getByRole('heading', { name: 'Buchhaltung', level: 1 }).hover();
     }
     for (const iconRoute of ['/favicon.ico', '/icon.png', '/apple-icon.png']) {
@@ -496,6 +496,7 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
     await page.getByRole('main').getByRole('button', { name: 'Anmelden' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
     await page.goto('/dashboard/quotes/new');
+    await page.getByRole('region', { name: 'Steuerbehandlung', exact: true }).getByRole('button', { name: 'Ändern', exact: true }).click();
     await page.getByLabel('Umsatzsteuer', { exact: true }).selectOption('standard');
     await page.getByRole('checkbox', { name: /Steuerbehandlung für dieses Dokument bestätigen/ }).check();
     await page.getByLabel('Empfänger (Name & Anschrift)', { exact: true }).fill('Designfixture Kunde\nTestweg 1\n10115 Berlin');
@@ -695,6 +696,7 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
 
     await page.getByRole('button', { name: 'Rechnung erstellen' }).click();
     await page.getByRole('combobox', { name: 'Rechnungsformat', exact: true }).selectOption('xml-only');
+    await page.getByRole('region', { name: 'Steuerbehandlung', exact: true }).getByRole('button', { name: 'Ändern', exact: true }).click();
     await page.getByLabel('Umsatzsteuer').selectOption('standard');
     await page.getByRole('checkbox', { name: /Steuerbehandlung für dieses Dokument bestätigen/ }).check();
     await page.getByLabel('Empfänger (Name & Anschrift)').fill('E2E Kunde\nBuchhaltung\nKundenweg 2\n10115 Berlin');
@@ -1544,7 +1546,7 @@ test.describe.serial('auth, dashboard and invoice flow', () => {
     await expect(metrics.nth(1).locator('.financial-trend')).toContainText('gesunken');
     await page.evaluate(() => document.fonts.ready);
     expect(await page.locator('h1').evaluate(el => getComputedStyle(el).fontFamily.toLowerCase())).toContain('inter');
-    expect(await page.locator('.app-sidebar').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(6, 37, 31)');
+    expect(await page.locator('.app-sidebar').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(17, 28, 57)');
     await page.screenshot({ path: testInfo.outputPath('financial-trends-desktop.png'), fullPage: true });
     await page.keyboard.press('Control+k');
     await expect(page.getByRole('dialog', { name: 'Befehlspalette' })).toBeVisible();

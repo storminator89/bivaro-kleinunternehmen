@@ -18,9 +18,9 @@ export function MetricCard({ title, amount, icon, tone = 'positive', period, pre
   const max = Math.max(...(series ?? []), 1);
 
   return <Link href={href} className="dashboard-metric" aria-label={`${title}: ${formatCurrency(amount)}. ${period}. Öffnen`}>
-    <span className="metric-symbol"><DashboardIcon name={icon} size={48} /></span>
+    <span className="metric-symbol"><DashboardIcon name={icon} size={24} /></span>
+    <h2>{title}</h2>
     <div className="metric-content">
-      <h2>{title}</h2>
       <p className="metric-value">{formatCurrency(amount)}</p>
       <p className="metric-period">{period}</p>
       {previous !== undefined && <div className="metric-comparison">

@@ -14,8 +14,8 @@
 .pipelineStep > span { white-space: nowrap; }
 .pipelineStep strong { flex-shrink: 0; color: var(--color-ink); font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pipelineStep:hover:not(:disabled) { background: var(--color-paper-2); }
-.pipelineStep[aria-pressed="true"] { background: var(--color-success-surface); color: var(--color-success-ink); }
-.pipelineStep[aria-pressed="true"] strong { color: var(--color-success-ink); }
+.pipelineStep[aria-pressed="true"] { background: var(--color-selection); color: var(--bivaro-color-accent); }
+.pipelineStep[aria-pressed="true"] strong { color: var(--bivaro-color-accent); }
 .pipelineStep:active:not(:disabled) { background: var(--color-paper-3); }
 .pipelineStep:disabled { cursor: not-allowed; opacity: .55; }
 .pipelineStep:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -4px; }

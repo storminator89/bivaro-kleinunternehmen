@@ -5,7 +5,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { XCircle } from "lucide-react";
+import { ChevronDown, XCircle } from "lucide-react";
 
 export interface StatusBadgeProps {
   status: string;
@@ -16,21 +16,21 @@ export interface StatusBadgeProps {
 }
 
 const statusConfig: {
-  [key: string]: { label: string; color: string; surface: string };
+  [key: string]: { label: string; surface: string };
 } = {
-  DRAFT: { label: "Entwurf", color: "bg-muted-foreground", surface: "bg-secondary text-foreground" },
-  SENT: { label: "Gesendet", color: "bg-caution", surface: "bg-caution-surface text-caution-foreground" },
-  OPEN: { label: "Offen", color: "bg-caution", surface: "bg-caution-surface text-caution-foreground" },
-  PARTIAL: { label: "Teilbezahlt", color: "bg-notice", surface: "bg-notice-surface text-notice" },
-  PAID: { label: "Bezahlt", color: "bg-positive", surface: "bg-positive-surface text-positive-foreground" },
-  CANCELLED: { label: "Storniert", color: "bg-critical", surface: "bg-critical-surface text-critical-foreground" },
+  DRAFT: { label: "Entwurf", surface: "bg-secondary text-foreground" },
+  SENT: { label: "Gesendet", surface: "bg-caution-surface text-caution-foreground" },
+  OPEN: { label: "Offen", surface: "bg-caution-surface text-caution-foreground" },
+  PARTIAL: { label: "Teilbezahlt", surface: "bg-notice-surface text-notice-foreground" },
+  PAID: { label: "Bezahlt", surface: "bg-positive-surface text-positive-foreground" },
+  CANCELLED: { label: "Storniert", surface: "bg-critical-surface text-critical-foreground" },
 };
 
 // Statuses that can be changed via dropdown
 const changeableStatuses = ["DRAFT", "SENT", "PAID"];
 
 export function StatusBadge({ status, paymentReturnId, paymentState, onStatusChange, availableStatuses }: StatusBadgeProps) {
-  const { label, color, surface } = statusConfig[status !== "CANCELLED" && paymentState ? paymentState : status] || { label: "Unbekannt", color: "bg-muted-foreground", surface: "bg-secondary text-foreground" };
+  const { label, surface } = statusConfig[status !== "CANCELLED" && paymentState ? paymentState : status] || { label: "Unbekannt", surface: "bg-secondary text-foreground" };
   const options = availableStatuses === undefined
     ? changeableStatuses
     : changeableStatuses.filter((value) => availableStatuses.includes(value));
@@ -50,7 +50,6 @@ export function StatusBadge({ status, paymentReturnId, paymentState, onStatusCha
   if (!onStatusChange || !isChangeable) {
     return (
       <Badge variant="outline" className={`border-transparent px-2.5 py-1 ${surface}`}>
-        <span className={`w-2 h-2 rounded-full mr-2 ${color}`}></span>
         {label}
       </Badge>
     );
@@ -60,8 +59,8 @@ export function StatusBadge({ status, paymentReturnId, paymentState, onStatusCha
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" data-invoice-payment-return={paymentReturnId} aria-label={`Zahlungsstatus: ${label}`} className={`inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium transition-colors hover:brightness-95 ${surface}`}>
-          <span className={`w-2 h-2 rounded-full mr-2 ${color}`}></span>
           {label}
+          <ChevronDown aria-hidden="true" className="ml-1 size-4" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>

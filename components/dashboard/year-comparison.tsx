@@ -73,6 +73,28 @@ export function YearComparison({ data, selectedYear, maxYear, onYearChange, isLo
             </TabsList>
 
             <TabsContent value="overview" className="space-y-4">
+              {/* Mini-Chart Übersicht */}
+              <div className="mt-6">
+                <h4 className="text-sm font-medium text-muted-foreground mb-3">Monatliche Einnahmen</h4>
+                <div className="annual-chart" role="img" aria-label={`Monatliche Einnahmen ${data.currentYear} und ${data.lastYear}. Alle Werte finden Sie auch im Reiter Einnahmen.`}>
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    <BarChart data={data.monthlyDataThisYear.map((month, index) => ({
+                      month: month.monthName.replace('.', ''),
+                      current: month.revenue,
+                      previous: data.monthlyDataLastYear[index]?.revenue ?? 0,
+                    }))} margin={{ top: 12, right: 0, left: 0, bottom: 0 }} accessibilityLayer>
+                      <CartesianGrid vertical={false} stroke="var(--color-rule)" />
+                      <XAxis dataKey="month" axisLine={false} tickLine={false} tickMargin={10} minTickGap={8} />
+                      <YAxis width={54} axisLine={false} tickLine={false} tickFormatter={value => `${new Intl.NumberFormat('de-DE', { notation: 'compact' }).format(Number(value))} €`} />
+                      <Tooltip formatter={value => formatCurrency(Number(value))} cursor={{ fill: 'var(--color-paper-2)' }} />
+                      <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 'var(--space-md)', fontSize: 'var(--text-xs)' }} />
+                      <Bar dataKey="previous" name={String(data.lastYear)} fill="var(--color-chart-previous)" radius={[3,3,0,0]} maxBarSize={20} isAnimationActive={false} />
+                      <Bar dataKey="current" name={String(data.currentYear)} fill="var(--primary)" radius={[3,3,0,0]} maxBarSize={20} isAnimationActive={false} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
               {/* KPI Karten */}
               <div className="year-summary-grid grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <ComparisonCard
@@ -105,28 +127,6 @@ export function YearComparison({ data, selectedYear, maxYear, onYearChange, isLo
                   formatCurrency={formatCurrency}
                   positiveIsGood={true}
                 />
-              </div>
-
-              {/* Mini-Chart Übersicht */}
-              <div className="mt-6">
-                <h4 className="text-sm font-medium text-muted-foreground mb-3">Monatlicher Verlauf</h4>
-                <div className="annual-chart" role="img" aria-label={`Monatliche Einnahmen ${data.currentYear} und ${data.lastYear}. Alle Werte finden Sie auch im Reiter Einnahmen.`}>
-                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                    <BarChart data={data.monthlyDataThisYear.map((month, index) => ({
-                      month: month.monthName.replace('.', ''),
-                      current: month.revenue,
-                      previous: data.monthlyDataLastYear[index]?.revenue ?? 0,
-                    }))} margin={{ top: 12, right: 0, left: 0, bottom: 0 }} accessibilityLayer>
-                      <CartesianGrid vertical={false} stroke="var(--color-rule)" />
-                      <XAxis dataKey="month" axisLine={false} tickLine={false} tickMargin={10} minTickGap={8} />
-                      <YAxis width={54} axisLine={false} tickLine={false} tickFormatter={value => `${new Intl.NumberFormat('de-DE', { notation: 'compact' }).format(Number(value))} €`} />
-                      <Tooltip formatter={value => formatCurrency(Number(value))} cursor={{ fill: 'var(--color-paper-2)' }} />
-                      <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 'var(--space-md)', fontSize: 'var(--text-xs)' }} />
-                      <Bar dataKey="previous" name={String(data.lastYear)} fill="var(--color-chart-previous)" radius={[3,3,0,0]} maxBarSize={20} isAnimationActive={false} />
-                      <Bar dataKey="current" name={String(data.currentYear)} fill="var(--primary)" radius={[3,3,0,0]} maxBarSize={20} isAnimationActive={false} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
               </div>
             </TabsContent>
 

@@ -79,18 +79,24 @@ export function IncomingTechnicalValidation({ document, locked, onBusyChange }: 
   }
   const latest = reports.find(record => record.current) ?? reports[0];
   const actionable = latest?.report.findings.filter(finding => finding.severity !== 'information').slice(0, 3) ?? [];
-  return <section aria-label="Technische E-Rechnungsprüfung" className="mb-5 border-y border-border py-4 text-sm">
-    <h3 ref={resultHeading} tabIndex={-1} className="flex items-center gap-2 font-semibold outline-none"><Shield className="size-4 shrink-0" aria-hidden="true" />Technische E-Rechnungsprüfung</h3>
-    <p className="mt-2 text-xs text-muted-foreground">Auslesen ist keine Validierung. Geprüft werden unterstützte XSD-/Schematron-Regeln, nicht Identität, Zahlung oder steuerliche Freigabe.</p>
+  return <section aria-label="Technische E-Rechnungsprüfung" className="border-t border-border py-3 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 ref={resultHeading} tabIndex={-1} className="flex items-center gap-2 font-semibold outline-none"><Shield className="size-4 shrink-0" aria-hidden="true" />Technische E-Rechnungsprüfung</h3>
+      <Button variant="outline" className="min-h-11 max-w-full whitespace-normal" disabled={busy || locked || loading} onClick={validate}>{busy && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />}{busy ? 'Technische Prüfung läuft…' : error ? 'Prüfung sicher erneut versuchen' : latest ? 'Erneut technisch prüfen' : 'Technisch prüfen'}</Button>
+    </div>
     {loading ? <p role="status" className="mt-3 text-muted-foreground">Prüfhistorie wird geladen…</p> : latest ? <div className="mt-3 space-y-2" role="status">
       <p className="font-medium">{latest.current ? purchaseValidationLabel(latest.report) : 'Historischer Prüfbericht · keine aktuelle technische Freigabe'}</p>
       <p className="text-muted-foreground">{latest.current ? validationExplanation(latest.report.reasonCode) : 'Importierte Berichte oder ältere Prüfversionen bleiben als Nachweis erhalten. Für einen aktuellen Stand die Prüfung bewusst neu starten.'}</p>
       {actionable.length > 0 && <ul className="space-y-2 border-l-2 border-caution pl-3">{actionable.map((finding, index) => <li key={`${finding.ruleId}-${index}`} className="break-words"><span className="font-medium">{finding.ruleId}</span>: {finding.message}</li>)}</ul>}
       <TechnicalReportDetails record={latest} />
-    </div> : !error && <p className="mt-3 text-muted-foreground">Noch kein technischer Prüfbericht. Das Auslesen und der Buchungsstatus bleiben davon unabhängig.</p>}
+    </div> : !error && <p className="text-muted-foreground">Noch kein technischer Prüfbericht.</p>}
+    <p className="mt-1 text-xs text-muted-foreground">{document.originalRef.mediaType === 'application/xml' ? 'Nur XRechnung bis 2 MiB. Keine Buchung.' : 'Nur für eigenständige XRechnung-XML verfügbar.'}</p>
+    <details className="text-xs text-muted-foreground">
+      <summary className="cursor-pointer py-3 focus-visible:outline-2 focus-visible:outline-ring">Prüfumfang und Grenzen</summary>
+      <p>Auslesen ist keine Validierung. Geprüft werden unterstützte XSD-/Schematron-Regeln, nicht Identität, Zahlung oder steuerliche Freigabe.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Nur eigenständige XRechnung-XML (CII / UBL Invoice), höchstens 2 MiB. Lokal ohne Dokument-Upload. Ein neuer Lauf bewahrt ältere Berichte und bucht nichts.</p>
+    </details>
     {error && <div ref={errorRef} tabIndex={-1} role="alert" className="mt-3 space-y-2 border-l-2 border-caution pl-3 outline-none"><p className="flex gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p><p className="text-xs text-muted-foreground">Kein positives Ergebnis aus dieser Anfrage. Ein vorheriger Bericht bleibt unverändert erhalten.</p><Button variant="ghost" disabled={busy || locked} onClick={() => setRefresh(value => value + 1)}>Prüfhistorie neu laden</Button></div>}
-    <Button variant="outline" className="mt-3 min-h-11 max-w-full whitespace-normal" disabled={busy || locked || loading} onClick={validate}>{busy && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />}{busy ? 'Technische Prüfung läuft…' : error ? 'Prüfung sicher erneut versuchen' : latest ? 'Erneut technisch prüfen' : 'Technisch prüfen'}</Button>
-    <p className="mt-2 text-xs text-muted-foreground">Nur eigenständige XRechnung-XML (CII / UBL Invoice), höchstens 2 MiB. Lokal ohne Dokument-Upload. Ein neuer Lauf bewahrt ältere Berichte und bucht nichts.</p>
     {reports.length > 1 && <details className="mt-3 text-xs text-muted-foreground"><summary className="min-h-11 cursor-pointer py-3 font-medium focus-visible:outline-2 focus-visible:outline-ring">Weitere Prüfberichte ({reports.length - 1}, höchstens 20 angezeigt)</summary><ul className="space-y-3">{reports.filter(record => record.id !== latest?.id).map(record => <li key={record.id}><p className="font-medium">{record.current ? purchaseValidationLabel(record.report) : 'Historischer Bericht · keine aktuelle Freigabe'}</p><TechnicalReportDetails record={record} /></li>)}</ul></details>}
   </section>;
 }

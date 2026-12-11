@@ -65,6 +65,10 @@ test('overview payment links open the right invoices and keep status filters in 
     await expect(openMetric).toHaveAttribute('href', '/dashboard?tab=invoices&paidStatus=unpaid');
     await expect(reviewLink).toHaveAttribute('href', '/dashboard?tab=invoices&paidStatus=review');
     await expect(page.getByText(/unklarem Zahlungsstand .* im offenen Betrag\./u)).toBeVisible();
+    const metrics = page.locator('.dashboard-metric');
+    await expect(metrics).toHaveCount(4);
+    expect(await metrics.evaluateAll(elements => elements.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('dashboard-desktop.png'), animations: 'disabled' });
     await openMetric.click();
 
     const list = page.locator('.invoice-workspace');
@@ -75,13 +79,21 @@ test('overview payment links open the right invoices and keep status filters in 
     await expect(statuses.getByRole('button', { name: 'Offen', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(tableNumbers).toHaveText([partial.invoiceNumber!, open.invoiceNumber!]);
     await expect(table.getByRole('row').filter({ hasText: partial.invoiceNumber! })).toContainText(/Offen 80,00\s*€/u);
+    await page.screenshot({ path: testInfo.outputPath('rechnungen-desktop.png'), animations: 'disabled' });
+    await page.getByRole('button', { name: 'Dunkles Farbschema aktivieren' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
     await page.reload();
     await expect(tableNumbers).toHaveText([partial.invoiceNumber!, open.invoiceNumber!]);
     await expect(statuses.getByRole('button', { name: 'Offen', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.screenshot({ path: testInfo.outputPath('rechnungen-dunkel.png'), animations: 'disabled' });
     await page.goBack();
 
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.setViewportSize({ width: 390, height: 844 });
+    await expect(reviewLink).toBeVisible();
+    expect(await metrics.evaluateAll(elements => elements.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('dashboard-mobil.png'), animations: 'disabled' });
     await reviewLink.click();
     await expect(page).toHaveURL(/\/dashboard\?tab=invoices&paidStatus=review$/);
     const cards = list.getByRole('article');

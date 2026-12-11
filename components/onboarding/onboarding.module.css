@@ -8,7 +8,7 @@
 .legend { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-sm); }
 .options { display: grid; gap: var(--space-sm); }
 .option { display: flex; align-items: flex-start; gap: var(--space-sm); padding: var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-input); cursor: pointer; min-width: 0; }
-.option:has(input:checked) { border-color: var(--bivaro-color-accent); background: var(--color-success-surface); }
+.option:has(input:checked) { border-color: var(--bivaro-color-accent); background: var(--color-selection); }
 .option:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 .option input { width: 1rem; height: 1rem; min-height: 1rem !important; margin-top: .2rem; flex-shrink: 0; accent-color: var(--bivaro-color-accent); }
 .option strong { display: block; font-size: var(--text-sm); font-weight: 600; }
@@ -46,15 +46,19 @@
   .actions p { flex-basis: 100%; }
 }
 
-.compactChecklist .summary { padding-block: var(--space-md); }
-.compactChecklist .body { padding-bottom: var(--space-md); }
-.compactChecklist .rows { margin-top: 0; }
+
+.setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-md); border-block: 1px solid var(--color-rule); }
+.compactChecklist { min-width: 0; }
+.compactChecklist:only-child, .compactChecklist[open] { flex-basis: 100%; }
+.compactChecklist .summary { padding: 0; min-height: 44px; }
+.compactChecklist .summary h2 { font-size: var(--text-sm); }
+.compactChecklist .body { padding: var(--space-sm) var(--space-md); background: var(--color-paper); }
 .compactChecklist .row { align-items: center; padding-block: var(--space-xs); }
-.nextStep { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--color-rule); }
-.nextStep > div { min-width: 0; flex: 1 1 15rem; }
-.nextStepLabel { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-2xs); }
-.nextStep > a { height: auto; min-height: 44px; max-width: 100%; white-space: normal; text-align: center; }
-@media (max-width: 640px) {
-  .nextStep { padding-inline: var(--space-md); }
-  .nextStep > a { width: 100%; }
+.nextStep { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-sm); padding-block: var(--space-2xs); }
+.nextStepLabel { color: var(--bivaro-color-muted); font-size: var(--text-sm); }
+.nextStep > a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); }
+@media (max-width: 639px) {
+  .setup { column-gap: var(--space-xs); }
+  .nextStep { display: block; padding-block: var(--space-xs) 0; }
+  .nextStepLabel, .compactChecklist .progress { font-size: var(--text-xs); }
 }

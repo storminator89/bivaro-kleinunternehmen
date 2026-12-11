@@ -56,3 +56,11 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace *, .compact * { animation: none !important; transition-property: opacity !important; transition-duration: 120ms !important; }
 }
+
+.compact .panelHeader { padding: var(--space-sm) var(--space-md); gap: var(--space-xs); }
+.compact .panelActions { gap: 0; }
+.compact .panelTitle h2 { font-size: var(--text-md); }
+.compact .empty { padding: var(--space-md); }
+.compact .empty > svg, .compact .panelTitle h2 svg { display: none; }
+.compact .empty h3 { font-size: var(--text-sm); font-weight: 500; }
+.compact .empty p { font-size: var(--text-xs); }

@@ -1,6 +1,8 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · theme: Bivaro Ledger · enrichment: none · nav: N3 · footer: Ft2 · designed-as-app */
 /* Hallmark · pre-emit critique: P5 H5 E4 S4 R5 V4 */
 
+/* Hallmark · waiver 7b: white paper is the shared reference for document previews and ledger surfaces. */
+
 /*
  * Bivaro design tokens
  *
@@ -11,54 +13,57 @@
   color-scheme: light;
 
   --color-paper: #FFFFFF;
-  --color-paper-2: #F3F7FA;
-  --color-paper-3: #F1F5F8;
-  --color-ink: #12202C;
-  --color-ink-2: #34465A;
-  --color-rule: #E2E9ED;
-  --color-rule-2: #7C8D9F;
+  --color-paper-2: #F4F6FC;
+  --color-paper-3: #EBF0FA;
+  --color-ink: #141E37;
+  --color-ink-2: #344363;
+  --color-rule: #DBE1F0;
+  --color-rule-2: #808DA8;
   /* Stable aliases avoid collisions with shadcn's utility-level accent/muted. */
-  --bivaro-color-muted: #5F7087;
-  --bivaro-color-accent: #006B46;
+  --bivaro-color-muted: #536383;
+  --bivaro-color-accent: #294DCE;
+  --color-selection: #E4ECFF;
+  --color-icon: #536383;
+  --color-overlay: #09152F80;
   --color-muted: var(--bivaro-color-muted);
   --color-accent: var(--bivaro-color-accent);
-  --color-accent-hover: #005538;
-  --color-accent-ink: oklch(100% 0 0);
+  --color-accent-hover: #1837AF;
+  --color-accent-ink: #FAFCFF;
   --color-brand-teal: oklch(68% 0.12 174);
-  --color-nav-surface: #06251F;
-  --color-nav-hover: #123A31;
-  --color-nav-text: #C6D8D4;
-  --color-nav-muted: #BDCFCA;
-  --color-nav-rule: #21443A;
-  --color-nav-active: #79E1AB;
-  --color-nav-active-ink: #06251F;
-  --color-feature-surface: oklch(25% 0.047 174);
-  --color-feature-ink: oklch(98% 0.008 174);
-  --color-feature-muted: oklch(80% 0.035 174);
-  --color-feature-rule: oklch(40% 0.035 174);
-  --color-focus: #006B46;
-  --color-chart-cyan: oklch(57% 0.11 205);
-  --color-chart-magenta: oklch(61% 0.13 335);
+  --color-nav-surface: #111C39;
+  --color-nav-hover: #243457;
+  --color-nav-text: #EEF3FF;
+  --color-nav-muted: #B6C4E4;
+  --color-nav-rule: #314163;
+  --color-nav-active: #304771;
+  --color-nav-active-ink: #FAFCFF;
+  --color-feature-surface: #1C3269;
+  --color-feature-ink: #F7FAFF;
+  --color-feature-muted: #CBD8FF;
+  --color-feature-rule: #47629F;
+  --color-focus: #234BDC;
+  --color-chart-cyan: #007B85;
+  --color-chart-magenta: #A93780;
 
-  --color-success: #087B50;
-  --color-success-ink: #08613F;
-  --color-success-surface: #E1F5E9;
-  --color-warning: #B66A10;
-  --color-warning-ink: #87500D;
-  --color-warning-surface: #FFF4DF;
-  --color-danger: #C7353F;
-  --color-danger-ink: #A32630;
-  --color-danger-surface: #FDEBED;
-  --color-info: #2563EB;
-  --color-info-ink: #1D4FB8;
-  --color-info-surface: #EAF1FF;
+  --color-success: #097250;
+  --color-success-ink: #075C40;
+  --color-success-surface: #DCF6EA;
+  --color-warning: #995500;
+  --color-warning-ink: #804000;
+  --color-warning-surface: #FFF1D4;
+  --color-danger: #BE2F49;
+  --color-danger-ink: #9E1837;
+  --color-danger-surface: #FFE6EC;
+  --color-info: #0B6086;
+  --color-info-ink: #094D71;
+  --color-info-surface: #DFF3FF;
 
   --text-md: 1rem;
   --text-page-title: 2rem;
   --layout-sidebar: 15rem;
   --layout-topbar: 4rem;
   --layout-content: 100rem;
-  --color-chart-previous: #5D957C;
+  --color-chart-previous: #697FAE;
 
   --font-display: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -107,32 +112,35 @@
   --dur-short: 180ms;
   --dur-long: 300ms;
 
-  --radius-card: 1rem;
-  --radius-input: 0.625rem;
+  --radius-card: 0.75rem;
+  --radius-input: 0.5rem;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px color-mix(in oklch, var(--color-ink) 7%, transparent);
+  --shadow-card: 0 2px 5px color-mix(in oklch, var(--color-nav-surface) 5%, transparent);
   --shadow-floating: 0 16px 36px color-mix(in oklch, var(--color-ink) 12%, transparent);
 }
 
 .dark {
   color-scheme: dark;
 
-  --color-paper: oklch(18% 0.015 240);
-  --color-paper-2: oklch(14.5% 0.012 240);
-  --color-paper-3: oklch(25% 0.018 240);
-  --color-ink: oklch(95% 0.008 240);
-  --color-ink-2: oklch(80% 0.015 240);
-  --color-rule: oklch(31% 0.018 240);
-  --color-rule-2: oklch(50% 0.04 174);
-  --bivaro-color-muted: oklch(72% 0.020 240);
-  --bivaro-color-accent: oklch(70% 0.13 166);
+  --color-paper: #19233B;
+  --color-paper-2: #0E1528;
+  --color-paper-3: #24314D;
+  --color-ink: #F2F5FF;
+  --color-ink-2: #C9D4EB;
+  --color-rule: #34425F;
+  --color-rule-2: #7789AB;
+  --bivaro-color-muted: #ABBBD9;
+  --bivaro-color-accent: #A6C0FF;
+  --color-selection: #293E6B;
+  --color-icon: #B0C7FF;
+  --color-overlay: #030712B3;
   --color-muted: var(--bivaro-color-muted);
   --color-accent: var(--bivaro-color-accent);
-  --color-accent-hover: oklch(76% 0.13 166);
-  --color-accent-ink: oklch(18% 0.025 174);
+  --color-accent-hover: #C2D4FF;
+  --color-accent-ink: #0D204A;
   --color-brand-teal: oklch(75% 0.12 174);
-  --color-focus: oklch(78% 0.13 166);
-  --color-chart-previous: oklch(44% 0.06 166);
+  --color-focus: #BAD0FF;
+  --color-chart-previous: #92A7D4;
   --color-chart-cyan: oklch(70% 0.1 205);
   --color-chart-magenta: oklch(72% 0.11 335);
 

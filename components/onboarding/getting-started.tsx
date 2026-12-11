@@ -40,18 +40,19 @@ export function GettingStartedChecklist({ settings, invoiceCount, hasCustomer }:
           : { href: '/customers', action: 'Kunde anlegen', description: 'Danach die erste Rechnung erstellen.' }
         : null;
 
-  return <section className={styles.panel} aria-label="Einrichtung">
+  return <section className={styles.setup} aria-label="Einrichtung">
     {nextStep && <div className={styles.nextStep}>
-      <div><p className={styles.nextStepLabel}>Nächster Einrichtungsschritt</p><p className={styles.description}>{nextStep.description}</p></div>
-      <Button asChild><Link href={nextStep.href}>{nextStep.action}</Link></Button>
+      <p className={styles.nextStepLabel}>Nächster Einrichtungsschritt</p>
+      <Link className={styles.link} href={nextStep.href}>{nextStep.action}</Link>
     </div>}
     <details className={styles.compactChecklist}>
     <summary className={styles.summary}>
-      <span><h2>Einrichtung</h2></span>
+      <h2 className={nextStep ? "sr-only" : undefined}>Einrichtung</h2>
       <span className={styles.progress}>{progress.completed} / 3 gespeichert<ChevronDown aria-hidden="true" /></span>
     </summary>
     <div className={styles.body}>
 
+      {nextStep && <p className={styles.description}>{nextStep.description}</p>}
       <ol className={styles.rows}>
         {rows.map((row, index) => <li key={row.key} className={styles.row} aria-current={progress.nextStep === row.key ? 'step' : undefined}>
           <span className={`${styles.marker} ${row.done ? styles.done : progress.nextStep === row.key ? styles.current : ''}`} aria-hidden="true">{row.done ? <Check /> : index < 3 ? index + 1 : '•'}</span>

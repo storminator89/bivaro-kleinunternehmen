@@ -32,6 +32,13 @@ async function setTheme(page: Page, value: 'light' | 'dark') {
 async function maskProof(page: Page, surface: Locator) {
   const nav = surface.locator('[data-bivaro-sidebar-icon^="nav-"]');
   await expect(nav).toHaveCount(17);
+  // The full-size menu groups secondary destinations in native disclosures.
+  // Show them before measuring all masks. The collapsed rail is already flat.
+  for (const summary of await surface.locator('nav details > summary').all()) {
+    if (await summary.locator('..').evaluate(el => el.hasAttribute('open'))) continue;
+    await summary.click();
+    await expect(summary.locator('..')).toHaveJSProperty('open', true);
+  }
   const icons = surface.locator('[data-bivaro-sidebar-icon]').filter({ visible: true });
   await expect(icons).toHaveCount(18);
   const rendered = await icons.evaluateAll(elements => elements.map(element => {
@@ -86,15 +93,15 @@ async function stateProof(page: Page, surface: Locator, hover: boolean) {
   const active = surface.locator('.app-nav-link[href="/dashboard"]');
   const inactive = surface.locator('.app-nav-link[href="/cashbook"]');
   await expect(active).toHaveAttribute('aria-current', 'page');
-  await expect(active).toHaveCSS('background-color', 'rgb(121, 225, 171)');
-  await expect(active.locator('[data-bivaro-sidebar-icon]')).toHaveCSS('background-color', 'rgb(6, 37, 31)');
+  await expect(active).toHaveCSS('background-color', 'rgb(48, 71, 113)');
+  await expect(active.locator('[data-bivaro-sidebar-icon]')).toHaveCSS('background-color', 'rgb(250, 252, 255)');
   await page.mouse.move(page.viewportSize()!.width - 2, 2);
-  await expect(inactive.locator('[data-bivaro-sidebar-icon]')).toHaveCSS('background-color', 'rgb(189, 207, 202)');
+  await expect(inactive.locator('[data-bivaro-sidebar-icon]')).toHaveCSS('background-color', 'rgb(182, 196, 228)');
   if (hover) {
     await inactive.hover();
-    await expect(inactive.locator('[data-bivaro-sidebar-icon]')).toHaveCSS('background-color', 'rgb(198, 216, 212)');
+    await expect(inactive.locator('[data-bivaro-sidebar-icon]')).toHaveCSS('background-color', 'rgb(238, 243, 255)');
     await page.mouse.move(page.viewportSize()!.width - 2, 2);
-    await expect(inactive.locator('[data-bivaro-sidebar-icon]')).toHaveCSS('background-color', 'rgb(189, 207, 202)');
+    await expect(inactive.locator('[data-bivaro-sidebar-icon]')).toHaveCSS('background-color', 'rgb(182, 196, 228)');
   }
 }
 
