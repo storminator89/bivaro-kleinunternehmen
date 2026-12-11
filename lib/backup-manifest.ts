@@ -278,7 +278,11 @@ const COVERAGE = [
   { model: 'InvoiceNumberCounter', key: 'invoiceNumberCounters', mode: 'included' as const, reason: 'High-water marks are merged by maximum.' },
 ] as const;
 
-export const BACKUP_MODEL_COVERAGE = COVERAGE;
+// The working copy is target-owned. It does not change the portable V3 contract.
+export const BACKUP_MODEL_COVERAGE = [
+  ...COVERAGE,
+  { model: 'InvoiceEditorDraft', key: 'invoiceEditorDrafts', mode: 'excluded' as const, reason: 'Private working copy and replay protection stay on the original installation.' },
+] as const;
 
 // Scalar allowlist is closed for every supported schema. Feature evidence is
 // additionally gated by its source identity, never merely by recomputed hashes.
@@ -562,6 +566,7 @@ export function validateBackupManifest(manifest: unknown, data: BackupManifestDa
   }
   if (!Array.isArray(value.modelCoverage)) throw new Error('Backup-Manifest enthält keine Modellabdeckung');
   if (data.emailOutbox !== undefined || data.emailOutboxAttempts !== undefined) throw new Error('Versandaufträge und Versuchshistorie dürfen nicht importiert oder reaktiviert werden.');
+  if (Object.hasOwn(data, 'invoiceEditorDrafts')) throw new Error('Arbeitsentwürfe für Rechnungen können nicht aus einem Backup übernommen werden.');
   if (!backupSchemaSupportsPurchaseValidation(value.schemaVersion) && data.purchaseValidationReports !== undefined) throw new Error('Älteres Backupschema darf keine technischen Eingangsprüfberichte enthalten');
   validationReportsFromBackup(data, backupSchemaSupportsPurchaseValidation(value.schemaVersion));
   bankImportsFromBackup(data, backupSchemaSupportsBankImportEvidence(value.schemaVersion), backupSchemaSupportsBankMappingProfiles(value.schemaVersion));

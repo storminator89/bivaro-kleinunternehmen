@@ -4,11 +4,15 @@ import { randomUUID } from 'node:crypto';
 const state = vi.hoisted(() => ({ intake: vi.fn(), detect: vi.fn() }));
 vi.mock('@/lib/get-user-id', () => ({ requireUserId: async () => 'synthetic-queue-owner' }));
 vi.mock('@/lib/request-security', () => ({ protectMutation: (handler: unknown) => handler }));
-vi.mock('@/lib/processing-limit', () => ({ withProcessingSlot: (_id: string, action: () => unknown) => action() }));
+vi.mock('@/lib/processing-limit', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/processing-limit')>(),
+  withProcessingSlot: (_id: string, action: () => unknown) => action(),
+}));
 vi.mock('@/lib/purchase-documents/original', () => ({ detectPurchaseContainer: state.detect }));
 vi.mock('@/lib/purchase-documents/service', () => ({ intakePurchaseDocument: state.intake, parseUploadRequestId: (value: unknown) => value, listPurchaseDocuments: vi.fn() }));
 vi.mock('@/lib/purchase-documents/http', () => ({ purchaseErrorResponse: (error: { status?: number }) => new Response(null, { status: error.status ?? 400 }) }));
 import { POST } from '@/app/api/purchase-documents/route';
+import { acquireUploadProcessingSlot } from '@/lib/upload-processing-limit';
 function request(modes: Array<string | File> = [], files = 1) {
   const form = new FormData();
   for (let i = 0; i < files; i++) form.append('file', new File(['<synthetic/>'], `synthetic-${i}.xml`, { type: 'application/xml' }));
@@ -17,6 +21,23 @@ function request(modes: Array<string | File> = [], files = 1) {
 }
 beforeEach(() => { vi.clearAllMocks(); state.detect.mockResolvedValue('application/xml'); state.intake.mockResolvedValue({ document: { id: 1 }, replayed: false }); });
 describe('upload analysis mode is opt-out only; no new consent surface', () => {
+  it('rejects overload before reading the body and admits uploads once a slot is released', async () => {
+    const releases = Array.from({ length: 4 }, acquireUploadProcessingSlot);
+    try {
+      const upload = request();
+      const readBody = vi.spyOn(upload.body!, 'getReader');
+      expect((await POST(upload)).status).toBe(429);
+      expect(readBody).not.toHaveBeenCalled();
+      expect(state.intake).not.toHaveBeenCalled();
+
+      releases[0]();
+      expect((await POST(request([], 2))).status).toBe(400);
+      expect((await POST(request())).status).toBe(201);
+    } finally {
+      releases.forEach(release => release());
+    }
+  });
+
   it('keeps the single-file default unchanged when mode is absent', async () => {
     expect((await POST(request())).status).toBe(201);
     expect(state.intake.mock.calls[0][0]).not.toHaveProperty('analysisMode');

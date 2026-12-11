@@ -150,6 +150,7 @@ export async function readInvoiceList(userId: string, headers: Headers, options:
     if (paidStatus === 'paid') return invoice.paymentSummary?.paid === true;
     if (paidStatus === 'unpaid') return invoice.status !== 'CANCELLED' && invoice.paymentSummary?.paid === false;
     if (paidStatus === 'partial') return invoice.status !== 'CANCELLED' && invoice.paymentSummary?.paymentState === 'PARTIAL';
+    if (paidStatus === 'review') return invoice.paymentReviewRequired;
     return true;
   });
   const sort = options.sort;

@@ -46,10 +46,8 @@ async function postHandler(request: NextRequest) {
       return NextResponse.json({ error: error.message, issues: error.issues, truncated: error.truncated }, { status: error.status });
     }
 
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Backup-Vorschau fehlgeschlagen' },
-      { status: 400 }
-    );
+    console.error('Backup preview failed:', error instanceof Error ? error.name : 'UnknownError');
+    return NextResponse.json({ error: 'Backup-Vorschau fehlgeschlagen' }, { status: 500 });
   } finally {
     release?.();
   }

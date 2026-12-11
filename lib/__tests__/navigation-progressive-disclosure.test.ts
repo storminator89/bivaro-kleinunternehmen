@@ -22,7 +22,7 @@ import { NavLinks } from '@/components/navigation/nav-links';
 function render(allowCollapse = true) { return renderToStaticMarkup(createElement(NavLinks, { allowCollapse })); }
 function details(html: string) { return [...html.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/g)]; }
 function links(html: string) { return [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(match => match[1]); }
-const userDestinations = ['/dashboard', '/dashboard/today', '/dashboard?tab=invoices', '/dashboard?tab=quotes', '/customers', '/history', '/dashboard/reminders', '/dashboard?tab=incomes', '/purchases', '/dashboard?tab=expenses', '/cashbook', '/dashboard?tab=eur', '/dashboard?tab=gwg', '/steuer-simulation', '/settings'];
+const userDestinations = ['/dashboard', '/dashboard/today', '/dashboard?tab=invoices', '/dashboard?tab=quotes', '/service-billing', '/history', '/dashboard/reminders', '/purchases', '/dashboard?tab=expenses', '/dashboard?tab=incomes', '/cashbook', '/dashboard?tab=eur', '/dashboard?tab=gwg', '/steuer-simulation', '/customers', '/customers/articles', '/settings'];
 
 beforeEach(() => { context.role = 'USER'; context.status = 'authenticated'; context.pathname = '/dashboard'; context.params = new URLSearchParams(); context.collapsed = false; });
 
@@ -32,8 +32,13 @@ describe('navigation active location without route mutations', () => {
     ['/dashboard?tab=quotes', '/dashboard/quotes/42', '', true],
     ['/dashboard?tab=incomes', '/dashboard', 'tab=income&new=1&tag=a&tag=b', true],
     ['/dashboard?tab=expenses', '/expenses/42', '', true],
-    ['/customers', '/customers/articles', '', true],
+    ['/service-billing', '/service-billing', '', true],
+    ['/customers', '/customers/articles', '', false],
+    ['/customers/articles', '/customers/articles', '', true],
+    ['/customers', '/customers/import', 'kind=articles', false],
+    ['/customers/articles', '/customers/import', 'kind=articles', true],
     ['/customers', '/customers/import', '', true],
+    ['/customers/articles', '/customers/import', 'kind=customers', false],
     ['/settings', '/settings/audit-logs', '', true],
     ['/history', '/history', 'invoiceId=42', true],
     ['/dashboard', '/dashboard', 'filter=unpaid', true],
@@ -50,10 +55,13 @@ describe('navigation active location without route mutations', () => {
 });
 
 describe('progressive navigation presentation', () => {
-  it('keeps all 15 destinations reachable with only 10 initially visible direct links', () => {
+  it('keeps all destinations reachable and catalog and service plans directly visible', () => {
     const html = render();
     expect(links(html)).toEqual(userDestinations);
-    expect(links(html.replace(/<details\b[\s\S]*?<\/details>/g, ''))).toHaveLength(10);
+    const directLinks = links(html.replace(/<details\b[\s\S]*?<\/details>/g, ''));
+    expect(directLinks).toHaveLength(12);
+    expect(directLinks).toContain('/service-billing');
+    expect(directLinks).toContain('/customers/articles');
     const groups = details(html);
     expect(groups).toHaveLength(2);
     expect(groups.every(group => !/\bopen=/.test(group[1]))).toBe(true);
@@ -78,12 +86,12 @@ describe('progressive navigation presentation', () => {
     expect(groups[openGroup === 0 ? 1 : 0][1]).not.toContain('open=""');
   });
 
-  it('preserves administrator filtering and all 16 administrator destinations', () => {
+  it('preserves administrator filtering', () => {
     expect(render()).not.toContain('href="/users"');
     context.role = 'ADMIN';
     const html = render();
-    expect(links(html)).toHaveLength(16);
-    expect(links(html.replace(/<details\b[\s\S]*?<\/details>/g, ''))).toHaveLength(11);
+    expect(links(html)).toHaveLength(18);
+    expect(links(html.replace(/<details\b[\s\S]*?<\/details>/g, ''))).toHaveLength(13);
     expect(html).toContain('href="/users"');
   });
 

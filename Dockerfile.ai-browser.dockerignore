@@ -37,12 +37,17 @@ yarn-debug.log*
 yarn-error.log*
 
 # Environment files (NEVER include in image)
-.env
-.env.*
-.env.local
-.env.development
-.env.production
+**/.env
+**/.env.*
 !.env.example
+**/.aws
+**/.ssh
+**/.npmrc
+.codex
+.agents
+
+# Persistent originals must come from the deployment volume.
+public/uploads
 
 # Docker files (not needed in build context)
 Dockerfile*
@@ -63,6 +68,8 @@ docker-compose*.yml
 
 # Testing
 coverage
+playwright-report
+test-results
 .nyc_output
 *.test.ts
 *.test.tsx

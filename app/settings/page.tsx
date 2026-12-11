@@ -757,6 +757,8 @@ export default function SettingsPage() {
             </Alert>
           )}
 
+          <p className="text-sm text-muted-foreground">Rechnungsentwürfe aus dem Editor bleiben auf dieser Installation. JSON- und ZIP-Sicherungen enthalten sie nicht.</p>
+
           <div className={styles.backupOptions}>
             {/* Backup erstellen */}
             <div className="space-y-3">
@@ -831,7 +833,7 @@ export default function SettingsPage() {
                   </label>
                   <p className="text-sm text-muted-foreground mt-1">
                     {overwriteMode
-                      ? '⚠️ Alle bestehenden Daten werden vor dem Import gelöscht!'
+                      ? 'Ersetzt bestehende Daten. Einen gespeicherten Rechnungsentwurf zuerst abschließen oder verwerfen.'
                       : 'Vorhandene Einträge überspringen.'}
                   </p>
                 </div>

@@ -27,6 +27,7 @@ function IncomingUploadContent({ onUploaded, onOpen, onRefresh, onBusyChange }: 
   callbacks.current = { onUploaded, onRefresh };
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [busy, setBusy] = useState(false);
+  const [draggingFiles, setDraggingFiles] = useState(false);
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -70,22 +71,41 @@ function IncomingUploadContent({ onUploaded, onOpen, onRefresh, onBusyChange }: 
     requestAnimationFrame(() => focusAfterRemoval(trigger, summary.current));
   }
   return <section aria-labelledby="incoming-upload-heading" className={styles.uploadPanel}>
-    <div className="flex items-start gap-3">
+    <div className="flex items-center gap-3">
       <FileUp className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <h2 id="incoming-upload-heading" className="font-semibold">Original hinzufügen</h2>
-        <p id="incoming-file-help" className="mt-1 text-sm text-muted-foreground">JPG/PNG, PDF oder XML · bis zu 20 Dateien, insgesamt 100 MiB</p>
+      <h2 id="incoming-upload-heading" className="font-semibold">Original hinzufügen</h2>
+    </div>
+    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-stretch">
+      <div className={styles.fileDrop}
+        data-dragging={(draggingFiles && !busy) || undefined}
+        data-busy={busy || undefined}
+        onDragOver={event => {
+          if (!event.dataTransfer.types.includes('Files')) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = busy ? 'none' : 'copy';
+          if (!busy) setDraggingFiles(true);
+        }}
+        onDragLeave={() => setDraggingFiles(false)}
+        onDrop={event => {
+          if (!event.dataTransfer.types.includes('Files')) return;
+          event.preventDefault();
+          setDraggingFiles(false);
+          if (event.dataTransfer.files.length) selectFiles(event.dataTransfer.files);
+        }}>
+        <input ref={input} id="incoming-file" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.xml,image/jpeg,image/png,application/pdf,application/xml,text/xml" disabled={busy} aria-describedby="incoming-file-help" onChange={event => selectFiles(event.target.files)} />
+        <div className="pointer-events-none">
+          <p className="font-medium"><label htmlFor="incoming-file">Dateien auswählen</label><span className={styles.fileDropHint}> oder hierher ziehen</span></p>
+          <p id="incoming-file-help" className="mt-1 text-xs text-muted-foreground">JPG, PNG, PDF, XML · bis zu 20 Dateien / 100 MiB</p>
+        </div>
       </div>
-    </div>
-    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-      <input ref={input} id="incoming-file" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.xml,image/jpeg,image/png,application/pdf,application/xml,text/xml" disabled={busy} aria-describedby="incoming-file-help incoming-local-help" className="min-h-11 w-full min-w-0 rounded-md border border-input bg-background p-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-secondary file:px-3 file:py-1 file:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60" onChange={event => selectFiles(event.target.files)} />
-      <label htmlFor="incoming-file" className="sr-only">Foto, PDF- oder XML-Original auswählen</label>
       <input ref={camera} type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} className="sr-only" tabIndex={-1} aria-label="Kameraaufnahme auswählen" onChange={event => selectFiles(event.target.files)} />
-      <Button variant="outline" className="shrink-0" disabled={busy} onClick={() => camera.current?.click()}><Camera className="size-4" aria-hidden="true" />Foto aufnehmen</Button>
-      {showPrimary && <Button className="shrink-0" disabled={(!queued && !singleRetry) || busy} onClick={upload}>{busy ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Upload aria-hidden="true" className="size-4" />}{busy ? 'Wird gespeichert…' : singleRetry && rows[0].state === 'unknown' ? 'Mit gleicher Anfrage abgleichen' : queued > 0 && hasUnknown ? 'Verbleibende Originale hochladen' : rows.length > 1 ? 'Auswahl hochladen' : 'Original hochladen'}</Button>}
-      {busy && <Button variant="outline" className="shrink-0" onClick={() => { queue.cancel(); setNotice('Neue Uploads gestoppt. Bereits gespeicherte Originale bleiben erhalten. Ungesendete Dateien bitte erneut auswählen.'); onRefresh(); requestAnimationFrame(() => summary.current?.focus({ preventScroll: true })); }}><X aria-hidden="true" className="size-4" />Abbrechen</Button>}
+      <Button variant="outline" className="shrink-0 sm:self-center" disabled={busy} onClick={() => camera.current?.click()}><Camera className="size-4" aria-hidden="true" />Foto aufnehmen</Button>
     </div>
-    <p className="mt-2 text-xs text-muted-foreground">{rows.length > 1 ? 'Stapel: ohne automatische KI-Auswertung. Es wird keine Ausgabe erstellt.' : <>KI-Automatik kann Belege an Ihren Anbieter senden und Kosten verursachen. <a href="/settings#ai-receipt-settings" className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">KI-Einstellungen</a></>}</p>
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      {showPrimary && <Button className="shrink-0" disabled={(!queued && !singleRetry) || busy} aria-describedby={rows.length ? 'incoming-upload-notice' : undefined} onClick={upload}>{busy ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Upload aria-hidden="true" className="size-4" />}{busy ? 'Wird gespeichert…' : singleRetry && rows[0].state === 'unknown' ? 'Mit gleicher Anfrage abgleichen' : queued > 0 && hasUnknown ? 'Verbleibende Originale hochladen' : rows.length > 1 ? 'Auswahl hochladen' : 'Original hochladen'}</Button>}
+      {busy && <Button variant="outline" className="shrink-0" onClick={() => { queue.cancel(); setNotice('Neue Uploads gestoppt. Bereits gespeicherte Originale bleiben erhalten. Ungesendete Dateien bitte erneut auswählen.'); onRefresh(); requestAnimationFrame(() => summary.current?.focus({ preventScroll: true })); }}><X aria-hidden="true" className="size-4" />Abbrechen</Button>}
+      {rows.length > 0 && <p id="incoming-upload-notice" className="min-w-0 text-xs text-muted-foreground">{rows.length > 1 ? 'Stapel ohne KI-Auswertung. Keine Buchung.' : <>KI-Automatik kann Belege an Ihren Anbieter senden und Kosten verursachen. <a href="/settings#ai-receipt-settings" className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">KI-Einstellungen</a></>}</p>}
+    </div>
     {queued > 0 && hasUnknown && <p className="mt-3 text-xs text-muted-foreground">Die Warteschlange ist angehalten. Unklaren Beleg abgleichen oder nur die verbleibenden Originale bewusst starten.</p>}
     {rows.length > 0 && <>
       <p ref={summary} tabIndex={-1} role="status" className="mt-3 text-sm text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring">{savedCount} von {rows.length} Originalen gespeichert oder bereits vorhanden · nicht gebucht</p>
@@ -104,8 +124,11 @@ function IncomingUploadContent({ onUploaded, onOpen, onRefresh, onBusyChange }: 
       {savedCount > 0 && <Button variant="outline" disabled={busy} onClick={() => { onRefresh(); document.getElementById('incoming-list-heading')?.focus(); }}>Gespeicherte Belege prüfen</Button>}
       {!busy && <Button variant="ghost" onClick={() => { queue.clear(); setError(null); setNotice(null); input.current?.focus(); }}>Auswahl leeren</Button>}
     </>}
-    <p id="incoming-local-help" className="mt-3 text-xs text-muted-foreground">Nach Neuladen ungesendete Dateien erneut auswählen; gespeicherte Originale bleiben im Belegeingang.</p>
-    <details className="mt-2 text-xs text-muted-foreground"><summary className="min-h-11 cursor-pointer py-3">Dateigrenzen und lokale Auswahl</summary><p>JPG/PNG: 10 MB und 24 MP · PDF: 25 MB · XML: 8 MB. Dateien werden einzeln übertragen; fehlerhafte Dateien bleiben ungeprüft.</p><p className="mt-2">Die Auswahl bleibt nur hier im Arbeitsspeicher. Nach Neuladen, Abmelden oder Kontowechsel ungesendete Dateien erneut auswählen. Gespeicherte Originale finden Sie im Belegeingang wieder. Ein Abbruch macht keine Speicherung rückgängig.</p></details>
+    <details className="mt-2 text-xs text-muted-foreground">
+      <summary className="min-h-11 cursor-pointer py-3">Dateigrenzen und lokale Auswahl</summary>
+      <p>JPG/PNG bis 10 MB und 24 MP · PDF bis 25 MB · XML bis 8 MB</p>
+      <p className="mt-2">Nach Neuladen ungesendete Dateien erneut auswählen. Das gilt auch beim Abmelden und beim Kontowechsel. Gespeicherte Originale bleiben im Belegeingang.</p>
+    </details>
     {error && <p role="alert" className="mt-3 rounded-md bg-critical-surface p-3 text-sm text-critical-foreground">{error}</p>}
     {notice && <p role="status" className="mt-3 text-sm text-muted-foreground">{notice}</p>}
   </section>;

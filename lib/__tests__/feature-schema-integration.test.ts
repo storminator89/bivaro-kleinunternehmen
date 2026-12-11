@@ -28,6 +28,10 @@ beforeAll(async () => {
   await deleteBankMappingProfile(source, { id: tombstoneId, mutationId: randomUUID(), expectedRevision: 1 });
   await database.client.documentNumberingPolicy.create({ data: { userId: source, type: 'INVOICE', revision: 1, formatVersion: 1, prefix: 'BIV-', includeYear: false, sequenceWidth: 4, startSequence: 300, effectiveYear: 2026 } });
   await database.client.quoteCreateReceipt.create({ data: { userId: source, requestId, fingerprint: '1'.repeat(64), pdfSha256: '2'.repeat(64) } });
+  await database.client.invoiceEditorDraft.create({ data: {
+    userId: source, id: randomUUID(), revision: 1, lastMutationId: randomUUID(), activeSlot: source,
+    fields: { notes: 'Private working copy' },
+  } });
   const snapshot = await readBackupSnapshot(source);
   backup = { version: '3.0', data: snapshot.data, manifest: createBackupManifest({ sourceUserId: source, generatedAt: snapshot.info.endedAt, data: snapshot.data }) };
 }, 40_000);
@@ -37,7 +41,11 @@ describe('combined feature schema and real temporary SQLite restore', () => {
   it('accounts for every generated tenant/host model and preserves all four new collections across owners', async () => {
     expect(BACKUP_MODEL_COVERAGE.map(row => row.model).sort()).toEqual(Prisma.dmmf.datamodel.models.map(row => row.name).sort());
     expect(() => validateBackupManifest(backup.manifest, backup.data)).not.toThrow();
+    expect(backup.data).not.toHaveProperty('invoiceEditorDrafts');
+    expect(backup.manifest.modelCoverage).not.toContainEqual(expect.objectContaining({ model: 'InvoiceEditorDraft' }));
+    expect(() => validateBackupManifest(backup.manifest, { ...backup.data, invoiceEditorDrafts: [] })).toThrow(/Arbeitsentwürfe/u);
     const result = await restoreBackupData({ userId: target, backup, overwrite: false });
+    expect(await database.client.invoiceEditorDraft.count({ where: { userId: target } })).toBe(0);
     expect(result.bankMappingProfiles).toEqual({ imported: 2, skipped: 0 });
     expect(result.bankMappingProfileRevisions).toEqual({ imported: 3, skipped: 0 });
     expect(result.documentNumberingPolicies).toEqual({ imported: 1, skipped: 0 });

@@ -27,10 +27,14 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+    const expenseId = Number(id);
+    if (!Number.isSafeInteger(expenseId) || expenseId < 1) {
+      return NextResponse.json({ error: 'Ungültige ID' }, { status: 400 });
+    }
 
     // Ausgabe mit dem angegebenen ID abrufen
     const expense = await prisma.expense.findUnique({
-      where: { id: Number(id), userId },
+      where: { id: expenseId, userId },
       include: { manualRecordEvents: { where: { sequence: 1 }, select: { snapshot: true } }, purchaseDocument: { select: { userId: true, storedFileName: true, originalSha256: true, originalByteCount: true, mediaType: true, reviewStatus: true } } },
     });
 
@@ -114,9 +118,9 @@ export async function GET(request: NextRequest) {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
-    console.error('Fehler beim Laden des Belegs:', error);
+    console.error('Fehler beim Laden des Belegs:', error instanceof Error ? error.name : 'UnknownError');
     return NextResponse.json(
-      { error: 'Fehler beim Laden des Belegs: ' + (error instanceof Error ? error.message : String(error)) },
+      { error: 'Fehler beim Laden des Belegs' },
       { status: 500 }
     );
   }

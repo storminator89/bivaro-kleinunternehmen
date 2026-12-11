@@ -73,7 +73,7 @@ test('dirty receipt palette preflights customer/static/create/list/logout, saves
   await selectPalette(page, customer.name, customer.name);
   await expect(page).toHaveURL(sourceUrl); await chooser(page).getByRole('button', { name: 'Hier bleiben', exact: true }).click();
   await expect(await note(page)).toHaveValue(savedNote);
-  for (const [query, label] of [['Kunden', 'Kunden'], ['Neue Rechnung erstellen', 'Neue Rechnung erstellen Öffnet den Editor'], ['Abmelden', 'Abmelden']]) {
+  for (const [query, label] of [['Kunden', 'Kunden'], ['Neue Rechnung erstellen', 'Neue Rechnung erstellen Öffnet den Editor'], ['Beleg hinzufügen', 'Beleg hinzufügen'], ['Abmelden', 'Abmelden']]) {
     await selectPalette(page, query, label); await expect(page).toHaveURL(sourceUrl);
     await chooser(page).getByRole('button', { name: 'Hier bleiben', exact: true }).click(); await expect(await note(page)).toHaveValue(savedNote);
   }

@@ -8,7 +8,7 @@ import { e2eDatabasePath } from '../scripts/e2e-fixture.mjs';
 const password = 'SyntheticQueueOnly123!';
 const original = (name: string, marker = name) => ({ name, mimeType: 'application/xml', buffer: Buffer.from(`<SyntheticOriginal>${marker}</SyntheticOriginal>`) });
 const region = (page: Page) => page.locator('section[aria-labelledby="incoming-upload-heading"]');
-const picker = (page: Page) => page.getByLabel('Foto, PDF- oder XML-Original auswählen', { exact: true });
+const picker = (page: Page) => page.getByLabel('Dateien auswählen', { exact: true });
 async function user() {
   expect(process.env.DATABASE_URL).toBe(`file:${e2eDatabasePath()}`);
   return prisma.user.create({ data: { email: `queue-${randomUUID()}@example.test`, name: 'Synthetic queue', password: await hashPassword(password), role: 'USER' } });
@@ -64,10 +64,31 @@ test('bounded mixed selection, exact duplicate, unknown committed response and d
   await queue.getByRole('button', { name: 'Gespeicherten Beleg prüfen', exact: true }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(queue.getByRole('button', { name: 'Gespeicherten Beleg prüfen', exact: true }).first()).toBeFocused();
-  // Selecting a new local queue never sends it; reload drops unsent bytes, not archived originals.
-  await picker(page).setInputFiles([original('local-only.xml'), original('other-local.xml')]); expect(requests).toHaveLength(5);
+  // Dropping files fills the same local queue and still requires explicit upload.
+  const dropHandled = await picker(page).evaluate(node => {
+    const dataTransfer = new DataTransfer();
+    for (const name of ['local-only.xml', 'other-local.xml']) {
+      dataTransfer.items.add(new File(['<Synthetic/>'], name, { type: 'application/xml' }));
+    }
+    const options = { bubbles: true, cancelable: true, dataTransfer };
+    const dragOverHandled = !node.dispatchEvent(new DragEvent('dragover', options));
+    const dropAccepted = !node.dispatchEvent(new DragEvent('drop', options));
+    return dragOverHandled && dropAccepted;
+  });
+  expect(dropHandled).toBe(true);
+  await expect(queue.getByRole('listitem')).toHaveCount(2);
+  await expect(queue).toContainText('local-only.xml');
+  expect(requests).toHaveLength(5);
   expect(await page.evaluate(() => [...Object.values(localStorage), ...Object.values(sessionStorage)].some(value => value.includes('local-only.xml')))).toBe(false);
-  await page.reload();
+  await page.goto('/purchases?reviewStatus=ALL&upload=1');
+  const closeUpload = page.getByRole('button', { name: 'Upload ausblenden', exact: true });
+  await expect(closeUpload).toHaveAttribute('aria-expanded', 'true');
+  await expect(picker(page)).toBeVisible();
+  await expect(queue).toHaveCount(0);
+  await closeUpload.click();
+  await expect(page).toHaveURL(/\/purchases\?reviewStatus=ALL$/);
+  await expect(page.getByLabel('Prüfstatus', { exact: true })).toHaveValue('ALL');
+  await expect(picker(page)).toBeHidden();
   await page.getByRole('button', { name: 'Original hinzufügen', exact: true }).click();
   await expect(region(page).getByRole('list', { name: 'Upload-Warteschlange' })).toHaveCount(0);
   await expect(region(page)).toContainText('Nach Neuladen ungesendete Dateien erneut auswählen');

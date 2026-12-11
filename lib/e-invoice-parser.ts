@@ -1,8 +1,8 @@
 import { hasServiceBillingDraftMarker } from '@/lib/service-billing';
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFStream, PDFString } from 'pdf-lib';
 import { parseStringPromise } from 'xml2js';
-import zlib from 'zlib';
-import { MAX_XML_INPUT_BYTES, MAX_INVOICE_UPLOAD_BYTES, RequestBodyLimitError } from '@/lib/resource-limits';
+import { MAX_XML_INPUT_BYTES, RequestBodyLimitError } from '@/lib/resource-limits';
+
+export { extractEmbeddedEInvoiceXml } from '@/lib/server/embedded-e-invoice';
 
 type XmlObject = Record<string, unknown>;
 
@@ -94,11 +94,6 @@ export type EInvoiceExactDecimals = {
   chargeTotalAmount: string | null;
   allowanceTotalAmount: string | null;
   lineItems: Array<{ quantity: string | null; unitPrice: string | null; amount: string | null; taxRate: string | null }>;
-};
-
-type PdfAttachment = {
-  name: string;
-  data: Uint8Array;
 };
 
 const emptyParty: ParsedEInvoiceParty = {
@@ -553,89 +548,6 @@ function parseUblInvoice(root: unknown, rawXml: string, rootType: 'Invoice' | 'C
     sellerInfo,
     rawXml,
   };
-}
-
-function decodeXmlCandidate(data: Uint8Array): string | null {
-  try {
-    const text = new TextDecoder().decode(data);
-    return text.trim().startsWith('<') ? text : null;
-  } catch {
-    return null;
-  }
-}
-
-function inflateXmlCandidate(data: Uint8Array): string | null {
-  try {
-    const inflated = zlib.inflateSync(Buffer.from(data), { maxOutputLength: MAX_XML_INPUT_BYTES });
-    const text = new TextDecoder().decode(inflated);
-    return text.trim().startsWith('<') ? text : null;
-  } catch {
-    return null;
-  }
-}
-
-function gunzipXmlCandidate(data: Uint8Array): string | null {
-  try {
-    const gunzipped = zlib.gunzipSync(Buffer.from(data), { maxOutputLength: MAX_XML_INPUT_BYTES });
-    const text = new TextDecoder().decode(gunzipped);
-    return text.trim().startsWith('<') ? text : null;
-  } catch {
-    return null;
-  }
-}
-
-async function extractAttachments(pdfDoc: PDFDocument): Promise<PdfAttachment[]> {
-  const rawAttachments = (() => {
-    if (!pdfDoc.catalog.has(PDFName.of('Names'))) return [];
-    const names = pdfDoc.catalog.lookup(PDFName.of('Names'), PDFDict);
-
-    if (!names.has(PDFName.of('EmbeddedFiles'))) return [];
-    const embeddedFiles = names.lookup(PDFName.of('EmbeddedFiles'), PDFDict);
-
-    if (!embeddedFiles.has(PDFName.of('Names'))) return [];
-    const efNames = embeddedFiles.lookup(PDFName.of('Names'), PDFArray);
-
-    if (efNames.size() > 128) throw new RequestBodyLimitError('Zu viele PDF-Anhänge');
-    const attachments: { fileName: PDFHexString | PDFString; fileSpec: PDFDict }[] = [];
-    for (let idx = 0, len = efNames.size(); idx < len; idx += 2) {
-      const fileName = efNames.lookup(idx) as PDFHexString | PDFString;
-      const fileSpec = efNames.lookup(idx + 1, PDFDict);
-      attachments.push({ fileName, fileSpec });
-    }
-    return attachments;
-  })();
-
-  return rawAttachments.map(({ fileName, fileSpec }) => {
-    const stream = fileSpec.lookup(PDFName.of('EF'), PDFDict).lookup(PDFName.of('F'), PDFStream);
-    return {
-      name: fileName.decodeText(),
-      data: stream.getContents(),
-    };
-  });
-}
-
-export async function extractEmbeddedEInvoiceXml(pdfBuffer: Buffer): Promise<string | null> {
-  if (pdfBuffer.byteLength > MAX_INVOICE_UPLOAD_BYTES) throw new RequestBodyLimitError('PDF ist zu groß');
-  const pdfDoc = await PDFDocument.load(pdfBuffer, { ignoreEncryption: true });
-  const attachments = await extractAttachments(pdfDoc);
-  const candidates = attachments.filter(attachment => {
-    const name = attachment.name.toLowerCase();
-    return name.includes('zugferd') || name.includes('factur') || name.includes('xrechnung') || name.endsWith('.xml');
-  });
-
-  for (const attachment of candidates) {
-    if (attachment.data.byteLength > MAX_XML_INPUT_BYTES) continue;
-    const decoded = decodeXmlCandidate(attachment.data);
-    if (decoded) return decoded;
-
-    const inflated = inflateXmlCandidate(attachment.data);
-    if (inflated) return inflated;
-
-    const gunzipped = gunzipXmlCandidate(attachment.data);
-    if (gunzipped) return gunzipped;
-  }
-
-  return null;
 }
 
 function exactCiiDecimals(root: unknown): EInvoiceExactDecimals {

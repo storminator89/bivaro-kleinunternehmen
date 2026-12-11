@@ -5,8 +5,9 @@ export const metadata: Metadata = {
   title: "Neue Rechnung | Bivaro",
 };
 
-export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ draftId?: string }> }) {
-  const { draftId } = await searchParams;
-  const parsedId = Number(draftId);
-  return <InvoiceEditorPage key={draftId ?? "new"} draftId={draftId && Number.isSafeInteger(parsedId) && parsedId > 0 ? parsedId : undefined} />;
+export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ draftId?: string | string[]; resume?: string | string[] }> }) {
+  const { draftId, resume } = await searchParams;
+  const parsedId = typeof draftId === 'string' ? Number(draftId) : NaN;
+  const serviceDraftId = Number.isSafeInteger(parsedId) && parsedId > 0 ? parsedId : undefined;
+  return <InvoiceEditorPage draftId={serviceDraftId} resumeDraft={!serviceDraftId && resume === '1'} />;
 }

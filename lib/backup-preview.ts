@@ -10,7 +10,7 @@ import {
   validateBackupManifest,
   type BackupManifest,
 } from '@/lib/backup-manifest';
-import { validateBackupForRestore } from '@/lib/backup-restore';
+import { BackupValidationError, validateBackupForRestore } from '@/lib/backup-restore';
 
 export type BackupPreview = {
   version: string;
@@ -82,12 +82,12 @@ function countArray(data: Record<string, unknown>, key: string): number {
 
 export function createBackupPreview(backup: unknown): BackupPreview {
   if (!backup || typeof backup !== 'object') {
-    throw new Error('Ungültiges Backup-Format');
+    throw new BackupValidationError('Ungültiges Backup-Format');
   }
 
   const candidate = backup as BackupLike;
   if (typeof candidate.version !== 'string' || !candidate.data || typeof candidate.data !== 'object') {
-    throw new Error('Ungültiges Backup-Format');
+    throw new BackupValidationError('Ungültiges Backup-Format');
   }
 
   // Preview is the dry-run gate for restore. Keep this call before building

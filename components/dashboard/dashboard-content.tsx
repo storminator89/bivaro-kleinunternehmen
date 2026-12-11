@@ -49,6 +49,14 @@ import { buildEURCSVFromFreshSummary } from "@/lib/eur-csv-export";
 import { useInvoiceDetailSelection } from '@/hooks/use-invoice-detail-selection';
 import { useManualEntrySubmission } from '@/hooks/use-manual-entry-submission';
 import { manualEntryOutcome } from '@/lib/manual-entry-submission';
+import { invoiceListPaymentFilter } from '@/lib/invoice-list-payment-filter';
+
+const INITIAL_INVOICE_FILTERS = {
+  dateRange: 'all',
+  searchTerm: '',
+  sortBy: 'date',
+  sortOrder: 'desc',
+} as const satisfies Omit<FilterState['invoices'], 'paidStatus'>;
 
 export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQuoteCaptureEnabled?: boolean } = {}) {
   const { data: dashboardSession, status: dashboardSessionStatus } = useSession();
@@ -135,7 +143,7 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
   const [invoiceToCancel, setInvoiceToCancel] = useState<Invoice | null>(null);
 
   // Filter States
-  const [filters, setFilters] = useState<FilterState>({
+  const [filters, setFilters] = useState<Omit<FilterState, 'invoices'>>({
     expenses: {
       category: '',
       dateRange: 'all',
@@ -153,18 +161,27 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
       sortBy: 'date',
       sortOrder: 'desc',
     },
-    invoices: {
-      paidStatus: 'all',
-      dateRange: 'all',
-      searchTerm: '',
-      sortBy: 'date',
-      sortOrder: 'desc',
-    },
     quotes: {
       statusFilter: 'all',
       searchTerm: '',
     },
   });
+  const [invoiceFilterInputs, setInvoiceFilterInputs] = useState<Omit<FilterState['invoices'], 'paidStatus'>>(INITIAL_INVOICE_FILTERS);
+  const paidStatus = invoiceListPaymentFilter(searchParams.get('paidStatus'));
+  const invoiceFilters = { ...invoiceFilterInputs, paidStatus };
+  // Entering from the overview starts from the complete ledger, with the
+  // selected payment status supplied by the URL.
+  useEffect(() => {
+    if (!tabParam) setInvoiceFilterInputs(INITIAL_INVOICE_FILTERS);
+  }, [tabParam]);
+  function updateInvoiceFilters({ paidStatus: nextStatus, ...nextInputs }: FilterState['invoices']) {
+    setInvoiceFilterInputs(nextInputs);
+    if (nextStatus === paidStatus) return;
+    const url = new URL(window.location.href);
+    if (nextStatus === 'all') url.searchParams.delete('paidStatus');
+    else url.searchParams.set('paidStatus', nextStatus);
+    window.history.pushState(null, '', url);
+  }
 
   // Tab-Änderung
   const handleTabChange = (value: string) => {
@@ -303,7 +320,7 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
     refreshPaymentLists,
     loadQuotes,
   } = useDashboardData({
-    filters,
+    filters: { ...filters, invoices: invoiceFilters },
     quotesStatusFilter,
     quotesSearchTerm,
     activeTab: tabParam ? (activeTab as DashboardTab) : null,
@@ -1050,8 +1067,8 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
               onFileChange={handleFileChange}
               onFileUpload={handleFileUpload}
               onOpenCreateModal={() => router.push('/dashboard/invoices/new')}
-              filters={filters.invoices}
-              setFilters={(invoiceFilters) => setFilters({ ...filters, invoices: invoiceFilters })}
+              filters={invoiceFilters}
+              setFilters={updateInvoiceFilters}
               invoices={filteredInvoices}
               page={invoicesPage}
               pageSize={invoicesPageSize}

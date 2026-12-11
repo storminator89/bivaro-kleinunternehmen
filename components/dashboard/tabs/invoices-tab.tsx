@@ -276,7 +276,13 @@ export function InvoicesTab({
             <fieldset className={`min-w-0 space-y-2 ${styles.statusFilter}`}>
               <legend className="text-xs font-medium text-muted-foreground">Zahlungsstatus</legend>
               <div className={`filter-switch ${styles.statusSwitch}`} aria-label="Zahlungsstatus">
-                {([{ value: 'all', label: 'Alle' }, { value: 'unpaid', label: 'Offen' }, { value: 'partial', label: 'Teilbezahlt' }, { value: 'paid', label: 'Bezahlt' }] as const).map(option => (
+                {([
+                  { value: 'all', label: 'Alle' },
+                  { value: 'unpaid', label: 'Offen' },
+                  { value: 'partial', label: 'Teilbezahlt' },
+                  { value: 'paid', label: 'Bezahlt' },
+                  { value: 'review', label: 'Unklar' },
+                ] as const).map(option => (
                   <button key={option.value} type="button" className="filter-chip" aria-pressed={filters.paidStatus === option.value} onClick={() => setFilters({ ...filters, paidStatus: option.value })}>{option.label}</button>
                 ))}
               </div>

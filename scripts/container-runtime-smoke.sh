@@ -4,7 +4,7 @@ set -eu
 [ "$(id -u)" != 0 ]
 . /etc/os-release
 [ "$ID" = wolfi ]
-[ "$(node --version)" = v22.23.5 ]
+[ "$(node --version)" = v22.24.0 ]
 sh /app/scripts/assert-no-ghostscript.sh
 apk info -e openssl-3.6 openjdk-21-jre-headless util-linux-misc setpriv
 for package in curl libcurl mount; do

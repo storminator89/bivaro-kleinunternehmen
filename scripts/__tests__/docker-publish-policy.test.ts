@@ -54,7 +54,8 @@ describe('Docker moving-tag provenance', () => {
   it('keeps multiarch/security/cache/metadata and serializes every moving-tag publisher without cancellation', () => {
     expect(workflow).toContain('group: docker-publish-bivaro-kleinunternehmen\n  cancel-in-progress: false\n  queue: max');
     expect(workflow).toContain('platforms: linux/amd64,linux/arm64');
-    expect(workflow).toContain('contents: read\n      packages: write');
+    expect(workflow).toContain('permissions:\n      contents: read');
+    expect(workflow).not.toMatch(/^[ \t]+[\w-]+:[ \t]+write\b/m);
     expect(workflow).toContain('labels: ${{ steps.meta.outputs.labels }}');
     expect(workflow).toContain('cache-from: type=gha\n          cache-to: type=gha,mode=max');
     expect(workflow).toContain('tags: ${{ steps.tags.outputs.build-tags }}');

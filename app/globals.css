@@ -594,8 +594,8 @@
 .invoice-line-list { border-top: 1px solid var(--color-rule); padding-top: var(--space-lg); }
 .invoice-create-summary { min-width: 0; border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); box-shadow: var(--shadow-card); overflow: clip; }
 .invoice-total-hero { padding: var(--space-lg); background: var(--color-feature-surface); color: var(--color-feature-ink); }
-.invoice-total-hero > p, .invoice-total-hero > span { font-size: var(--text-xs); color: var(--color-feature-muted); }
-.invoice-total-hero h2 { margin-top: var(--space-lg); font-size: var(--text-sm); font-weight: 500; }
+.invoice-total-hero > span { font-size: var(--text-xs); color: var(--color-feature-muted); }
+.invoice-total-hero h2 { font-size: var(--text-sm); font-weight: 500; }
 .invoice-total-hero > div { margin-block: var(--space-sm); font-size: var(--text-4xl); font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .invoice-summary-body { display: grid; gap: var(--space-lg); padding: var(--space-lg); }
 .invoice-summary-body dl { display: grid; gap: var(--space-sm); font-size: var(--text-sm); }

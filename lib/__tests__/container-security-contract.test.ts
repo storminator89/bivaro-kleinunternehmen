@@ -4,12 +4,22 @@ import path from 'node:path';
 const root=path.resolve(import.meta.dirname,'../..');
 const read=(p:string)=>readFileSync(path.join(root,p),'utf8');
 describe('patched container compatibility gate',()=>{
+  it('excludes local credentials, private originals and test output from both build contexts',()=>{
+    for (const file of ['.dockerignore', 'Dockerfile.ai-browser.dockerignore']) {
+      const entries = read(file).split(/\r?\n/);
+      for (const excluded of ['public/uploads', 'data', '**/.env', '**/.env.*', '**/.aws', '**/.ssh', '**/.npmrc', '.codex', '.agents', 'playwright-report', 'test-results']) {
+        expect(entries, `${file} excludes ${excluded}`).toContain(excluded);
+      }
+    }
+  });
   it('pins the Wolfi runtime and preserves the official Node binary without Ghostscript',()=>{
     const docker=read('Dockerfile');
     expect(docker.match(/^FROM node:[^\r\n]+$/gm)).toEqual(['FROM node:22.23.5-trixie-slim AS base']);
     expect(docker).toMatch(/^FROM cgr\.dev\/chainguard\/wolfi-base@sha256:[a-f0-9]{64} AS runner$/m);
     expect(docker).toContain('COPY --from=base /usr/local/bin/node /usr/local/bin/node');
     expect(docker).toContain('apk upgrade --no-cache');
+    expect(docker).toContain("'openssl-4.0-libcrypto>=4.0.4-r0'");
+    expect(docker).toContain("'openssl-4.0-libssl>=4.0.4-r0'");
     expect(docker).toContain('/usr/bin/setpriv --help | grep -q -- --landlock-access');
     expect(docker).not.toMatch(/(?:apt-get install|apk add)[^\n]*\bghostscript\b/);
     expect(docker).toContain('COPY --from=builder /app/scripts/assert-no-ghostscript.sh');

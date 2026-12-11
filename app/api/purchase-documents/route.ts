@@ -6,6 +6,7 @@ import { detectPurchaseContainer } from '@/lib/purchase-documents/original';
 import { intakePurchaseDocument, listPurchaseDocuments, parseUploadRequestId } from '@/lib/purchase-documents/service';
 import { purchaseErrorResponse } from '@/lib/purchase-documents/http';
 import { withProcessingSlot } from '@/lib/processing-limit';
+import { acquireUploadProcessingSlot } from '@/lib/upload-processing-limit';
 import { PurchaseDocumentError } from '@/lib/purchase-documents/errors';
 
 export async function GET(request: NextRequest) {
@@ -13,8 +14,10 @@ export async function GET(request: NextRequest) {
   catch (error) { return purchaseErrorResponse(error); }
 }
 async function postHandler(request: NextRequest) {
+  let releaseUpload: (() => void) | undefined;
   try {
     const userId = await requireUserId();
+    releaseUpload = acquireUploadProcessingSlot();
     const body = await readRequestBodyWithinLimit(request, MAX_INVOICE_UPLOAD_BYTES + 128 * 1024);
     let form: FormData;
     try { form = await requestWithBody(request, body).formData(); }
@@ -31,5 +34,6 @@ async function postHandler(request: NextRequest) {
     const result = await intakePurchaseDocument({ userId, requestId, originalFileName: file.name, mediaType, bytes, ...(analysisModes.length === 1 ? { analysisMode: 'manual' as const } : {}) });
     return NextResponse.json(result, { status: result.replayed ? 200 : 201 });
   } catch (error) { return purchaseErrorResponse(error); }
+  finally { releaseUpload?.(); }
 }
 export const POST = protectMutation(postHandler);

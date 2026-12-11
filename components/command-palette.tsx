@@ -14,6 +14,7 @@ import { useTheme } from "next-themes";
 
 import { BivaroIcon, type BivaroIconName } from "@/components/brand/bivaro-icon";
 import { cn } from "@/lib/utils";
+import { CREATE_LINKS } from "@/lib/navigation";
 import { RECORD_SEARCH_GROUPS, RECORD_SEARCH_MAX_LENGTH, RECORD_SEARCH_MAX_PAGE, RECORD_SEARCH_MIN_LENGTH, recordSearchPages, sameRecordSearchPages, type RecordSearchPages, type RecordSearchType } from '@/lib/record-search/contract';
 import { startRecordSearch, type RecordSearchState } from '@/lib/record-search/client';
 import { useReviewNavigation } from '@/components/purchases/use-review-navigation';
@@ -45,16 +46,19 @@ const COMMANDS: CommandItem[] = [
   { id: "nav-purchases", label: "Belegeingang", group: "Navigation", icon: "nav-expenses", keywords: ["eingangsrechnung", "lieferant", "original", "upload"], action: ({ navigate }) => { navigate("/purchases"); } },
   { id: "nav-expenses", label: "Ausgaben", group: "Navigation", icon: "nav-expenses", keywords: ["beleg", "kosten"], action: ({ navigate }) => { navigate("/dashboard?tab=expenses"); } },
   { id: "nav-invoices", label: "Rechnungen", group: "Navigation", icon: "nav-invoices", action: ({ navigate }) => { navigate("/dashboard?tab=invoices"); } },
+  { id: "nav-service-plans", label: "Servicepläne", group: "Navigation", icon: "nav-reminders", keywords: ["wiederkehrend", "abrechnung"], action: ({ navigate }) => { navigate("/service-billing"); } },
   { id: "nav-cashbook", label: "Kassenbuch", group: "Navigation", icon: "nav-cashbook", action: ({ navigate }) => { navigate("/cashbook"); } },
   { id: "nav-reminders", label: "Mahnwesen", group: "Navigation", icon: "nav-reminders", action: ({ navigate }) => { navigate("/dashboard/reminders"); } },
   { id: "nav-tax", label: "Steuer-Simulation", group: "Navigation", icon: "nav-tax", keywords: ["einkommensteuer"], action: ({ navigate }) => { navigate("/steuer-simulation"); } },
   { id: "nav-customers", label: "Kunden", group: "Navigation", icon: "nav-customers", action: ({ navigate }) => { navigate("/customers"); } },
+  { id: "nav-catalog", label: "Artikel und Leistungen", group: "Navigation", icon: "nav-assets", keywords: ["katalog", "produkte"], action: ({ navigate }) => { navigate("/customers/articles"); } },
   { id: "nav-settings", label: "Einstellungen", group: "Navigation", icon: "nav-settings", action: ({ navigate }) => { navigate("/settings"); } },
   { id: "nav-users", label: "Benutzerverwaltung", group: "Navigation", icon: "nav-users", adminOnly: true, action: ({ navigate }) => { navigate("/users"); } },
 
   // Aktionen
-  { id: "action-new-invoice", label: "Neue Rechnung erstellen", hint: "Öffnet den Editor", group: "Aktionen", icon: "nav-invoices", keywords: ["create", "rechnung"], action: ({ navigate }) => { navigate("/dashboard/invoices/new"); } },
-  { id: "action-new-quote", label: "Neues Angebot erstellen", hint: "Öffnet den Editor", group: "Aktionen", icon: "nav-quotes", keywords: ["create", "angebot"], action: ({ navigate }) => { navigate("/dashboard/quotes/new"); } },
+  { id: "action-new-invoice", label: "Neue Rechnung erstellen", hint: "Öffnet den Editor", group: "Aktionen", icon: "nav-invoices", keywords: ["create", "rechnung"], action: ({ navigate }) => { navigate(CREATE_LINKS.invoice); } },
+  { id: "action-new-quote", label: "Neues Angebot erstellen", hint: "Öffnet den Editor", group: "Aktionen", icon: "nav-quotes", keywords: ["create", "angebot"], action: ({ navigate }) => { navigate(CREATE_LINKS.quote); } },
+  { id: "action-new-receipt", label: "Beleg hinzufügen", group: "Aktionen", icon: "nav-expenses", keywords: ["upload", "foto", "eingangsbeleg"], action: ({ navigate }) => { navigate(CREATE_LINKS.receipt); } },
   { id: "action-new-expense", label: "Neue Ausgabe erfassen", hint: "Fokussiert das Formular", group: "Aktionen", icon: "nav-expenses", keywords: ["beleg"], action: ({ navigate }) => { navigate("/dashboard?tab=expenses&new=1"); } },
   { id: "action-new-income", label: "Neue Einnahme erfassen", hint: "Fokussiert das Formular", group: "Aktionen", icon: "nav-incomes", action: ({ navigate }) => { navigate("/dashboard?tab=incomes&new=1"); } },
 

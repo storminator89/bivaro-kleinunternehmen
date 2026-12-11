@@ -3117,6 +3117,60 @@
       "/tmp/bivaro-audit-20261028-browser-discovery.log"
     ]
   },
+  "sevdeskInspiredUx20261211": {
+    "observedDate": "2026-12-11",
+    "worktree": "local_uncommitted",
+    "historicalTicketCountsUnchanged": true,
+    "tickets": [
+      {
+        "id": "BV-111",
+        "status": "partial",
+        "implemented": "Die Übersicht verlinkt den offenen Betrag und die Zahlungsklärung in vorgefilterte Rechnungslisten.",
+        "remaining": "Weitere Aufgaben- und Qualitätsansichten im Dashboard."
+      },
+      {
+        "id": "BV-070",
+        "status": "partial",
+        "implemented": "Auf breiten Bildschirmen zeigt die bestehende Belegprüfung Foto-Original und Prüffelder gemeinsam. Die Fotoansicht lässt sich vergrößern.",
+        "remaining": "Weitere Vorschauformate und übergreifende Abnahme des Belegpostfachs."
+      },
+      {
+        "id": "BV-112",
+        "status": "partial",
+        "implemented": "Gewöhnliche Rechnungen lassen sich ausdrücklich als Arbeitsentwurf speichern und fortsetzen. Die gespeicherte Revision schützt vor konkurrierendem Überschreiben. Der erfolgreiche Rechnungsschritt verbraucht den Entwurf in derselben Transaktion.",
+        "remaining": "Automatisches Speichern und Wiederherstellung auf einer anderen Installation."
+      },
+      {
+        "id": "BV-031",
+        "status": "partial",
+        "implemented": "Datensicherungen lassen Arbeitsentwürfe auf ihrer Installation. Zusammenführen erhält den vorhandenen Entwurf. Überschreiben wird bei einem aktiven Entwurf vor der Dateiverarbeitung und nochmals innerhalb der Transaktion abgelehnt.",
+        "remaining": "Fachlicher Restore-Drill und Freigabe des übergreifenden Restore-Tickets."
+      }
+    ],
+    "checks": {
+      "invoiceEditorBackend": { "suites": 3, "passed": 17, "overlapsCombined": true },
+      "backupAndRestore": { "suites": 3, "passed": 14, "freshIsolatedSqliteFixture": true, "overlapsCombined": true },
+      "localProductionBuild": "passed",
+      "typescript": "passed",
+      "eslint": "passed",
+      "combinedUnitAndDatabase": { "suites": 10, "passed": 105 },
+      "dashboardPaymentUnit": { "passed": 3 },
+      "targetedChromium": {
+        "passed": 8,
+        "scope": "Frisch eingerichteter Admin, Entwurfsspeicherung mit verlorener Antwort und Wiederholung, Wiederaufnahme des manuellen Zahlungsziels, XML-Erstellung und Verwerfen, Rechnungswiederholung, Sortierung, Zahlungsfilter, Belegprüfung mit Ausgabenfreigabe und Navigation."
+      },
+      "dashboardWordingFollowup": { "chromiumPassed": 1, "overlapsTargetedChromium": true }
+    },
+    "evidence": [
+      "docs/roadmap/sevdesk-vergleich-2026-12-11.md#umsetzung-mit-reverse-engineer-anything",
+      "lib/__tests__/invoice-editor-draft.test.ts",
+      "lib/__tests__/backup-restore-invariants.test.ts",
+      "lib/__tests__/feature-schema-integration.test.ts",
+      "e2e/invoice-editor-draft.spec.ts",
+      "e2e/invoice-payment-drilldown.spec.ts",
+      "e2e/receipt-review-drafts.spec.ts"
+    ]
+  },
   "testQualityReview20261028": {
     "observedAt": "2026-10-28",
     "status": "local_uncommitted_bounded_test_cleanup_verified",

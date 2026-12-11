@@ -10,7 +10,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { clearCorsCache } from '@/lib/api-auth';
+import { inTransaction } from '@/lib/db-transaction';
+import type { Prisma } from '@prisma/client';
+
+async function loadOrigins(db: Pick<Prisma.TransactionClient, 'settings'>, userId: string): Promise<string[]> {
+  const settings = await db.settings.findUnique({ where: { userId }, select: { allowedOrigins: true } });
+  try {
+    const origins: unknown = settings?.allowedOrigins ? JSON.parse(settings.allowedOrigins) : [];
+    return Array.isArray(origins) ? origins.filter((origin): origin is string => typeof origin === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 // URL-Validierung
 function isValidOrigin(origin: string): boolean {
@@ -48,25 +59,8 @@ export async function GET() {
       return NextResponse.json({ error: 'Nicht autorisiert' }, { status: 401 });
     }
 
-    const settings = await prisma.settings.findUnique({
-      where: { userId: session.user.id },
-      select: { allowedOrigins: true },
-    });
-
-    let origins: string[] = [];
-    if (settings?.allowedOrigins) {
-      try {
-        origins = JSON.parse(settings.allowedOrigins);
-        if (!Array.isArray(origins)) {
-          origins = [];
-        }
-      } catch {
-        origins = [];
-      }
-    }
-
     return NextResponse.json({
-      origins,
+      origins: await loadOrigins(prisma, session.user.id),
       defaultOrigins: ['http://localhost:3000', 'https://localhost:3000'],
       maxOrigins: 20,
     });
@@ -147,9 +141,6 @@ async function putHandler(request: NextRequest) {
       },
     });
 
-    // Cache invalidieren
-    clearCorsCache(session.user.id);
-
     return NextResponse.json({
       success: true,
       origins: validatedOrigins,
@@ -195,60 +186,32 @@ async function postHandler(request: NextRequest) {
 
     const normalizedOrigin = normalizeOrigin(trimmedOrigin);
 
-    // Aktuelle Origins laden
-    const settings = await prisma.settings.findUnique({
-      where: { userId: session.user.id },
-      select: { allowedOrigins: true },
-    });
-
-    let currentOrigins: string[] = [];
-    if (settings?.allowedOrigins) {
-      try {
-        currentOrigins = JSON.parse(settings.allowedOrigins);
-        if (!Array.isArray(currentOrigins)) {
-          currentOrigins = [];
-        }
-      } catch {
-        currentOrigins = [];
+    const userId = session.user.id;
+    return await inTransaction(async (tx) => {
+      const currentOrigins = await loadOrigins(tx, userId);
+      if (currentOrigins.includes(normalizedOrigin)) {
+        return NextResponse.json({ error: 'Diese Origin ist bereits hinzugefügt' }, { status: 409 });
       }
-    }
+      if (currentOrigins.length >= 20) {
+        return NextResponse.json(
+          { error: 'Maximal 20 Origins erlaubt. Bitte entfernen Sie zuerst eine bestehende Origin.' },
+          { status: 400 },
+        );
+      }
+      const origins = [...currentOrigins, normalizedOrigin];
+      const allowedOrigins = JSON.stringify(origins);
+      await tx.settings.upsert({
+        where: { userId },
+        update: { allowedOrigins },
+        create: { userId, allowedOrigins },
+      });
 
-    // Prüfen ob Origin bereits existiert
-    if (currentOrigins.includes(normalizedOrigin)) {
-      return NextResponse.json(
-        { error: 'Diese Origin ist bereits hinzugefügt' },
-        { status: 409 }
-      );
-    }
-
-    // Maximal 20 Origins erlaubt
-    if (currentOrigins.length >= 20) {
-      return NextResponse.json(
-        { error: 'Maximal 20 Origins erlaubt. Bitte entfernen Sie zuerst eine bestehende Origin.' },
-        { status: 400 }
-      );
-    }
-
-    // Neue Origin hinzufügen
-    currentOrigins.push(normalizedOrigin);
-
-    await prisma.settings.upsert({
-      where: { userId: session.user.id },
-      update: { allowedOrigins: JSON.stringify(currentOrigins) },
-      create: {
-        userId: session.user.id,
-        allowedOrigins: JSON.stringify(currentOrigins),
-      },
-    });
-
-    // Cache invalidieren
-    clearCorsCache(session.user.id);
-
-    return NextResponse.json({
-      success: true,
-      origin: normalizedOrigin,
-      origins: currentOrigins,
-      message: 'Origin erfolgreich hinzugefügt',
+      return NextResponse.json({
+        success: true,
+        origin: normalizedOrigin,
+        origins,
+        message: 'Origin erfolgreich hinzugefügt',
+      });
     });
   } catch (error) {
     console.error('Error adding CORS origin:', error);
@@ -277,46 +240,23 @@ async function deleteHandler(request: NextRequest) {
       );
     }
 
-    // Aktuelle Origins laden
-    const settings = await prisma.settings.findUnique({
-      where: { userId: session.user.id },
-      select: { allowedOrigins: true },
-    });
-
-    let currentOrigins: string[] = [];
-    if (settings?.allowedOrigins) {
-      try {
-        currentOrigins = JSON.parse(settings.allowedOrigins);
-        if (!Array.isArray(currentOrigins)) {
-          currentOrigins = [];
-        }
-      } catch {
-        currentOrigins = [];
+    const userId = session.user.id;
+    return await inTransaction(async (tx) => {
+      const currentOrigins = await loadOrigins(tx, userId);
+      const origins = currentOrigins.filter((value) => value !== origin);
+      if (origins.length === currentOrigins.length) {
+        return NextResponse.json({ error: 'Origin nicht gefunden' }, { status: 404 });
       }
-    }
+      await tx.settings.update({
+        where: { userId },
+        data: { allowedOrigins: JSON.stringify(origins) },
+      });
 
-    // Origin entfernen
-    const filteredOrigins = currentOrigins.filter((o) => o !== origin);
-
-    if (filteredOrigins.length === currentOrigins.length) {
-      return NextResponse.json(
-        { error: 'Origin nicht gefunden' },
-        { status: 404 }
-      );
-    }
-
-    await prisma.settings.update({
-      where: { userId: session.user.id },
-      data: { allowedOrigins: JSON.stringify(filteredOrigins) },
-    });
-
-    // Cache invalidieren
-    clearCorsCache(session.user.id);
-
-    return NextResponse.json({
-      success: true,
-      origins: filteredOrigins,
-      message: 'Origin erfolgreich entfernt',
+      return NextResponse.json({
+        success: true,
+        origins,
+        message: 'Origin erfolgreich entfernt',
+      });
     });
   } catch (error) {
     console.error('Error removing CORS origin:', error);

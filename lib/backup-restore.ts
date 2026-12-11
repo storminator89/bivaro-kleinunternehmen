@@ -917,6 +917,7 @@ export function validateBackupForRestore(backup: unknown): ValidatedBackup {
   if (version !== LEGACY_BACKUP_VERSION && version !== CURRENT_BACKUP_VERSION) throw new BackupValidationError(`Nicht unterstützte Backup-Version ${version}`);
   const data = asRecord(root.data, 'Backup-Daten');
   if (data.emailOutbox !== undefined || data.emailOutboxAttempts !== undefined) throw new BackupValidationError('Versandaufträge und Versuchshistorie dürfen nicht importiert oder reaktiviert werden.');
+  if (Object.hasOwn(data, 'invoiceEditorDrafts')) throw new BackupValidationError('Arbeitsentwürfe für Rechnungen können nicht aus einem Backup übernommen werden.');
   let manifest: BackupManifest | undefined;
   const warnings: string[] = [];
   if (version === CURRENT_BACKUP_VERSION) {
@@ -1297,6 +1298,11 @@ async function validateProjectTimeOverwrite(tx: Prisma.TransactionClient, userId
   }
 }
 
+async function assertNoActiveInvoiceEditorDraft(client: Pick<Prisma.TransactionClient, 'invoiceEditorDraft'>, userId: string): Promise<void> {
+  const activeDraft = await client.invoiceEditorDraft.findUnique({ where: { activeSlot: userId }, select: { id: true } });
+  if (activeDraft) throw new BackupValidationError('Ein Rechnungsentwurf ist gespeichert. Bitte zusammenführen oder den Entwurf vor dem Überschreiben abschließen oder verwerfen.');
+}
+
 function parseObject(value: unknown): Record<string, unknown> | null {
   if (typeof value !== 'string') return null;
   try {
@@ -1466,6 +1472,7 @@ function quoteRestoreValidation(error: unknown): BackupValidationError {
 export async function restoreBackupData(options: RestoreOptions): Promise<RestoreResult> {
   const { userId, overwrite, resolveFile } = options;
   const { data, manifest, warnings: validationWarnings } = validateBackupForRestore(options.backup);
+  if (overwrite) await assertNoActiveInvoiceEditorDraft(prisma, userId);
   const manualEvents = manualRecordEventsFromBackup(data, manifest?.schemaVersion);
   const result = resultTemplate(overwrite);
   result.warnings.push(...validationWarnings);
@@ -1704,6 +1711,7 @@ export async function restoreBackupData(options: RestoreOptions): Promise<Restor
     if (sourceLogo) await stageFile('logo', sourceLogo, sourceLogo);
 
     await prisma.$transaction(async (tx) => {
+      if (overwrite) await assertNoActiveInvoiceEditorDraft(tx, userId);
       // Close/replay/import before any ordinary source-row mutation. The exact
       // preflight repeats here and mandatory financial audit remains in SAME tx.
       try {

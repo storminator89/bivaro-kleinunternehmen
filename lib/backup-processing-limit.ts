@@ -1,18 +1,20 @@
 import { ProcessingCapacityError } from '@/lib/processing-limit';
 
-let active = false;
+declare global {
+  var bivaroBackupProcessingActive: boolean | undefined;
+}
 
-/** Reserve before reading bodies; do not queue callbacks retaining backups.
+/** Reserve before reading request bodies or loading export snapshots.
  * Separate from document slots so nested photo validation can acquire its own.
- * Per-process bound: replicas each maintain their own capacity.
+ * Shared by route bundles in the same process. Replicas have separate capacity.
  */
 export function acquireBackupProcessingSlot(): () => void {
-  if (active) throw new ProcessingCapacityError();
-  active = true;
+  if (globalThis.bivaroBackupProcessingActive) throw new ProcessingCapacityError();
+  globalThis.bivaroBackupProcessingActive = true;
   let released = false;
   return () => {
     if (released) return;
     released = true;
-    active = false;
+    globalThis.bivaroBackupProcessingActive = false;
   };
 }

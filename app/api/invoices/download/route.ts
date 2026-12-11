@@ -29,9 +29,13 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+    const invoiceId = Number(id);
+    if (!Number.isSafeInteger(invoiceId) || invoiceId < 1) {
+      return NextResponse.json({ error: 'Ungültige ID' }, { status: 400 });
+    }
 
     const invoice = await prisma.invoice.findUnique({
-      where: { id: Number(id), userId },
+      where: { id: invoiceId, userId },
     });
 
     if (!invoice) {
@@ -98,9 +102,9 @@ export async function GET(request: NextRequest) {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
-    console.error('Fehler beim Herunterladen der Rechnung:', error);
+    console.error('Fehler beim Herunterladen der Rechnung:', error instanceof Error ? error.name : 'UnknownError');
     return NextResponse.json(
-      { error: 'Fehler beim Herunterladen der Rechnung: ' + (error instanceof Error ? error.message : String(error)) },
+      { error: 'Fehler beim Herunterladen der Rechnung' },
       { status: 500 }
     );
   }

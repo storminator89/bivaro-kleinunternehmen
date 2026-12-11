@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestDatabase } from './helpers/database';
 import { createBackupPreview } from '@/lib/backup-preview';
@@ -29,6 +31,45 @@ function paidMismatchBackup() {
 }
 
 describe('BV031 restore domain invariants', () => {
+  it('keeps target editor drafts through merge, blocks active overwrite and retains replay protection', async () => {
+    const userId = 'bv031-draft-owner';
+    await database.client.user.create({ data: { id: userId, email: `${userId}@example.test`, password: 'fixture' } });
+    const customer = await database.client.customer.create({ data: { userId, name: 'Local customer' } });
+    const id = randomUUID();
+    const draft = await database.client.invoiceEditorDraft.create({ data: {
+      userId, id, revision: 1, lastMutationId: randomUUID(), activeSlot: userId,
+      fields: { customerId: customer.id, notes: 'Private working copy' },
+    } });
+    const candidate = backup({ customers: [{ id: customer.id, name: 'Backup customer' }] });
+    await expect(restoreBackupData({ userId, overwrite: true, backup: candidate })).rejects.toThrow(/Rechnungsentwurf/u);
+
+    // Let the preflight see a free slot, as if the draft appeared during staging.
+    // The real SQLite transaction still sees the active draft and must abort.
+    const preflight = vi.spyOn(database.client.invoiceEditorDraft, 'findUnique').mockResolvedValueOnce(null);
+    try {
+      await expect(restoreBackupData({ userId, overwrite: true, backup: candidate })).rejects.toThrow(/Rechnungsentwurf/u);
+      expect(preflight).toHaveBeenCalledOnce();
+    } finally {
+      preflight.mockRestore();
+    }
+
+    expect(await database.client.customer.findUnique({ where: { id: customer.id } })).toEqual(customer);
+    await expect(restoreBackupData({ userId, overwrite: false, backup: candidate })).resolves.toMatchObject({ customers: { imported: 1 } });
+    expect(await database.client.invoiceEditorDraft.findUnique({ where: { activeSlot: userId } })).toEqual(draft);
+
+    const identity = { userId_id: { userId, id } };
+    const discarded = await database.client.invoiceEditorDraft.update({
+      where: identity,
+      data: { activeSlot: null, fields: Prisma.DbNull, lastMutationId: null, terminalState: 'DISCARDED', revision: { increment: 1 } },
+    });
+    await expect(restoreBackupData({ userId, overwrite: true, backup: candidate })).resolves.toMatchObject({ customers: { imported: 1 } });
+    expect(await database.client.invoiceEditorDraft.findUnique({ where: identity })).toEqual(discarded);
+  });
+
+  it('rejects attempts to import private editor drafts from a legacy backup', () => {
+    expect(() => createBackupPreview(backup({ invoiceEditorDrafts: [] }))).toThrow(/Arbeitsentwürfe/u);
+  });
+
   it('uses the same paid invoice amount check in preview and commit', async () => {
     const candidate = paidMismatchBackup();
     expect(() => createBackupPreview(candidate)).toThrow(BackupValidationError);

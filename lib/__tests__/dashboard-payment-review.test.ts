@@ -17,13 +17,16 @@ describe('ambiguous outstanding invoice dashboard subtotal', () => {
     const html = renderToStaticMarkup(createElement(DashboardHeader, { data: { ...data, openInvoicesReviewRequired: 2 } }));
     expect(html).toContain('Bestätigter offener Teilbetrag');
     expect(html).toContain('role="status"');
-    expect(html).toContain('Rechnungen mit ungeklärtem Zahlungsstand sind');
-    expect(html).toContain('der gesamte offene Betrag ist noch unbekannt');
+    expect(html).toContain('2 Rechnungen mit unklarem Zahlungsstand fehlen im offenen Betrag.');
+    expect(html).toContain('Gesamter offener Betrag unbekannt.');
+    expect(html).toContain('href="/dashboard?tab=invoices&amp;paidStatus=review"');
     expect(html).toContain('aria-label="Offene Rechnungen: 0,00');
   });
   it('retains the normal exact total without a review warning when all balances are known', () => {
     const html = renderToStaticMarkup(createElement(DashboardHeader, { data: { ...data, openInvoices: 80 } }));
     expect(html).toContain('Aktuell ausstehender Betrag');
-    expect(html).not.toContain('der gesamte offene Betrag ist noch unbekannt');
+    expect(html).toContain('href="/dashboard?tab=invoices&amp;paidStatus=unpaid"');
+    expect(html).not.toContain('Gesamter offener Betrag unbekannt.');
+    expect(html).not.toContain('paidStatus=review');
   });
 });

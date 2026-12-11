@@ -27,6 +27,14 @@ const IFRAME_ALLOWED_HEADERS = BASE_SECURITY_HEADERS.map((h) =>
   h.key === "X-Frame-Options" ? { ...h, value: "SAMEORIGIN" } : h,
 );
 
+const PDF_LIB_RUNTIME_FILES = [
+  './node_modules/pdf-lib/**/*', './node_modules/@pdf-lib/**/*',
+  './node_modules/pako/**/*', './node_modules/tslib/**/*',
+];
+const EMBEDDED_INVOICE_WORKER_FILES = [
+  './scripts/foreign-pdf/extract-invoice-xml.mjs', ...PDF_LIB_RUNTIME_FILES,
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -37,12 +45,12 @@ const nextConfig: NextConfig = {
     '/api/pdfa3': [
       './scripts/foreign-pdf/*.mjs',
       './scripts/foreign-pdf/*.bpf',
-      './node_modules/pdf-lib/**/*',
-      './node_modules/@pdf-lib/**/*',
-      './node_modules/pako/**/*',
-      './node_modules/tslib/**/*',
+      ...PDF_LIB_RUNTIME_FILES,
       './node_modules/sax/**/*',
     ],
+    '/api/invoices/upload': EMBEDDED_INVOICE_WORKER_FILES,
+    '/api/v1/invoices/upload': EMBEDDED_INVOICE_WORKER_FILES,
+    '/api/purchase-documents{,/**}': EMBEDDED_INVOICE_WORKER_FILES,
     '/api/invoices/render': [
       './node_modules/pdfkit/js/data/**/*',
       './node_modules/pdfkit/js/standard-fonts/**/*',

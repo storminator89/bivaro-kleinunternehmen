@@ -2,6 +2,9 @@
 export const FOCUSED_SPECS = {
   'e2e/invoice-list-sorting.spec.ts': ['invoice list sorts the complete ledger, continues palette sorting and explains denied deletion'],
   'e2e/invoice-http-request-id.spec.ts': ['HTTP-compatible invoice identity survives a lost save response without duplicate issuance'],
+  'e2e/invoice-editor-draft.spec.ts': ['ordinary invoice draft survives reload and is consumed by XML creation'],
+  'e2e/invoice-payment-drilldown.spec.ts': ['overview payment links open the right invoices and keep status filters in browser history'],
+  'e2e/receipt-review-drafts.spec.ts': ['mobile photo intake, retry, explicit draft, reload, search return and full-original export stay unposted'],
   'e2e/mcp-access.spec.ts': ['LAN agent access defaults to read-only, scopes writes explicitly and revokes immediately'],
   'e2e/feature-backup-roundtrip.spec.ts': ['real backup endpoints remap feature histories, preserve legacy high-water marks and reject conflicts atomically'],
   'e2e/public-help-fragments.spec.ts': [],
@@ -49,6 +52,8 @@ export const FOCUSED_SPECS = {
     'two real tabs produce 409, unknown committed response is read before retry, and delayed save preserves newer keyboard edits',
   ],
   'e2e/ux-progressive-disclosure.spec.ts': ['progressive UX keeps keyboard navigation, active history and setup/editor/handoff intent clear at desktop and mobile'],
+  'e2e/incoming-upload-queue.spec.ts': ['bounded mixed selection, exact duplicate, unknown committed response and deliberate stable retry stay unposted'],
+  'e2e/incoming-review-cross-navigation.spec.ts': ['dirty receipt palette preflights customer/static/create/list/logout, saves before another receipt and discards before customer Back'],
   'e2e/quote-rounding.spec.ts': [
     'zero-tax half-cent quote keeps displayed, saved and downloaded PDF totals at 10.02 EUR',
     '19-percent half-cent quote keeps displayed, saved and downloaded PDF totals at 11.92 EUR',
@@ -161,7 +166,19 @@ const reviewedJourneyContracts = {
   'e2e/api-key-list-read.spec.ts': ['lib/__tests__/api-key-list-read-state.test.ts', 'scripts/e2e-fixture.mjs', 'scripts/run-e2e.mjs', 'playwright.config.ts', 'e2e/helpers/synthetic-login.ts', 'focused-e2e/core.spec.ts'],
   'e2e/cashbook-loading.spec.ts': ['lib/__tests__/cashbook-view-regressions.test.ts', 'scripts/e2e-fixture.mjs', 'scripts/run-e2e.mjs', 'playwright.config.ts', 'e2e/helpers/synthetic-login.ts', 'focused-e2e/core.spec.ts'],
   'e2e/feature-backup-roundtrip.spec.ts': ['scripts/e2e-fixture.mjs', 'scripts/run-e2e.mjs', 'playwright.config.ts', 'focused-e2e/core.spec.ts', 'e2e/helpers/synthetic-login.ts'],
+  'e2e/invoice-editor-draft.spec.ts': ['lib/__tests__/invoice-editor-draft.test.ts', 'lib/__tests__/backup-restore-invariants.test.ts', 'scripts/e2e-fixture.mjs'],
 };
+const invoiceEditorDraftSources = new Set([
+  'app/dashboard/invoices/new/page.tsx', 'components/dashboard/editors/invoice-editor-page.tsx',
+  'components/dashboard/create-invoice-modal.tsx', 'app/api/invoice-editor-draft/route.ts', 'app/api/invoices/upload/route.ts',
+  'lib/invoice-editor-draft.ts', 'prisma/schema.prisma', 'prisma/migrations/20261027090000_add_invoice_editor_draft/migration.sql',
+  'lib/backup-manifest.ts', 'lib/backup-restore.ts', 'app/api/backup/preview/route.ts', 'app/api/backup/full/preview/route.ts',
+]);
+const invoicePaymentDrilldownSources = new Set([
+  'components/dashboard/dashboard-header.tsx', 'components/dashboard/dashboard-content.tsx',
+  'components/dashboard/tabs/invoices-tab.tsx', 'components/dashboard/tabs/invoice-workspace.module.css',
+  'lib/invoice-list-payment-filter.ts', 'lib/server/invoice-list.ts', 'lib/record-search/list-contract.ts',
+]);
 // Exact quote editor monetary contract, not an exemption for quote APIs,
 // invoice calculation or historical originals. Missing evidence fails closed.
 const quoteRoundingSources = new Set(['components/dashboard/editors/quote-editor.tsx', 'e2e/quote-rounding.spec.ts']);
@@ -193,6 +210,10 @@ const affectedUxJourneys = {
   'components/public-accounting/pilot-demo.module.css': ['e2e/public-pilot-demo.spec.ts'],
   'lib/pilot-demo.ts': ['e2e/public-pilot-demo.spec.ts'],
   'lib/navigation.ts': ['e2e/ux-progressive-disclosure.spec.ts'],
+  'components/navigation/nav-links.tsx': ['e2e/ux-progressive-disclosure.spec.ts'],
+  'components/navigation/quick-create-menu.tsx': ['e2e/ux-progressive-disclosure.spec.ts'],
+  'components/command-palette.tsx': ['e2e/incoming-review-cross-navigation.spec.ts'],
+  'components/purchases/incoming-upload.tsx': ['e2e/incoming-upload-queue.spec.ts', 'e2e/manual-photo-expense.spec.ts'],
   'components/dashboard/tabs/invoices-tab.tsx': ['e2e/partial-payments.spec.ts', 'e2e/ux-progressive-disclosure.spec.ts'],
   'components/purchases/document-workspace.module.css': ['e2e/manual-photo-expense.spec.ts', 'e2e/supplier-tasks.spec.ts', 'e2e/ux-progressive-disclosure.spec.ts'],
   'components/purchases/incoming-document-review.tsx': ['e2e/manual-photo-expense.spec.ts', 'e2e/supplier-tasks.spec.ts', 'e2e/ux-progressive-disclosure.spec.ts'],
@@ -255,6 +276,9 @@ export function selectFocusedBrowser(paths, exists = () => true) {
   const mcpPacket = paths.some(source => mcpRuntimeSources.has(source));
   const quoteReleaseFoundation = paths.some(source => quoteReleaseFoundationMarkers.has(source));
   const invoiceSortPacket = paths.includes('e2e/invoice-list-sorting.spec.ts');
+  const invoiceEditorDraftPacket = paths.includes('lib/__tests__/invoice-editor-draft.test.ts');
+  const paymentDrilldownPacket = paths.includes('e2e/invoice-payment-drilldown.spec.ts');
+  const receiptPhotoLayoutPacket = paths.includes('e2e/receipt-review-drafts.spec.ts');
   const calendarAuditPacket = paths.includes('lib/__tests__/ledger-calendar-boundaries.test.ts');
   const keyValidationPacket = paths.includes('lib/__tests__/mcp-access-keys.test.ts');
   const logoValidationPacket = paths.includes('lib/__tests__/logo-upload-validation.test.ts');
@@ -295,6 +319,16 @@ export function selectFocusedBrowser(paths, exists = () => true) {
   ];
   for (const source of [...new Set(paths)]) {
     if (!code(source)) continue;
+    const invoiceEditorDraft = invoiceEditorDraftPacket && invoiceEditorDraftSources.has(source);
+    const invoicePaymentDrilldown = paymentDrilldownPacket && invoicePaymentDrilldownSources.has(source);
+    if (invoiceEditorDraft) {
+      add('e2e/invoice-editor-draft.spec.ts', true, source);
+      if (source === 'app/api/invoices/upload/route.ts') add('e2e/invoice-http-request-id.spec.ts', true, source);
+    }
+    if (invoicePaymentDrilldown) add('e2e/invoice-payment-drilldown.spec.ts', true, source);
+    if (receiptPhotoLayoutPacket && ['components/purchases/document-workspace.module.css', 'components/purchases/incoming-document-review.tsx'].includes(source)) {
+      add('e2e/receipt-review-drafts.spec.ts', true, source);
+    }
     const invoiceSort = source === 'e2e/invoice-list-sorting.spec.ts' || (invoiceSortPacket && invoiceSortSources.has(source));
     if (invoiceSort) {
       if (!invoiceSortContracts.every(file => exists(file))) unknownCritical.add(source);
@@ -362,7 +396,7 @@ export function selectFocusedBrowser(paths, exists = () => true) {
     if (ownJourney) { add(ownJourney.spec, true, source); continue; }
     const packet = packets.find(value => value.paths.includes(source) || value.spec === source);
     if (packet) { add(packet.spec, true, source); continue; }
-    let mapped = knownInfrastructure(source) || Boolean(affectedUx) || ownerVersion;
+    let mapped = knownInfrastructure(source) || Boolean(affectedUx) || ownerVersion || invoiceEditorDraft || invoicePaymentDrilldown;
     if (Object.hasOwn(FOCUSED_SPECS, source)) { add(source, true, source); mapped = true; }
     if (/^(?:app\/(?:help|page\.tsx)|components\/(?:public\/|public-accounting\/))/u.test(source)) {
       add('e2e/public-help-fragments.spec.ts', false, source);

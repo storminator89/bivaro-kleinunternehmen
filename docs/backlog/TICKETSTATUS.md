@@ -8,6 +8,21 @@ Historische Git-Basis: `0208c62f26ff60cf855dfef21e74e0ff6466e7c9`; keine Aussage
 
 Diese Übersicht enthält alle 160 Backlog-Tickets. Der Status ist der aktuelle Arbeitsstand dieser Welle und ersetzt weder die im Backlog offenen ACs noch fachliche, rechtliche oder produktive Freigaben. „Vorgeschlagen“ bedeutet ausdrücklich, dass in dieser Welle keine Umsetzung vorliegt. Architektur-Discovery ist separat von Produktimplementierung ausgewiesen.
 
+## Bedienungsrunde vom 11.12.2026
+
+Lokaler Arbeitsstand ohne Commit. Diese Runde setzt die Erkenntnisse zur Originalansicht, zu Zahlungsfiltern und zum Arbeitsentwurf aus der öffentlichen sevdesk-Produkttour um. Die 160 Ticketobjekte und Statussummen oben bleiben der historische Stand der damaligen Arbeitswelle. [Vergleich und REA-Nachweise](../roadmap/sevdesk-vergleich-2026-12-11.md#umsetzung-mit-reverse-engineer-anything)
+
+| Ticket | Teilumsetzung | Noch offen |
+|---|---|---|
+| BV-111 | Die Übersicht verlinkt den offenen Betrag und die Zahlungsklärung in vorgefilterte Rechnungslisten. | Weitere Aufgaben- und Qualitätsansichten im Dashboard. |
+| BV-070 | In der bestehenden Belegprüfung sind Foto-Original und Prüffelder auf breiten Bildschirmen gemeinsam sichtbar. Die Fotoansicht lässt sich vergrößern. | Weitere Vorschauformate und übergreifende Abnahme des Belegpostfachs. |
+| BV-112 | Gewöhnliche Rechnungen lassen sich ausdrücklich als Arbeitsentwurf speichern und fortsetzen. Die gespeicherte Revision schützt vor konkurrierendem Überschreiben. Der erfolgreiche Rechnungsschritt verbraucht den Entwurf in derselben Transaktion. | Automatisches Speichern und Wiederherstellung auf einer anderen Installation. |
+| BV-031 | Die Sicherung lässt Arbeitsentwürfe auf ihrer Installation. Zusammenführen erhält den vorhandenen Entwurf. Überschreiben wird bei einem aktiven Entwurf vor der Dateiverarbeitung und nochmals innerhalb der Transaktion abgelehnt. | Fachlicher Restore-Drill und Freigabe des übergreifenden Restore-Tickets. |
+
+Produktionsbuild, Typprüfung und ESLint bestanden lokal. In zehn gezielten Unit- und Datenbank-Suites bestanden **105 Tests**, zusätzlich **3 Dashboard-Zahlungstests**. Die Einzelprüfungen für die Entwurfsverwaltung (**17 Tests**) und die Datensicherung (**14 Tests**) überschneiden sich mit dem gezielten Lauf. Die Datensicherung wurde mit frischem isoliertem SQLite geprüft. Die Fälle decken auch parallele Änderungen vor dem Überschreiben und den Erhalt der Kennungen verworfener Entwürfe ab. [Backend-Test](../../lib/__tests__/invoice-editor-draft.test.ts) · [Restore-Regressionsprüfung](../../lib/__tests__/backup-restore-invariants.test.ts) · [Abdeckung der Datensicherung](../../lib/__tests__/feature-schema-integration.test.ts)
+
+**8 gezielte Chromium-Fälle** bestanden. Geprüft wurden ein frisch eingerichteter Admin, Speichern und Wiederholen nach verlorener Antwort, Wiederaufnahme mit manuellem Zahlungsziel, XML-Erstellung und Verwerfen, das erneute Anstoßen der Rechnungserstellung, Rechnungssortierung, Zahlungsfilter, Belegprüfung mit Ausgabenfreigabe und Navigation. Der Zahlungsfilter bestand nach der Präzisierung des Hinweises auf den unbekannten Gesamtbetrag erneut (**1/1 Wiederholung**). [Entwurfsablauf](../../e2e/invoice-editor-draft.spec.ts) · [Zahlungsfilter](../../e2e/invoice-payment-drilldown.spec.ts) · [Belegprüfung](../../e2e/receipt-review-drafts.spec.ts)
+
 ## Testqualitätsbereinigung vom 28.10.2026
 
 Separater lokaler uncommitted Wartungsschritt nach der Fehlerprüfung; **keine

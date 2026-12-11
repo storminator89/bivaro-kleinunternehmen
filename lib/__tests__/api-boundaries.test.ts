@@ -5,12 +5,14 @@ import { createTestDatabase } from './helpers/database';
 
 const state = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock('@/lib/prisma', () => ({ get prisma() { return state.client; } }));
+vi.mock('next-auth', () => ({ getServerSession: async () => ({ user: { id: 'api-fixture' } }) }));
 import { generateApiKey, handleCors, withApiAuth } from '@/lib/api-auth';
 import { hashRateLimitKey } from '@/lib/rate-limit';
 import { GET as getCustomers, OPTIONS as customerOptions, POST, PUT, DELETE } from '@/app/api/v1/customers/route';
 import { POST as createIncome, PUT as updateIncome, DELETE as deleteIncome } from '@/app/api/v1/incomes/route';
 import { POST as createExpense, PUT as updateExpense, DELETE as deleteExpense } from '@/app/api/v1/expenses/route';
 import { POST as rejectSettingsCreate, PUT as rejectSettingsUpdate, DELETE as rejectSettingsDelete } from '@/app/api/v1/settings/route';
+import { POST as addOrigin, DELETE as removeOrigin } from '@/app/api/cors-settings/route';
 
 let database: ReturnType<typeof createTestDatabase>;
 let key: string;
@@ -134,6 +136,40 @@ describe('external API boundaries', () => {
     expect(allowed.headers.get('access-control-allow-origin')).toBe('https://approved.example');
     expect(allowed.headers.get('vary')).toContain('Origin');
     expectCorsHeaders(allowed, 'https://approved.example');
+  });
+
+  it('immediately applies stored origin revocations on subsequent API requests', async () => {
+    const handler = vi.fn(async () => new Response('ok'));
+    const read = () => withApiAuth(request('/api/v1/customers', 'GET'), handler, { requiredScopes: ['read'] });
+    expect((await read()).status).toBe(200);
+    await database.client.settings.update({ where: { userId: 'api-fixture' }, data: { allowedOrigins: '[]' } });
+    try {
+      expect((await read()).status).toBe(403);
+      expect(handler).toHaveBeenCalledOnce();
+    } finally {
+      await database.client.settings.update({
+        where: { userId: 'api-fixture' }, data: { allowedOrigins: JSON.stringify(['https://approved.example']) },
+      });
+    }
+  });
+
+  it('retains a concurrent origin addition and revocation without restoring the revoked origin', async () => {
+    const path = 'http://localhost/api/cors-settings';
+    const revoked = 'https://approved.example';
+    const added = 'https://new.example';
+    try {
+      const responses = await Promise.all([
+        addOrigin(new NextRequest(path, { method: 'POST', body: JSON.stringify({ origin: added }) })),
+        removeOrigin(new NextRequest(`${path}?origin=${encodeURIComponent(revoked)}`, { method: 'DELETE' })),
+      ]);
+      expect(responses.map((response) => response.status)).toEqual([200, 200]);
+      const settings = await database.client.settings.findUniqueOrThrow({ where: { userId: 'api-fixture' } });
+      expect(JSON.parse(settings.allowedOrigins!)).toEqual([added]);
+    } finally {
+      await database.client.settings.update({
+        where: { userId: 'api-fixture' }, data: { allowedOrigins: JSON.stringify([revoked]) },
+      });
+    }
   });
 
   it('keeps centralized CORS headers on successful reads and handler validation errors', async () => {

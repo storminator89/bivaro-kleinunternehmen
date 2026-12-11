@@ -21,14 +21,14 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '22.23.5'
+          node-version: '22.24.0'
 
       - name: Install locked dependencies without lifecycle scripts
         run: npm ci --ignore-scripts
@@ -135,7 +135,7 @@ jobs:
 
       - name: Retain only synthetic own-invoice final-byte browser evidence
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: own-invoice-browser-final-bytes
           path: ${{ runner.temp }}/bivaro-own-invoice-browser
@@ -336,7 +336,7 @@ jobs:
         if: ${{ always() && steps.stage-visuals.outputs.ready == 'true' }}
         continue-on-error: true
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: user-workflows-synthetic-visuals
           path: ${{ steps.stage-visuals.outputs.directory }}
@@ -462,7 +462,7 @@ jobs:
         if: ${{ always() && steps.stage-cashflow-visuals.outputs.ready == 'true' }}
         continue-on-error: true
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cashflow-workspace-synthetic-visuals
           path: ${{ steps.stage-cashflow-visuals.outputs.directory }}
@@ -598,7 +598,7 @@ jobs:
         if: ${{ always() && steps.stage-catalog-inbox-visuals.outputs.ready == 'true' }}
         continue-on-error: true
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: catalog-inbox-workspace-synthetic-visuals
           path: ${{ steps.stage-catalog-inbox-visuals.outputs.directory }}
@@ -727,7 +727,7 @@ jobs:
         if: ${{ always() && steps.stage-feature-visuals.outputs.ready == 'true' }}
         continue-on-error: true
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: feature-package-synthetic-visuals
           path: ${{ steps.stage-feature-visuals.outputs.directory }}
@@ -878,7 +878,7 @@ jobs:
         if: ${{ always() && steps.stage-bank-billing-visuals.outputs.ready == 'true' }}
         continue-on-error: true
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bank-billing-workspace-synthetic-visuals
           path: ${{ steps.stage-bank-billing-visuals.outputs.directory }}
@@ -1043,7 +1043,7 @@ jobs:
         if: ${{ always() && steps.stage-reports-records-visuals.outputs.ready == 'true' }}
         continue-on-error: true
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: reports-records-workspace-synthetic-visuals
           path: ${{ steps.stage-reports-records-visuals.outputs.directory }}
@@ -1172,7 +1172,7 @@ jobs:
         id: upload-sidebar-flat-visuals
         if: ${{ always() && steps.stage-sidebar-flat-visuals.outputs.ready == 'true' }}
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sidebar-flat-icons-synthetic-visuals
           path: ${{ steps.stage-sidebar-flat-visuals.outputs.directory }}
@@ -1301,7 +1301,7 @@ jobs:
         id: upload-issues-59-130-visuals
         if: ${{ always() && steps.stage-issues-59-130-visuals.outputs.ready == 'true' }}
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: issues-59-130-synthetic-visuals
           path: ${{ steps.stage-issues-59-130-visuals.outputs.directory }}
@@ -1425,7 +1425,7 @@ jobs:
         id: upload-record-search-continuation-visuals
         if: ${{ always() && steps.stage-record-search-continuation-visuals.outputs.ready == 'true' }}
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: record-search-continuation-synthetic-visuals
           path: ${{ steps.stage-record-search-continuation-visuals.outputs.directory }}
@@ -1562,7 +1562,7 @@ jobs:
         id: upload-readme-coverage-visuals
         if: ${{ always() && steps.stage-readme-coverage-visuals.outputs.ready == 'true' }}
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: readme-coverage-synthetic-visuals
           path: ${{ steps.stage-readme-coverage-visuals.outputs.directory }}
@@ -1715,7 +1715,7 @@ jobs:
         id: upload-manual-financial-record-visuals
         if: ${{ always() && steps.stage-manual-financial-record-visuals.outputs.ready == 'true' }}
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: manual-financial-record-synthetic-visuals
           path: ${{ steps.stage-manual-financial-record-visuals.outputs.directory }}
@@ -1846,7 +1846,7 @@ jobs:
         id: upload-record-search-filtered-lists-visuals
         if: ${{ always() && steps.stage-record-search-filtered-lists-visuals.outputs.ready == 'true' }}
         timeout-minutes: 2
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: record-search-filtered-lists-synthetic-visuals
           path: ${{ steps.stage-record-search-filtered-lists-visuals.outputs.directory }}

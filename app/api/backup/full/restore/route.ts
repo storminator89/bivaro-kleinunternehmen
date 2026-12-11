@@ -47,7 +47,7 @@ async function postHandler(request: NextRequest) {
       if (error instanceof ZipResourceLimitError) throw error;
       return NextResponse.json({ error: 'Ungültiges JSON-Backup im ZIP' }, { status: 400 });
     }
-    if (backup.type !== 'full') {
+    if (backup?.type !== 'full') {
       return NextResponse.json({ error: 'Das ZIP-Backup enthält keinen vollständigen Export' }, { status: 400 });
     }
 
@@ -117,17 +117,12 @@ async function postHandler(request: NextRequest) {
     if (error instanceof RequestBodyLimitError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    const status = error instanceof BackupValidationError || error instanceof ZipResourceLimitError
-      ? 400
-      : 500;
-    console.error('Full restore error:', error);
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : 'Wiederherstellung fehlgeschlagen',
-        ...(error instanceof BackupValidationError ? { issues: error.issues, truncated: error.truncated } : {}),
-      },
-      { status },
-    );
+    if (error instanceof BackupValidationError) {
+      return NextResponse.json({ error: error.message, issues: error.issues, truncated: error.truncated }, { status: error.status });
+    }
+    if (error instanceof ZipResourceLimitError) return NextResponse.json({ error: error.message }, { status: 400 });
+    console.error('Full backup restore failed:', error instanceof Error ? error.name : 'UnknownError');
+    return NextResponse.json({ error: 'Wiederherstellung fehlgeschlagen' }, { status: 500 });
   } finally {
     release?.();
   }

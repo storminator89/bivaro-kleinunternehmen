@@ -15,11 +15,15 @@ import { findOwnedUploadedFile } from '@/lib/upload-ownership';
 import { auditSecurityEvent } from '@/lib/audit-log';
 import { createBackupManifest, CURRENT_BACKUP_VERSION, CURRENT_SCHEMA_VERSION } from '@/lib/backup-manifest';
 import { BackupFileConsistencyError, BackupFileSizeError, getBackupFileVersion, readBackupSnapshot, readStableBackupFile } from '@/lib/backup-snapshot';
+import { acquireBackupProcessingSlot } from '@/lib/backup-processing-limit';
+import { ProcessingCapacityError } from '@/lib/processing-limit';
 
 // GET: Export all user data as ZIP including files
 export async function GET() {
+  let release: (() => void) | undefined;
   try {
     const userId = await requireUserId();
+    release = acquireBackupProcessingSlot();
 
     const snapshot = await readBackupSnapshot(userId);
     const { data } = snapshot;
@@ -263,10 +267,13 @@ export async function GET() {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
+    if (error instanceof ProcessingCapacityError) return NextResponse.json({ error: error.message, code: 'PROCESSING_BUSY' }, { status: error.status, headers: { 'Retry-After': '1' } });
     if (error instanceof BackupFileSizeError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof BackupFileConsistencyError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof ZipResourceLimitError) return NextResponse.json({ error: error.message }, { status: 413 });
     console.error('Full backup error:', error);
     return NextResponse.json({ error: 'Vollständiges Backup fehlgeschlagen' }, { status: 500 });
+  } finally {
+    release?.();
   }
 }
