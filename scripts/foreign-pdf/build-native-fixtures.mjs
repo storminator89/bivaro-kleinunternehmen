@@ -62,7 +62,10 @@ for(const name of ['signature-dictionary','form','attachment','missing-font']){
   const doc=await PDFDocument.load(base,{updateMetadata:false});
   if(name==='signature-dictionary')doc.catalog.set(PDFName.of('Perms'),doc.context.obj({DocMDP:{Type:'Sig',ByteRange:[0,10,20,30],Contents:PDFString.of('synthetic-only-not-a-real-signature')}}));
   if(name==='form')doc.getForm().createTextField('synthetic-field');
-  if(name==='attachment')await doc.attach(new TextEncoder().encode('Existing attachment bytes must not be removed'),'original-note.txt');
+  if(name==='attachment'){
+    await doc.attach(new TextEncoder().encode('Existing attachment bytes must not be removed'),'original-note.txt');
+    await doc.attach(new TextEncoder().encode(normalized),'factur-x.xml',{mimeType:'text/xml'});
+  }
   if(name==='missing-font')for(const [,object]of doc.context.enumerateIndirectObjects())if(object instanceof PDFDict&&object.lookupMaybe(PDFName.of('Type'),PDFName)?.decodeText()==='FontDescriptor')for(const key of ['FontFile','FontFile2','FontFile3'])object.delete(PDFName.of(key));
   await writeFile(path.join(destination,`${name}.pdf`),await doc.save(),{flag:'wx'});
 }

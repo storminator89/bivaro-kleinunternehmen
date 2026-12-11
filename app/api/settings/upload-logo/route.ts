@@ -2,6 +2,8 @@ import { protectMutation } from '@/lib/request-security';
 import { NextResponse, NextRequest } from 'next/server';
 import path from 'path';
 import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/get-user-id';
+import { ProcessingCapacityError } from '@/lib/processing-limit';
+import { acquireUploadProcessingSlot } from '@/lib/upload-processing-limit';
 import { writeTenantFile } from '@/lib/upload-path';
 import {
   isRequestBodyWithinLimit,
@@ -15,6 +17,7 @@ import {
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 async function postHandler(request: NextRequest) {
+  let releaseUpload: (() => void) | undefined;
   try {
     // Authentication check
     const userId = await requireUserId();
@@ -22,6 +25,7 @@ async function postHandler(request: NextRequest) {
       return NextResponse.json({ error: 'Anfrage ist zu groß' }, { status: 413 });
     }
 
+    releaseUpload = acquireUploadProcessingSlot();
     const boundedBody = await readRequestBodyWithinLimit(request, MAX_LOGO_UPLOAD_BYTES + 128 * 1024);
     const formData = await requestWithBody(request, boundedBody).formData();
     const file = formData.get('file');
@@ -74,11 +78,16 @@ async function postHandler(request: NextRequest) {
     if (error instanceof RequestBodyLimitError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
+    if (error instanceof ProcessingCapacityError) {
+      return NextResponse.json({ error: error.message }, { status: error.status, headers: { 'Retry-After': '1' } });
+    }
     console.error('Fehler beim Hochladen des Logos:', error);
     return NextResponse.json(
       { error: 'Fehler beim Hochladen des Logos' },
       { status: 500 }
     );
+  } finally {
+    releaseUpload?.();
   }
 }
 

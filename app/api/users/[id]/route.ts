@@ -1,14 +1,14 @@
 import { protectMutation, MAX_API_JSON_BODY_BYTES } from '@/lib/request-security';
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { isValidEmail, sanitizeString, validatePassword } from "@/lib/security";
-import { isValidRole, UserRole } from "@/lib/auth";
+import { isValidRole } from "@/lib/auth";
 import {
   ForbiddenError,
   forbiddenResponse,
   requireAdminSession,
+  requireCurrentAdmin,
   UnauthorizedError,
   unauthorizedResponse,
 } from "@/lib/get-user-id";
@@ -18,11 +18,6 @@ import { inTransaction } from "@/lib/db-transaction";
 class UserNotFoundError extends Error {}
 class LastAdminError extends Error {}
 class DeactivatedUserError extends Error {}
-
-function parseRole(value: unknown, fallback: UserRole): UserRole | null {
-  if (value === undefined) return fallback;
-  return isValidRole(value) ? value : null;
-}
 
 function authErrorResponse(error: unknown) {
   if (error instanceof UnauthorizedError) return unauthorizedResponse();
@@ -48,21 +43,16 @@ async function patchHandler(
     const { user: actor } = await requireAdminSession();
     const { id } = await params;
     const body = await req.json();
-    const requestedEmail = body?.email;
+    const requestedRole: unknown = body?.role;
+    const requestedEmail: unknown = body?.email;
+    const requestedName: unknown = body?.name;
     const requestedPassword = typeof body?.password === "string" ? body.password : "";
 
-    const current = await prisma.user.findUnique({
-      where: { id },
-      select: userSelect,
-    });
-    if (!current) return new NextResponse("User not found", { status: 404 });
-    if (current.deactivatedAt) return new NextResponse("Deaktivierte Konten können nicht bearbeitet werden", { status: 409 });
-    if (!isValidRole(current.role)) return new NextResponse("Invalid role", { status: 500 });
+    if (requestedRole !== undefined && !isValidRole(requestedRole)) {
+      return new NextResponse("Invalid role", { status: 400 });
+    }
 
-    const nextRole = parseRole(body?.role, current.role);
-    if (!nextRole) return new NextResponse("Invalid role", { status: 400 });
-
-    let nextEmail = current.email;
+    let nextEmail: string | undefined;
     if (requestedEmail !== undefined) {
       if (typeof requestedEmail !== "string") {
         return new NextResponse("Invalid email", { status: 400 });
@@ -71,12 +61,12 @@ async function patchHandler(
       if (!isValidEmail(nextEmail)) return new NextResponse("Invalid email", { status: 400 });
     }
 
-    let nextName = current.name;
-    if (body?.name !== undefined) {
-      if (body.name !== null && typeof body.name !== "string") {
+    let nextName: string | null | undefined;
+    if (requestedName !== undefined) {
+      if (requestedName !== null && typeof requestedName !== "string") {
         return new NextResponse("Invalid name", { status: 400 });
       }
-      nextName = body.name === null ? null : sanitizeString(body.name, 100) || null;
+      nextName = requestedName === null ? null : sanitizeString(requestedName, 100) || null;
     }
 
     const passwordChanged = requestedPassword.length > 0;
@@ -87,15 +77,8 @@ async function patchHandler(
       }
     }
     const passwordHash = passwordChanged ? await hashPassword(requestedPassword) : undefined;
-    const roleChanged = current.role !== nextRole;
-    const emailChanged = current.email !== nextEmail;
-    const sessionMustBeRevoked = roleChanged || emailChanged || passwordChanged;
-
     const result = await inTransaction(async (tx) => {
-      const currentActor = await tx.user.findUnique({ where: { id: actor.id } });
-      if (!currentActor || currentActor.deactivatedAt || currentActor.role !== "ADMIN" || currentActor.sessionVersion !== actor.sessionVersion) {
-        throw new UnauthorizedError();
-      }
+      await requireCurrentAdmin(tx, actor);
       const target = await tx.user.findUnique({
         where: { id },
         select: userSelect,
@@ -104,26 +87,29 @@ async function patchHandler(
       if (target.deactivatedAt) throw new DeactivatedUserError();
       if (!isValidRole(target.role)) throw new Error("Invalid role");
 
-      if (target.role === "ADMIN" && nextRole !== "ADMIN") {
+      const roleChanged = requestedRole !== undefined && target.role !== requestedRole;
+      const emailChanged = nextEmail !== undefined && target.email !== nextEmail;
+      if (target.role === "ADMIN" && requestedRole === "USER") {
         const adminCount = await tx.user.count({ where: { role: "ADMIN", deactivatedAt: null } });
         if (adminCount <= 1) throw new LastAdminError();
       }
 
       const data: Prisma.UserUpdateInput = {
-        name: nextName,
-        email: nextEmail,
-        role: nextRole,
+        ...(nextName !== undefined && { name: nextName }),
+        ...(emailChanged && { email: nextEmail }),
+        ...(roleChanged && { role: requestedRole }),
       };
       if (passwordHash) data.password = passwordHash;
-      if (sessionMustBeRevoked) data.sessionVersion = { increment: 1 };
+      if (roleChanged || emailChanged || passwordChanged) data.sessionVersion = { increment: 1 };
 
       const updated = await tx.user.update({
         where: { id },
         data,
         select: userSelect,
       });
-      return { target, updated };
+      return { target, updated, roleChanged, emailChanged };
     });
+    const { roleChanged, emailChanged } = result;
 
     await auditUpdate(
       actor.id,
@@ -198,10 +184,7 @@ async function deleteHandler(
     await inTransaction(async (tx) => {
       // Recheck authorization inside the write transaction, including an
       // administrator deactivated while this request was being processed.
-      const currentActor = await tx.user.findUnique({ where: { id: actor.id } });
-      if (!currentActor || currentActor.deactivatedAt || currentActor.role !== "ADMIN" || currentActor.sessionVersion !== actor.sessionVersion) {
-        throw new UnauthorizedError();
-      }
+      await requireCurrentAdmin(tx, actor);
       const target = await tx.user.findUnique({
         where: { id },
         select: userSelect,

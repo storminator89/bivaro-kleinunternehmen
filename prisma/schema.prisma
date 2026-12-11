@@ -52,6 +52,7 @@ model User {
   expenses  Expense[]
   incomes   Income[]
   invoices  Invoice[]
+  invoiceEditorDrafts InvoiceEditorDraft[]
   customers Customer[]
   settings  Settings?
   annualBusinessContextRevisions AnnualBusinessContextRevision[]
@@ -209,6 +210,22 @@ model Invoice {
   @@index([userId, status])
   @@unique([userId, quoteCreateRequestId])
   @@unique([userId, id])
+}
+
+/// Private editor input. A terminal row retains only its identity and revision
+/// so delayed requests cannot reopen an issued or discarded draft.
+model InvoiceEditorDraft {
+  userId         String
+  id             String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeSlot     String?  @unique
+  fields         Json?
+  revision       Int
+  lastMutationId String?
+  terminalState  String?
+  updatedAt      DateTime @updatedAt
+
+  @@id([userId, id])
 }
 
 model Customer {

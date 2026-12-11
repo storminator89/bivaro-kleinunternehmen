@@ -1,0 +1,109 @@
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { hashPassword } from '../lib/password';
+import { prisma } from '../lib/prisma';
+import { e2eDatabasePath } from '../scripts/e2e-fixture.mjs';
+import { allocate } from './helpers/payment-adjustments';
+import { isolateSyntheticLoginIpBudget } from './helpers/synthetic-login';
+
+function paymentSnapshot(userId: string) {
+  const where = { userId };
+  return prisma.$transaction([
+    prisma.invoice.findMany({ where, orderBy: { id: 'asc' } }),
+    prisma.income.findMany({ where, orderBy: { id: 'asc' } }),
+    prisma.paymentJournalEvent.findMany({ where, orderBy: { id: 'asc' } }),
+    prisma.paymentOperation.findMany({ where, orderBy: { id: 'asc' } }),
+  ]);
+}
+
+test('overview payment links open the right invoices and keep status filters in browser history', async ({ page }, testInfo) => {
+  expect(process.env.DATABASE_URL).toBe(`file:${e2eDatabasePath()}`);
+  const password = 'SyntheticDrilldownPass123!';
+  const user = await prisma.user.create({
+    data: { email: `drilldown-${randomUUID()}@example.test`, name: 'Synthetic payment overview', password: await hashPassword(password), role: 'USER' },
+  });
+  const prefix = `SYN-${randomUUID().slice(0, 8)}`;
+  const seed = (suffix: string, totalAmount: number, day: number, status: 'SENT' | 'PAID' = 'SENT') => prisma.invoice.create({ data: {
+    userId: user.id, invoiceNumber: `${prefix}-${suffix}`, totalAmount,
+    fileName: 'synthetic-payment.pdf', storedFileName: 'synthetic-payment.pdf',
+    invoiceDate: new Date(Date.UTC(2025, 0, day)), parsedData: { currency: 'EUR' }, status,
+    issuanceState: status === 'PAID' ? 'UNKNOWN' : 'ISSUED',
+  } });
+  try {
+    const open = await seed('OFFEN', 100, 1);
+    const partial = await seed('TEIL', 120, 2);
+    const settled = await seed('BEZAHLT', 70, 3);
+    const historical = await seed('HISTORISCH', 310, 4, 'PAID');
+    const ambiguous = await seed('UNKLAR', 330, 5);
+    await prisma.income.create({ data: {
+      userId: user.id, invoiceId: ambiguous.id, amount: 5, date: new Date('2025-01-06T00:00:00.000Z'),
+      description: 'Synthetic historical entry without payment journal evidence',
+    } });
+
+    await isolateSyntheticLoginIpBudget();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/login');
+    await page.getByLabel('E-Mail').fill(user.email);
+    await page.getByLabel('Passwort', { exact: true }).fill(password);
+    await page.getByRole('main').getByRole('button', { name: 'Anmelden', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await allocate(page, partial.id, '40.00', '2025-01-07', '0');
+    await allocate(page, settled.id, '70.00', '2025-01-07', '0');
+    const before = await paymentSnapshot(user.id);
+    expect(before[2]).toHaveLength(2);
+    const financialMutations: string[] = [];
+    page.on('request', request => {
+      const { pathname } = new URL(request.url());
+      if (/^\/(?:api)\/(?:invoices|incomes|cashbook)(?:\/|$)/u.test(pathname) && /^(?:POST|PUT|PATCH|DELETE)$/u.test(request.method())) {
+        financialMutations.push(`${request.method()} ${pathname}`);
+      }
+    });
+
+    await page.goto('/dashboard');
+    const openMetric = page.getByRole('link', { name: /Offene Rechnungen: 180,00\s*€/u });
+    const reviewLink = page.getByRole('link', { name: 'Zahlungsstände prüfen', exact: true });
+    await expect(openMetric).toHaveAttribute('href', '/dashboard?tab=invoices&paidStatus=unpaid');
+    await expect(reviewLink).toHaveAttribute('href', '/dashboard?tab=invoices&paidStatus=review');
+    await expect(page.getByText(/unklarem Zahlungsstand .* im offenen Betrag\./u)).toBeVisible();
+    await openMetric.click();
+
+    const list = page.locator('.invoice-workspace');
+    const statuses = list.getByRole('group', { name: 'Zahlungsstatus', exact: true });
+    const table = list.getByRole('table');
+    const tableNumbers = table.locator('[data-invoice-return]');
+    await expect(page).toHaveURL(/\/dashboard\?tab=invoices&paidStatus=unpaid$/);
+    await expect(statuses.getByRole('button', { name: 'Offen', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(tableNumbers).toHaveText([partial.invoiceNumber!, open.invoiceNumber!]);
+    await expect(table.getByRole('row').filter({ hasText: partial.invoiceNumber! })).toContainText(/Offen 80,00\s*€/u);
+    await page.reload();
+    await expect(tableNumbers).toHaveText([partial.invoiceNumber!, open.invoiceNumber!]);
+    await expect(statuses.getByRole('button', { name: 'Offen', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.goBack();
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reviewLink.click();
+    await expect(page).toHaveURL(/\/dashboard\?tab=invoices&paidStatus=review$/);
+    const cards = list.getByRole('article');
+    const cardNumbers = cards.locator('[data-invoice-return]');
+    const reviewNumbers = [ambiguous.invoiceNumber!, historical.invoiceNumber!];
+    await expect(statuses.getByRole('button', { name: 'Unklar', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(cardNumbers).toHaveText(reviewNumbers);
+    await expect(cards.getByText('Zahlungsstand prüfen', { exact: true })).toHaveCount(2);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('zahlungsfilter-mobil.png'), animations: 'disabled' });
+
+    await statuses.getByRole('button', { name: 'Bezahlt', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard\?tab=invoices&paidStatus=paid$/);
+    await expect(cardNumbers).toHaveText([settled.invoiceNumber!]);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard\?tab=invoices&paidStatus=review$/);
+    await expect(statuses.getByRole('button', { name: 'Unklar', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(cardNumbers).toHaveText(reviewNumbers);
+
+    expect(financialMutations).toEqual([]);
+    expect(await paymentSnapshot(user.id)).toEqual(before);
+  } finally {
+    await prisma.$disconnect();
+  }
+});

@@ -1,4 +1,5 @@
 import { parseInvoiceListSort, type InvoiceListSort } from '@/lib/invoice-list-sort';
+import { INVOICE_PAYMENT_FILTERS, type InvoiceListPaymentFilter } from '@/lib/invoice-list-payment-filter';
 import { RECORD_SEARCH_MAX_LENGTH, RECORD_SEARCH_MIN_LENGTH } from './contract';
 import { parseIncomingInvoiceDateFilter, type IncomingInvoiceDateFilter } from '@/lib/purchase-documents/invoice-date-filter';
 
@@ -8,7 +9,7 @@ export class FilteredListInputError extends Error {
 export type InvoiceListSearchInput = {
   query: string; page: number; pageSize: number;
   sort?: InvoiceListSort;
-  paidStatus: 'all' | 'paid' | 'unpaid' | 'partial';
+  paidStatus: InvoiceListPaymentFilter;
   dateRange: 'all' | 'thisMonth' | 'lastMonth' | 'thisYear';
 };
 export type PurchaseListSearchInput = IncomingInvoiceDateFilter & {
@@ -48,7 +49,7 @@ export function invoiceListSearchInput(value: unknown): InvoiceListSearchInput {
   let sort: InvoiceListSort | undefined;
   try { sort = parseInvoiceListSort(input.sortBy, input.sortOrder); } catch { throw new FilteredListInputError(); }
   return { sort, query: filteredListQuery(input.query), page: integer(input.page, 1, Math.floor(Number.MAX_SAFE_INTEGER / pageSize)), pageSize,
-    paidStatus: choice(input.paidStatus, ['all', 'paid', 'unpaid', 'partial'], 'all'),
+    paidStatus: choice(input.paidStatus, INVOICE_PAYMENT_FILTERS, 'all'),
     dateRange: choice(input.dateRange, ['all', 'thisMonth', 'lastMonth', 'thisYear'], 'all') };
 }
 export function purchaseListSearchInput(value: unknown): PurchaseListSearchInput {

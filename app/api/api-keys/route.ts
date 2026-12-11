@@ -12,6 +12,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/get-user-id';
 import { generateApiKey } from '@/lib/api-auth';
 import { createAuditLog, auditSecurityEvent } from '@/lib/audit-log';
+import { inTransaction } from '@/lib/db-transaction';
 
 function parseKeyId(value: unknown): number | null {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^[1-9]\d*$/.test(value))) return null;
@@ -109,12 +110,6 @@ async function postHandler(request: NextRequest) {
       return NextResponse.json({ error: 'MCP-Zugänge benötigen eine Laufzeit von 1 bis 365 Tagen.' }, { status: 400 });
     }
 
-    // Check max API keys per user (limit to 10)
-    const existingCount = await prisma.apiKey.count({ where: { userId } });
-    if (existingCount >= 10) {
-      return NextResponse.json({ error: 'Maximum of 10 API keys per user' }, { status: 400 });
-    }
-
     // Generate new API key
     const { key, keyHash, keyPrefix } = generateApiKey();
 
@@ -125,17 +120,20 @@ async function postHandler(request: NextRequest) {
       expiresAt.setDate(expiresAt.getDate() + expiresInDays);
     }
 
-    // Create API key record
-    const apiKey = await prisma.apiKey.create({
-      data: {
-        name: name.trim(),
-        keyHash,
-        keyPrefix,
-        scopes: JSON.stringify(requestedScopes),
-        expiresAt,
-        userId,
-      },
+    const apiKey = await inTransaction(async (tx) => {
+      if (await tx.apiKey.count({ where: { userId } }) >= 10) return null;
+      return tx.apiKey.create({
+        data: {
+          name: name.trim(),
+          keyHash,
+          keyPrefix,
+          scopes: JSON.stringify(requestedScopes),
+          expiresAt,
+          userId,
+        },
+      });
     });
+    if (!apiKey) return NextResponse.json({ error: 'Maximum of 10 API keys per user' }, { status: 400 });
 
     // Audit log
     await createAuditLog({
@@ -164,7 +162,7 @@ async function postHandler(request: NextRequest) {
       expiresAt: apiKey.expiresAt,
       createdAt: apiKey.createdAt,
       warning: 'Save this API key now! It will not be shown again.',
-    }, { status: 201 });
+    }, { status: 201, headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();

@@ -11,9 +11,12 @@ vi.mock('next-auth', () => ({ getServerSession: async () => state.session }));
 vi.mock('next-auth/jwt', () => ({ getToken: async () => state.session?.user }));
 
 import { DELETE, PATCH } from '@/app/api/users/[id]/route';
+import { POST as createUser } from '@/app/api/users/route';
+import { PUT as setRegistration } from '@/app/api/app-settings/route';
 import { authOptions } from '@/lib/auth';
 import { getValidatedSession } from '@/lib/get-user-id';
 import { generateApiKey, validateApiKey } from '@/lib/api-auth';
+import * as transactions from '@/lib/db-transaction';
 import { proxy } from '@/proxy';
 
 let database: ReturnType<typeof createTestDatabase>;
@@ -115,5 +118,69 @@ describe('account deactivation preserves financial history', () => {
     expect(responses.filter(response => response.status === 204)).toHaveLength(1);
     expect(responses.filter(response => response.status === 401)).toHaveLength(1);
     expect(await db.user.count({ where: { role: 'ADMIN', deactivatedAt: null } })).toBe(1);
+  });
+});
+
+describe('concurrent administrative changes', () => {
+  it('preserves a committed role and email change during a name-only update', async () => {
+    const db = database.client;
+    await db.user.createMany({ data: [
+      { id: 'editor', email: 'editor@test.invalid', password: 'unused', role: 'ADMIN' },
+      { id: 'rename-target', email: 'previous@test.invalid', password: 'unused', role: 'ADMIN' },
+    ] });
+    session('editor');
+    const transact = transactions.inTransaction;
+    const intercept = vi.spyOn(transactions, 'inTransaction').mockImplementationOnce(async (work) => {
+      await db.user.update({
+        where: { id: 'rename-target' },
+        data: { role: 'USER', email: 'current@test.invalid', sessionVersion: { increment: 1 } },
+      });
+      return transact(work);
+    });
+
+    try {
+      const response = await PATCH(
+        new Request('http://localhost/api/users/rename-target', {
+          method: 'PATCH', body: JSON.stringify({ name: 'Updated name' }),
+        }),
+        { params: Promise.resolve({ id: 'rename-target' }) },
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        name: 'Updated name', role: 'USER', email: 'current@test.invalid', sessionVersion: 1,
+      });
+    } finally {
+      intercept.mockRestore();
+    }
+  });
+
+  it.each([
+    ['new-user', createUser, { email: 'new-admin@test.invalid', password: 'SyntheticTest123', role: 'ADMIN' }],
+    ['registration', setRegistration, { allowRegistration: true }],
+  ] as const)('rejects a stale admin session before updating %s', async (action, handler, body) => {
+    const db = database.client;
+    const actor = `revoked-admin-${action}`;
+    await db.user.create({ data: { id: actor, email: `${actor}@test.invalid`, password: 'unused', role: 'ADMIN' } });
+    session(actor);
+    const transact = transactions.inTransaction;
+    const intercept = vi.spyOn(transactions, 'inTransaction').mockImplementationOnce(async (work) => {
+      await db.user.update({
+        where: { id: actor },
+        data: { role: 'USER', sessionVersion: { increment: 1 } },
+      });
+      return transact(work);
+    });
+
+    try {
+      const response = await handler(new Request('http://localhost', {
+        method: action === 'new-user' ? 'POST' : 'PUT',
+        body: JSON.stringify(body),
+      }));
+      expect(response.status).toBe(401);
+      expect(await db.user.count({ where: { email: 'new-admin@test.invalid' } })).toBe(0);
+      expect(await db.appSettings.count({ where: { allowRegistration: true } })).toBe(0);
+    } finally {
+      intercept.mockRestore();
+    }
   });
 });

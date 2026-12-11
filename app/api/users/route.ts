@@ -9,10 +9,12 @@ import {
   ForbiddenError,
   forbiddenResponse,
   requireAdminSession,
+  requireCurrentAdmin,
   UnauthorizedError,
   unauthorizedResponse,
 } from "@/lib/get-user-id";
 import { auditCreate, auditSecurityEvent } from "@/lib/audit-log";
+import { inTransaction } from "@/lib/db-transaction";
 
 function parseRole(value: unknown, fallback: UserRole = "USER"): UserRole | null {
   if (value === undefined) return fallback;
@@ -72,24 +74,27 @@ async function postHandler(req: Request) {
       return NextResponse.json({ message: passwordValidation.message }, { status: 400 });
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (existingUser) return new NextResponse("Email already exists", { status: 409 });
 
     const hashedPassword = await hashPassword(password);
-    const user = await prisma.user.create({
-      data: {
-        name: sanitizeString(typeof body?.name === "string" ? body.name : "", 100) || null,
-        email,
-        password: hashedPassword,
-        role,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        createdAt: true,
-      },
+    const user = await inTransaction(async (tx) => {
+      await requireCurrentAdmin(tx, actor);
+      return tx.user.create({
+        data: {
+          name: sanitizeString(typeof body?.name === "string" ? body.name : "", 100) || null,
+          email,
+          password: hashedPassword,
+          role,
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          createdAt: true,
+        },
+      });
     });
 
     await auditCreate(actor.id, "User", user, user.email);

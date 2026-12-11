@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ReviewLink as Link } from "@/components/purchases/review-link";
 import { BivaroBrand } from "@/components/brand/bivaro-brand";
 import { NavLinks } from "@/components/navigation/nav-links";
+import { QuickCreateMenu } from "@/components/navigation/quick-create-menu";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
@@ -135,6 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <PageHeading />
             </Suspense>
             <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+              <QuickCreateMenu />
               <Suspense fallback={null}>
                 <CommandPaletteTrigger className="hidden w-full max-w-sm lg:inline-flex" />
               </Suspense>
@@ -173,6 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Suspense>
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              <QuickCreateMenu />
               <Suspense fallback={null}><CommandPaletteTrigger className="size-11 justify-center p-0 [&>span]:hidden [&>kbd]:hidden" /></Suspense>
               <ThemeToggle />
               <UserMenu />

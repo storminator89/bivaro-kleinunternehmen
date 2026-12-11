@@ -61,12 +61,12 @@ export const authOptions: NextAuthOptions = {
         const accountKey = `login:email:${email}`;
         const ipKey = `login:ip:${clientIp}`;
 
-        // These buckets are shared by all workers using the same database.
-        // Consume both dimensions before looking up the account to avoid
-        // turning login responses into an account-enumeration oracle.
-        const accountLimit = await consumeRateLimit(accountKey, LOGIN_ACCOUNT_RATE_LIMIT);
+        // Check the shared network limit before creating a per-account bucket.
+        // Rejecting here bounds bucket allocation even when emails vary.
         const ipLimit = await consumeRateLimit(ipKey, LOGIN_IP_RATE_LIMIT);
-        if (!accountLimit.allowed || !ipLimit.allowed) {
+        if (!ipLimit.allowed) return null;
+        const accountLimit = await consumeRateLimit(accountKey, LOGIN_ACCOUNT_RATE_LIMIT);
+        if (!accountLimit.allowed) {
           const blockedUser = await prisma.user.findUnique({
             where: { email },
             select: { id: true },
@@ -98,7 +98,10 @@ export const authOptions: NextAuthOptions = {
           },
         });
 
-        if (!user || user.deactivatedAt || !isValidRole(user.role)) return null;
+        if (!user || user.deactivatedAt || !isValidRole(user.role)) {
+          await verifyPassword(credentials.password, null);
+          return null;
+        }
 
         const isPasswordValid = await verifyPassword(credentials.password, user.password);
         if (!isPasswordValid) {
@@ -183,17 +186,13 @@ export const authOptions: NextAuthOptions = {
         return { ...token, revoked: true };
       }
 
-      const previousSessionVersion =
-        typeof token.sessionVersion === "number" ? token.sessionVersion : undefined;
-
-      // On sign-in, initialize the token generation. On subsequent reads, a
-      // changed generation means password reset, role change, or account lock
-      // and permanently invalidates this cookie.
+      // Sign-in must keep the generation that passed credential verification.
+      // A concurrent account change can commit before NextAuth calls us.
+      const verifiedSession = user ?? token;
       if (
-        !user &&
-        (token.revoked ||
-          (previousSessionVersion === undefined ||
-            previousSessionVersion !== currentUser.sessionVersion))
+        token.revoked ||
+        verifiedSession.sessionVersion !== currentUser.sessionVersion ||
+        verifiedSession.role !== currentUser.role
       ) {
         return { ...token, revoked: true };
       }

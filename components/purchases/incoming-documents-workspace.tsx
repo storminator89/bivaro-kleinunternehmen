@@ -93,6 +93,8 @@ function IncomingDocumentsWorkspaceContent() {
   const [savedChange, setSavedChange] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const uploadRequested = params.get('upload') === '1';
+  const showUpload = uploadOpen || uploadRequested;
   const selectedIdRef = activeIdRef;
   const returnTarget = useRef<HTMLElement | null>(null);
   const returnDocumentId = useRef<number | null>(null);
@@ -202,6 +204,10 @@ function IncomingDocumentsWorkspaceContent() {
   }
 
   function updateQuery(values: Record<string, string | null>) { requestNavigation(() => commitQuery(values), true); }
+  function toggleUpload() {
+    setUploadOpen(!showUpload);
+    if (uploadRequested) updateQuery({ upload: null });
+  }
   function prepareNextAfterSave() {
     const sourceId = activeIdRef.current;
     return navigationIntents.current.prepare(() => { if (sourceId !== null && activeIdRef.current === sourceId) void moveInQueue(1); }).proceed;
@@ -227,8 +233,22 @@ function IncomingDocumentsWorkspaceContent() {
     if (listScroll.current !== null) window.scrollTo({ top: listScroll.current, behavior: 'instant' });
   }
   return <div className={styles.workspace}>
-    <PageHeader title="Belegeingang" description="Beleg hinzufügen, Original prüfen und erst nach bestätigter Zahlung als Ausgabe erfassen." actions={<Button disabled={uploadBusy} aria-expanded={uploadOpen} aria-controls="incoming-upload-panel" onClick={() => setUploadOpen(open => !open)}><FileUp className="size-4" aria-hidden="true" />{uploadBusy ? 'Originale werden gespeichert…' : uploadOpen ? 'Upload ausblenden' : 'Original hinzufügen'}</Button>} />
-    <div id="incoming-upload-panel" hidden={!uploadOpen}>
+    <PageHeader
+      title="Belegeingang"
+      actions={
+        <Button
+          className="hover:translate-y-0 active:translate-y-0"
+          disabled={uploadBusy}
+          aria-expanded={showUpload}
+          aria-controls="incoming-upload-panel"
+          onClick={toggleUpload}
+        >
+          <FileUp className="size-4" aria-hidden="true" />
+          {uploadBusy ? 'Originale werden gespeichert…' : showUpload ? 'Upload ausblenden' : 'Original hinzufügen'}
+        </Button>
+      }
+    />
+    <div id="incoming-upload-panel" hidden={!showUpload}>
       <IncomingUpload onUploaded={uploaded} onOpen={openDocument} onRefresh={refreshList} onBusyChange={setUploadBusy} />
     </div>
     <RecordListSearchNotice type="inbound" searchInputId="incoming-search" onClear={clear => requestNavigation(() => { clear(); commitQuery({ page: null, search: null }); }, true)} />
@@ -254,10 +274,10 @@ function IncomingDocumentsWorkspaceContent() {
         </div>
       </details>
       {loading ? <p role="status" className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden="true" />Belege werden geladen…</p> : loadError ? <div role="alert" className="space-y-3 p-5"><p className="text-sm text-critical-foreground">{savedChange ? `Die Änderung wurde gespeichert, aber die Belegliste konnte nicht aktualisiert werden. Keine erneute Buchung starten. ${loadError}` : loadError}</p><Button variant="outline" onClick={refreshList}>Erneut versuchen</Button></div> : data?.documents.length ? <><div className={styles.columnHeadings} aria-hidden="true"><span>Beleg / Lieferant</span><span>Prüfstatus</span><span>Betrag</span></div><ul aria-label="Eingangsbelege">{data.documents.map(document => <IncomingDocumentRow key={document.id} document={document} onOpen={openDocument} />)}</ul></> : <div className={styles.empty}>
-        <Inbox className="mx-auto mb-3 size-7 text-muted-foreground" aria-hidden="true" /><h3 className="font-medium">{tasksFiltered ? 'Keine passenden aktiven Aufgaben' : search || listSearch || datesFiltered ? 'Keine passenden Belege' : filter === 'DISMISSED' ? 'Keine verworfenen Belege' : filter === 'ALL' ? 'Noch keine Eingangsbelege' : filter === 'BOOKED' ? 'Keine als Ausgabe erfassten Belege' : 'Keine Belege zur Prüfung'}</h3>{(search || tasksFiltered || listSearch || datesFiltered) && <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Suche, Datumsfilter, Aufgabenfilter oder Prüfstatus ändern. Aufgaben ohne Wiedervorlagetag bleiben separat.</p>}
+        <Inbox className="mx-auto mb-3 size-7 text-muted-foreground" aria-hidden="true" /><h3 className="font-medium">{tasksFiltered ? 'Keine passenden aktiven Aufgaben' : search || listSearch || datesFiltered ? 'Keine passenden Belege' : filter === 'DISMISSED' ? 'Keine verworfenen Belege' : filter === 'ALL' ? 'Noch keine Eingangsbelege' : filter === 'BOOKED' ? 'Keine als Ausgabe erfassten Belege' : 'Keine Belege zur Prüfung'}</h3>
         {tasksFiltered && <Button variant="link" className="mt-2" onClick={() => updateQuery({ taskKind: null, taskDue: null, page: null })}>Aufgabenfilter zurücksetzen</Button>}
         {search && <Button variant="link" className="mt-2" onClick={() => updateQuery({ search: null, page: null })}>Suche zurücksetzen</Button>}
-        {!search && !listSearch && !datesFiltered && !tasksFiltered && <><p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{filter === 'REVIEW' ? 'Hier erscheinen neue Belege zur Prüfung. Bereits erfasste Belege finden Sie unter „Als Ausgabe erfasst“.' : filter === 'BOOKED' ? 'Nach Originalprüfung und bestätigter Zahlung erscheinen erfasste Belege hier.' : filter === 'DISMISSED' ? 'Verworfene Belege bleiben mit ihrem Original erhalten und können wieder geöffnet werden.' : 'Fügen Sie zuerst ein Foto, PDF oder XML hinzu. Der Upload allein erstellt noch keine Ausgabe.'}</p><Button variant="outline" className="mt-4" onClick={() => { setUploadOpen(true); requestAnimationFrame(() => window.document.getElementById('incoming-file')?.focus()); }}><FileUp className="size-4" aria-hidden="true" />Beleg hinzufügen</Button>{filter !== 'ALL' && <Button variant="link" className="mt-4" onClick={() => updateQuery({ reviewStatus: 'ALL', page: null })}>Alle Belege ansehen</Button>}</>}
+        {!search && !listSearch && !datesFiltered && !tasksFiltered && filter !== 'ALL' && <Button variant="link" className="mt-2" onClick={() => updateQuery({ reviewStatus: 'ALL', page: null })}>Alle Belege ansehen</Button>}
       </div>}
       {!loading && !loadError && data && (data.total > INCOMING_PAGE_SIZE || page > 1) && <nav aria-label="Belegseiten" className={styles.pagination}><Button variant="outline" size="icon" aria-label="Vorherige Belegseite" disabled={page <= 1} onClick={() => updateQuery({ page: page === 2 ? null : String(page - 1) })}><ChevronLeft className="size-4" /></Button><p className="text-xs text-muted-foreground">Seite {page} von {Math.max(1, Math.ceil(data.total / data.limit))}</p><Button variant="outline" size="icon" aria-label="Nächste Belegseite" disabled={page * data.limit >= data.total} onClick={() => updateQuery({ page: String(page + 1) })}><ChevronRight className="size-4" /></Button></nav>}
     </section>

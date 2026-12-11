@@ -264,8 +264,11 @@ export async function withApiAuth(
   response.headers.set('X-RateLimit-Remaining', rateLimit.remaining.toString());
   response.headers.set('X-RateLimit-Reset', Math.ceil(rateLimit.resetTime / 1000).toString());
 
-  // Add user-specific CORS headers
-  const userCorsHeaders = await corsHeadersForUser(request, validation.userId);
+  // Use the origin decision already made for this authenticated request.
+  const userCorsHeaders = {
+    ...corsHeaders(),
+    ...(requestOrigin ? { 'Access-Control-Allow-Origin': requestOrigin } : {}),
+  };
   Object.entries(userCorsHeaders).forEach(([key, value]) => {
     response.headers.set(key, value);
   });
@@ -294,53 +297,18 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'https://localhost:3000',
 ];
 
-/**
- * Cache for user-specific CORS origins (to avoid DB lookups on every request)
- * Key: userId, Value: { origins: string[], expiresAt: number }
- */
-const corsOriginsCache = new Map<string, { origins: string[]; expiresAt: number }>();
-const CORS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-
-/**
- * Get allowed CORS origins for a user from database (with caching)
- */
-export async function getAllowedOriginsForUser(userId: string): Promise<string[]> {
-  // Check cache first
-  const cached = corsOriginsCache.get(userId);
-  if (cached && cached.expiresAt > Date.now()) {
-    return [...DEFAULT_ALLOWED_ORIGINS, ...cached.origins];
-  }
-
+/** Read the allowlist so origin revocation applies to subsequent requests on every worker. */
+async function getAllowedOriginsForUser(userId: string): Promise<string[]> {
   try {
     const settings = await prisma.settings.findUnique({
       where: { userId },
       select: { allowedOrigins: true },
     });
 
-    let userOrigins: string[] = [];
-    if (settings?.allowedOrigins) {
-      try {
-        userOrigins = JSON.parse(settings.allowedOrigins);
-        if (!Array.isArray(userOrigins)) {
-          userOrigins = [];
-        }
-      } catch {
-        userOrigins = [];
-      }
-    }
-
-    // Bound stale per-user cache entries without retaining an unbounded tenant map.
-    if (corsOriginsCache.size >= 1000) {
-      for (const [key, value] of corsOriginsCache) if (value.expiresAt <= Date.now()) corsOriginsCache.delete(key);
-      if (corsOriginsCache.size >= 1000) corsOriginsCache.delete(corsOriginsCache.keys().next().value!);
-    }
-    // Update cache
-    corsOriginsCache.set(userId, {
-      origins: userOrigins,
-      expiresAt: Date.now() + CORS_CACHE_TTL_MS,
-    });
-
-    return [...DEFAULT_ALLOWED_ORIGINS, ...userOrigins];
+    const userOrigins: unknown = settings?.allowedOrigins ? JSON.parse(settings.allowedOrigins) : [];
+    return Array.isArray(userOrigins)
+      ? [...DEFAULT_ALLOWED_ORIGINS, ...userOrigins.filter((origin): origin is string => typeof origin === 'string')]
+      : DEFAULT_ALLOWED_ORIGINS;
   } catch (error) {
     console.error('Error fetching allowed origins:', error);
     return DEFAULT_ALLOWED_ORIGINS;
@@ -348,15 +316,7 @@ export async function getAllowedOriginsForUser(userId: string): Promise<string[]
 }
 
 /**
- * Clear CORS cache for a user (call when origins are updated)
- */
-export function clearCorsCache(userId: string): void {
-  corsOriginsCache.delete(userId);
-}
-
-/**
  * CORS headers for API responses (synchronous, for unauthenticated requests)
- * For authenticated requests, use corsHeadersForUser
  */
 export function corsHeaders(request?: NextRequest): Record<string, string> {
   const origin = request?.headers.get('origin');
@@ -367,12 +327,6 @@ export function corsHeaders(request?: NextRequest): Record<string, string> {
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key',
     'Access-Control-Max-Age': '300',
   };
-}
-
-export async function corsHeadersForUser(request: NextRequest, userId: string): Promise<HeadersInit> {
-  const origin = request.headers.get('origin');
-  const allowed = origin && (await getAllowedOriginsForUser(userId)).includes(origin);
-  return { ...corsHeaders(), ...(allowed ? { 'Access-Control-Allow-Origin': origin } : {}) };
 }
 
 /**

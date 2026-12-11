@@ -8,6 +8,8 @@ import { NextResponse, NextRequest } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/get-user-id';
+import { ProcessingCapacityError } from '@/lib/processing-limit';
+import { acquireUploadProcessingSlot } from '@/lib/upload-processing-limit';
 import { deleteTenantFile, writeTenantFile } from '@/lib/upload-path';
 import {
   isFiniteNumber,
@@ -20,6 +22,7 @@ import {
 } from '@/lib/resource-limits';
 
 async function postHandler(request: NextRequest) {
+  let releaseUpload: (() => void) | undefined;
   try {
     const userId = await requireUserId();
     if (!isRequestBodyWithinLimit(request, MAX_RECEIPT_UPLOAD_BYTES + 128 * 1024)) {
@@ -29,6 +32,7 @@ async function postHandler(request: NextRequest) {
     const contentType = request.headers.get('content-type') || '';
 
     if (contentType.includes('multipart/form-data')) {
+      releaseUpload = acquireUploadProcessingSlot();
       // Formular mit Datei verarbeiten
       const boundedBody = await readRequestBodyWithinLimit(request, MAX_RECEIPT_UPLOAD_BYTES + 128 * 1024);
       const formData = await requestWithBody(request, boundedBody).formData();
@@ -172,12 +176,16 @@ async function postHandler(request: NextRequest) {
     if (error instanceof RequestBodyLimitError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
+    if (error instanceof ProcessingCapacityError) {
+      return NextResponse.json({ error: error.message }, { status: error.status, headers: { 'Retry-After': '1' } });
+    }
     console.error('Fehler beim Erstellen der Ausgabe:', error);
-    const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: 'Fehler beim Erstellen der Ausgabe: ' + message },
+      { error: 'Fehler beim Erstellen der Ausgabe' },
       { status: 500 }
     );
+  } finally {
+    releaseUpload?.();
   }
 }
 

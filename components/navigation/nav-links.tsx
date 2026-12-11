@@ -6,13 +6,13 @@ import { useSession, signOut } from "next-auth/react";
 import { SidebarIcon, type SidebarNavIconName } from "@/components/brand/sidebar-icon";
 import { useState, useEffect } from "react";
 import { useReviewNavigation } from "@/components/purchases/use-review-navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Package, Repeat2, type LucideIcon } from "lucide-react";
 import { isNavigationItemActive } from "@/lib/navigation";
 
 type NavItem = {
   href: string;
   label: string;
-  icon: SidebarNavIconName;
+  icon: SidebarNavIconName | LucideIcon;
   auth: "all" | "authenticated" | "unauthenticated";
 };
 
@@ -67,7 +67,7 @@ export function NavLinks({ allowCollapse = true, onNavigate }: { allowCollapse?:
       items: [
         { href: "/dashboard?tab=invoices", label: "Rechnungen", icon: "nav-invoices", auth: "authenticated" },
         { href: "/dashboard?tab=quotes", label: "Angebote", icon: "nav-quotes", auth: "authenticated" },
-        { href: "/customers", label: "Kunden", icon: "nav-customers", auth: "authenticated" },
+        { href: "/service-billing", label: "Servicepläne", icon: Repeat2, auth: "authenticated" },
       ],
       secondaryTitle: "Historie und Mahnwesen",
       secondaryItems: [
@@ -78,9 +78,9 @@ export function NavLinks({ allowCollapse = true, onNavigate }: { allowCollapse?:
     {
       title: "Buchhaltung",
       items: [
-        { href: "/dashboard?tab=incomes", label: "Einnahmen", icon: "nav-incomes", auth: "authenticated" },
         { href: "/purchases", label: "Belegeingang", icon: "nav-expenses", auth: "authenticated" },
         { href: "/dashboard?tab=expenses", label: "Ausgaben", icon: "nav-expenses", auth: "authenticated" },
+        { href: "/dashboard?tab=incomes", label: "Einnahmen", icon: "nav-incomes", auth: "authenticated" },
         { href: "/cashbook", label: "Kassenbuch", icon: "nav-cashbook", auth: "authenticated" },
       ]
     },
@@ -91,6 +91,13 @@ export function NavLinks({ allowCollapse = true, onNavigate }: { allowCollapse?:
         { href: "/dashboard?tab=eur", label: "EÜR", icon: "nav-eur", auth: "authenticated" },
         { href: "/dashboard?tab=gwg", label: "GWG-Verzeichnis", icon: "nav-assets", auth: "authenticated" },
         { href: "/steuer-simulation", label: "Steuer-Simulation", icon: "nav-tax", auth: "authenticated" },
+      ]
+    },
+    {
+      title: "Stammdaten",
+      items: [
+        { href: "/customers", label: "Kunden", icon: "nav-customers", auth: "authenticated" },
+        { href: "/customers/articles", label: "Artikel und Leistungen", icon: Package, auth: "authenticated" },
       ]
     },
     {
@@ -114,6 +121,7 @@ export function NavLinks({ allowCollapse = true, onNavigate }: { allowCollapse?:
 
   const renderItem = (item: NavItem) => {
     const active = isActive(item.href);
+    const Icon = item.icon;
     return (
       <li key={item.href}>
         <Link
@@ -128,8 +136,12 @@ export function NavLinks({ allowCollapse = true, onNavigate }: { allowCollapse?:
             : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
             }`}
         >
-          <SidebarIcon name={item.icon} className="nav-artwork" size={28} />
-          {!collapsed && <span className="text-sm font-medium">{item.label}</span>}
+          {typeof Icon === "string" ? <SidebarIcon name={Icon} className="nav-artwork" size={28} /> : (
+            <span className="flex size-7 shrink-0 items-center justify-center">
+              <Icon aria-hidden="true" />
+            </span>
+          )}
+          {!collapsed && <span className="text-sm leading-tight font-medium">{item.label}</span>}
         </Link>
       </li>
     );
@@ -137,7 +149,7 @@ export function NavLinks({ allowCollapse = true, onNavigate }: { allowCollapse?:
 
   return (
     <div className="flex h-full flex-col">
-      <div className="app-nav-scroll flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="app-nav-scroll flex-1 space-y-3 overflow-y-auto pr-1">
         {collapsed ? (
           <ul className="space-y-1">
             {navSections.flatMap(section => visibleItems([...section.items, ...(section.secondaryItems ?? [])])).map(renderItem)}

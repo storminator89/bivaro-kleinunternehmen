@@ -7,6 +7,8 @@ import { isolateSyntheticLoginIpBudget } from './helpers/synthetic-login';
 
 // Real rendered app, owned isolated runner DB, synthetic identity only. This
 // journey never creates, sends, pays, deletes, exports or restores a document.
+test.use({ actionTimeout: 5000 });
+
 async function navigation(page: Page, width: number) {
   if (width < 1024) await page.getByRole('button', { name: 'Menü öffnen', exact: true }).click();
   const nav = page.getByRole('navigation', { name: width < 1024 ? 'Mobile Hauptnavigation' : 'Hauptnavigation', exact: true });
@@ -21,6 +23,14 @@ async function closeNavigation(page: Page, width: number) {
 }
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
+async function checkPdfPreview(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Live-Vorschau', exact: true });
+  await toggle.click();
+  await expect(page.getByRole('heading', { name: 'PDF-Vorschau', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Vorschau schließen', exact: true }).click();
+  await expect(toggle).toBeFocused();
 }
 
 test('progressive UX keeps keyboard navigation, active history and setup/editor/handoff intent clear at desktop and mobile', async ({ page, baseURL }, info) => {
@@ -53,7 +63,9 @@ test('progressive UX keeps keyboard navigation, active history and setup/editor/
       await expect(setup.getByRole('link', { name: 'Exportwege ansehen', exact: true })).toBeVisible();
       await setup.locator('summary').focus(); await page.keyboard.press('Enter');
       let nav = await navigation(page, width);
-      await expect(nav.getByRole('link')).toHaveCount(10);
+      await expect(nav.getByRole('link')).toHaveCount(12);
+      await expect(nav.getByRole('link', { name: 'Servicepläne', exact: true })).toHaveAttribute('href', '/service-billing');
+      await expect(nav.getByRole('link', { name: 'Artikel und Leistungen', exact: true })).toHaveAttribute('href', '/customers/articles');
       await expect(nav.getByRole('link', { name: 'Rechnungshistorie', exact: true })).toHaveCount(0);
       const historySummary = nav.locator('summary').filter({ hasText: 'Historie und Mahnwesen' });
       const before = { url: page.url(), entries: await page.evaluate(() => history.length) };
@@ -74,13 +86,24 @@ test('progressive UX keeps keyboard navigation, active history and setup/editor/
       await page.goForward(); await expect(page).toHaveURL(/\/dashboard$/);
       if (width === 1440) {
         await page.getByRole('button', { name: 'Sidebar einklappen', exact: true }).click();
-        await expect(nav.getByRole('link')).toHaveCount(15);
+        await expect(nav.getByRole('link')).toHaveCount(17);
         await expect(nav.getByRole('link', { name: 'Mahnwesen', exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Sidebar ausklappen', exact: true }).click();
       }
       await noOverflow(page);
       await page.screenshot({ path: info.outputPath(`progressive-setup-${width}.png`), fullPage: false, animations: 'disabled' });
-      await page.goto('/dashboard/invoices/new');
+      const create = page.getByRole('button', { name: 'Neu', exact: true });
+      await create.focus();
+      await page.keyboard.press('Enter');
+      const createMenu = page.getByRole('menu', { name: 'Neu', exact: true });
+      await expect(createMenu.getByRole('menuitem')).toHaveCount(3);
+      await expect(createMenu.getByRole('menuitem', { name: 'Rechnung erstellen', exact: true })).toBeFocused();
+      await page.screenshot({ path: info.outputPath(`quick-create-${width}.png`), animations: 'disabled' });
+      await page.keyboard.press('Escape');
+      await expect(create).toBeFocused();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/dashboard\/invoices\/new$/);
       await expect(page.getByRole('heading', { name: 'Neue Rechnung', exact: true })).toBeVisible();
       nav = await navigation(page, width);
       await expect(nav.getByRole('link', { name: 'Rechnungen', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -90,14 +113,28 @@ test('progressive UX keeps keyboard navigation, active history and setup/editor/
       await expect(format.locator('option')).toHaveCount(2);
       await expect(format.locator('option[value="xml-only"]')).toHaveText('Nur XML (XRechnung)');
       await format.selectOption('xml-only');
-      await expect(page.getByText('Für Empfänger, die eine XRechnung verlangen. E-Mail und Käuferreferenz sind erforderlich.', { exact: true })).toBeVisible();
+      await expect(page.getByText('E-Mail und Käuferreferenz sind erforderlich.', { exact: true })).toBeVisible();
       await expect(page.locator('#invoice-create-effect')).toContainText('nicht versendet. Es wird keine Zahlung erfasst.');
       await expect(page.getByRole('button', { name: 'XML erstellen', exact: true })).toBeDisabled();
       await format.selectOption('zugferd-pdf');
+      await checkPdfPreview(page);
       await noOverflow(page);
-      await page.goto('/purchases');
+      await create.click();
+      await createMenu.getByRole('menuitem', { name: 'Angebot erstellen', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Neues Angebot', exact: true })).toBeVisible();
+      await checkPdfPreview(page);
+      await create.click();
+      await createMenu.getByRole('menuitem', { name: 'Beleg hinzufügen', exact: true }).click();
+      await expect(page).toHaveURL(/\/purchases\?upload=1$/);
+      await expect(createMenu).toBeHidden();
       await expect(page.getByRole('heading', { name: 'Belegeingang', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Beleg hinzufügen', exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Original hinzufügen', exact: true })).toBeVisible();
+      await page.screenshot({ path: info.outputPath(`quick-upload-${width}.png`), animations: 'disabled' });
+      await page.getByRole('button', { name: 'Upload ausblenden', exact: true }).click();
+      await expect(page).toHaveURL(/\/purchases$/);
+      const upload = page.getByRole('button', { name: 'Original hinzufügen', exact: true });
+      await expect(upload).toBeVisible();
+      await expect(upload).toHaveAttribute('aria-expanded', 'false');
       await expect(page.getByLabel('Aufgabenart filtern', { exact: true })).toBeHidden();
       const optionalFilters = page.locator('summary').filter({ hasText: /^Lieferantenaufgaben filtern$/ });
       await optionalFilters.focus(); await page.keyboard.press('Enter');

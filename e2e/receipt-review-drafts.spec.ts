@@ -28,7 +28,7 @@ test('mobile photo intake, retry, explicit draft, reload, search return and full
     await page.getByRole('button', { name: 'Original hinzufügen', exact: true }).click();
     const uploadRegion = page.locator('section[aria-labelledby="incoming-upload-heading"]');
     await expect(page.getByRole('button', { name: 'Foto aufnehmen', exact: true })).toBeVisible();
-    const input = page.getByLabel('Foto, PDF- oder XML-Original auswählen', { exact: true });
+    const input = page.getByLabel('Dateien auswählen', { exact: true });
     await input.setInputFiles({ name: 'too-large.png', mimeType: 'image/png', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) });
     await expect(uploadRegion.getByRole('alert')).toContainText('10 MB');
     await input.setInputFiles({ name: 'synthetic-mobile.png', mimeType: 'image/png', buffer: photo });
@@ -44,9 +44,13 @@ test('mobile photo intake, retry, explicit draft, reload, search return and full
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Eingangsbeleg prüfen', exact: true })).toBeVisible();
     await expect(dialog.getByRole('img', { name: /Unverändertes Foto-Original/ })).toBeVisible();
+    const photoViewport = dialog.getByRole('region', { name: /^Zoombare Fotoansicht/ });
+    await expect(photoViewport).toBeInViewport();
     await dialog.getByRole('button', { name: 'Foto vergrößern', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(dialog.getByText('150%', { exact: true })).toBeVisible();
+    await expect.poll(() => photoViewport.evaluate(element => element.scrollWidth > element.clientWidth && element.scrollHeight > element.clientHeight)).toBe(true);
+    await expect.poll(() => dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     await dialog.getByRole('button', { name: 'Foto verkleinern', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: 'Prüfentwurf · nicht gebucht', exact: true })).toBeVisible();
     await dialog.getByLabel('Lieferant', { exact: true }).fill('Foto Lieferant');
@@ -113,6 +117,11 @@ test('mobile photo intake, retry, explicit draft, reload, search return and full
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.emulateMedia({ colorScheme: 'dark' });
     await dialog.getByRole('heading', { name: 'Eingangsbeleg prüfen', exact: true }).scrollIntoViewIfNeeded();
+    const supplier = dialog.getByLabel('Lieferant', { exact: true });
+    await expect(photoViewport).toBeInViewport();
+    await expect(supplier).toBeInViewport();
+    const [photoBox, supplierBox] = await Promise.all([photoViewport.boundingBox(), supplier.boundingBox()]);
+    expect(photoBox!.x + photoBox!.width).toBeLessThan(supplierBox!.x);
     await page.screenshot({ path: testInfo.outputPath('receipt-draft-desktop.png'), fullPage: true });
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/search=Foto\+Lieferant/);

@@ -12,8 +12,10 @@ import { deleteTenantFile, writeTenantFile } from '@/lib/upload-path';
 import { DocumentNumberingError } from '@/lib/document-numbering-policy';
 import { consumeDocumentNumberSelection, getNextDocumentNumber } from '@/lib/invoice-numbers';
 import { ProcessingCapacityError, withProcessingSlot } from '@/lib/processing-limit';
+import { acquireUploadProcessingSlot } from '@/lib/upload-processing-limit';
 import { inTransaction } from '@/lib/db-transaction';
 import { createFinancialAuditLog } from '@/lib/audit-log';
+import { assertInvoiceEditorDraftReady, assertStandaloneInvoiceRequest, consumeInvoiceEditorDraft, InvoiceEditorDraftError, readUploadEditorDraftReference } from '@/lib/invoice-editor-draft';
 import {
   isRequestBodyWithinLimit,
   readRequestBodyWithinLimit,
@@ -114,6 +116,7 @@ function buildInvoiceUploadFingerprint(
   fromQuoteId: number | null,
   serviceDraftId: number | null = null,
   paymentTermSelection: PaymentTermSelection | null = null,
+  editorDraft: { id: string; revision: number } | null = null,
 ): string {
   const hash = createHash('sha256')
     .update(rawXml)
@@ -125,6 +128,7 @@ function buildInvoiceUploadFingerprint(
     .update(String(fromQuoteId ?? ''));
   if (serviceDraftId !== null) hash.update(`\0service-draft:${serviceDraftId}`);
   if (paymentTermSelection !== null) hash.update(`\0payment-term:${JSON.stringify(paymentTermSelection)}`);
+  if (editorDraft !== null) hash.update(`\0editor-draft:${editorDraft.id}:${editorDraft.revision}`);
   return hash.digest('hex');
 }
 
@@ -242,11 +246,13 @@ function toStoredParsedData(parsedInvoice: ParsedEInvoice, uploadRequest?: Uploa
 }
 
 async function postHandler(request: NextRequest) {
+  let releaseUpload: (() => void) | undefined;
   try {
     const userId = await requireUserId();
     if (!isRequestBodyWithinLimit(request, MAX_INVOICE_UPLOAD_BYTES + 128 * 1024)) {
       return NextResponse.json({ error: 'Anfrage ist zu groß' }, { status: 413 });
     }
+    releaseUpload = acquireUploadProcessingSlot();
     const boundedBody = await readRequestBodyWithinLimit(request, MAX_INVOICE_UPLOAD_BYTES + 128 * 1024);
     const formData = await requestWithBody(request, boundedBody).formData();
     const file = formData.get('file');
@@ -274,6 +280,7 @@ async function postHandler(request: NextRequest) {
       }
       throw error;
     }
+    const editorDraft = readUploadEditorDraftReference(formData, generatedRequestId);
     const serviceDraftReference = formData.get('serviceDraftId');
     if (serviceDraftReference !== null && serviceDraftReference !== '' && billingNoteIds.length > 0) {
       return NextResponse.json({ error: 'Leistungsnotizen können in Serviceentwürfen nicht übernommen werden. Bitte dafür eine separate neue Rechnung verwenden.', code: 'UNSUPPORTED_SERVICE_BILLING_NOTES' }, { status: 400 });
@@ -353,6 +360,9 @@ async function postHandler(request: NextRequest) {
       return NextResponse.json({ error: 'Ungültige Serviceentwurfsreferenz. Bitte den Entwurf neu laden.' }, { status: 400 });
     }
     if (serviceDraftId !== null && fromQuoteId !== null) return NextResponse.json({ error: 'Ein Serviceentwurf kann nicht zugleich ein Angebot umwandeln.' }, { status: 400 });
+    if (editorDraft && (serviceDraftId !== null || fromQuoteId !== null)) {
+      throw new InvoiceEditorDraftError('Dieser Entwurf kann nur als neue gewöhnliche Rechnung erstellt werden.', 400, 'INVALID_EDITOR_DRAFT');
+    }
     let paymentTermSelection: PaymentTermSelection | null = null;
     const rawPaymentTermSelection = formData.get('paymentTermSelection');
     if (rawPaymentTermSelection !== null) {
@@ -367,11 +377,24 @@ async function postHandler(request: NextRequest) {
     // An omitted selectedCustomerId remains null even if the first request
     // created a customer. Resolve the request before checking the source link.
     const uploadFingerprint = generatedRequestId
-      ? buildInvoiceUploadFingerprint(parsedInvoice.rawXml, selectedCustomerId, billingNoteIds, fromQuoteId, serviceDraftId, paymentTermSelection)
+      ? buildInvoiceUploadFingerprint(parsedInvoice.rawXml, selectedCustomerId, billingNoteIds, fromQuoteId, serviceDraftId, paymentTermSelection, editorDraft)
       : null;
     if (generatedRequestId && uploadFingerprint) {
       const existing = await findUploadRequestInvoice(prisma, userId, generatedRequestId, uploadFingerprint);
       if (existing) return NextResponse.json({ ...existing, idempotent: true });
+    }
+    if (editorDraft && uploadFingerprint) {
+      try {
+        await assertInvoiceEditorDraftReady(userId, editorDraft);
+      } catch (error) {
+        // A matching request may have committed between the first lookup and
+        // this preflight. Compare its fingerprint before reporting a conflict.
+        if (error instanceof InvoiceEditorDraftError && error.status === 409) {
+          const existing = await findUploadRequestInvoice(prisma, userId, editorDraft.id, uploadFingerprint);
+          if (existing) return NextResponse.json({ ...existing, idempotent: true });
+        }
+        throw error;
+      }
     }
 
     let sourceQuote: { id: number; status: string; validUntil: Date | null; convertedInvoice?: { id: number } | null } | null = null;
@@ -423,6 +446,10 @@ async function postHandler(request: NextRequest) {
           const existing = await findUploadRequestInvoice(tx, userId, generatedRequestId, uploadFingerprint);
           if (existing) return { invoice: existing, idempotent: true };
         }
+        // Consume under the same transaction as numbering, invoice creation,
+        // note claims and the audit log. A failure leaves the draft editable.
+        if (editorDraft) await consumeInvoiceEditorDraft(tx, userId, editorDraft);
+        else if (generatedRequestId) await assertStandaloneInvoiceRequest(tx, userId, generatedRequestId);
 
         // Re-read and claim the quote in the same transaction as invoice
         // creation. The preflight check above is only an early response; it
@@ -611,12 +638,16 @@ async function postHandler(request: NextRequest) {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
+    if (error instanceof ProcessingCapacityError) {
+      return NextResponse.json({ error: error.message }, { status: error.status, headers: { 'Retry-After': '1' } });
+    }
     if (error instanceof RequestBodyLimitError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
     if (error instanceof DocumentNumberingError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     if (error instanceof PaymentTermError) return NextResponse.json({ error: error.message, code: error.status === 409 ? 'PAYMENT_TERM_STALE' : 'INVALID_PAYMENT_TERM' }, { status: error.status });
     if (error instanceof ServiceBillingError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    if (error instanceof InvoiceEditorDraftError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     if (error instanceof QuoteConversionError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
@@ -631,9 +662,11 @@ async function postHandler(request: NextRequest) {
     }
     console.error('Fehler beim Hochladen der Rechnung:', error);
     return NextResponse.json(
-      { error: 'Fehler beim Verarbeiten der Rechnung: ' + (error instanceof Error ? error.message : String(error)) },
+      { error: 'Fehler beim Verarbeiten der Rechnung' },
       { status: 500 }
     );
+  } finally {
+    releaseUpload?.();
   }
 }
 

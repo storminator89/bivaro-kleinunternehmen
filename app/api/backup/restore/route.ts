@@ -62,15 +62,11 @@ async function postHandler(request: NextRequest) {
     if (error instanceof RequestBodyLimitError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    const status = error instanceof BackupValidationError ? error.status : 500;
-    console.error('Restore error:', error);
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : 'Wiederherstellung fehlgeschlagen',
-        ...(error instanceof BackupValidationError ? { issues: error.issues, truncated: error.truncated } : {}),
-      },
-      { status },
-    );
+    if (error instanceof BackupValidationError) {
+      return NextResponse.json({ error: error.message, issues: error.issues, truncated: error.truncated }, { status: error.status });
+    }
+    console.error('Backup restore failed:', error instanceof Error ? error.name : 'UnknownError');
+    return NextResponse.json({ error: 'Wiederherstellung fehlgeschlagen' }, { status: 500 });
   } finally {
     release?.();
   }

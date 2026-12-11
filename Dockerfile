@@ -12,8 +12,27 @@ FROM node:22.23.5-trixie-slim AS base
 
 # Install security updates and required packages
 RUN apt-get update && apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends openssl dumb-init ca-certificates && \
+    apt-get install -y --no-install-recommends openssl dumb-init ca-certificates curl xz-utils && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Use the signed Node.js patch release while its official container tag is pending.
+# SHA-256 values come from the verified v22.24.0 SHASUMS256.txt.
+ARG TARGETARCH
+ENV NODE_VERSION=22.24.0
+RUN set -eu; \
+    case "$TARGETARCH" in \
+      amd64) arch=x64; checksum=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2 ;; \
+      arm64) arch=arm64; checksum=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152 ;; \
+      *) exit 1 ;; \
+    esac; \
+    asset="node-v${NODE_VERSION}-linux-${arch}"; \
+    archive="$(mktemp)"; \
+    trap 'rm -f "$archive"' EXIT; \
+    curl --fail --silent --show-error --proto '=https' --max-time 120 \
+      "https://nodejs.org/dist/v${NODE_VERSION}/${asset}.tar.xz" -o "$archive"; \
+    printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict; \
+    tar -xJOf "$archive" "${asset}/bin/node" > /usr/local/bin/node; \
+    test "$(node --version)" = "v${NODE_VERSION}"
 
 WORKDIR /app
 
@@ -89,8 +108,10 @@ FROM cgr.dev/chainguard/wolfi-base@sha256:f451ed0bb366a673c00f8c785c525714aee443
 
 # Wolfi provides GNU libc for the same native Node and Prisma binaries.
 # Install the full util-linux setpriv, including Landlock and seccomp support.
+# Wolfi's base and OpenSSL 3.6 packages also depend on the 4.0 libraries.
 RUN apk upgrade --no-cache && \
     apk add --no-cache ca-certificates dumb-init openssl-3.6 libstdc++ \
+      'openssl-4.0-libcrypto>=4.0.4-r0' 'openssl-4.0-libssl>=4.0.4-r0' \
       openjdk-21-jre-headless java-common-jre posix-libc-utils \
       util-linux util-linux-misc setpriv && \
     ln -s java-21-openjdk /usr/lib/jvm/default-jvm && \

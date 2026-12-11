@@ -5,8 +5,8 @@ import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/ge
 import { createBackupPreview } from '@/lib/backup-preview';
 import { BackupValidationError } from '@/lib/backup-restore';
 import { auditSecurityEvent } from '@/lib/audit-log';
-import { createZipReadBudget, loadZipWithinLimits, readZipEntryWithinLimit } from '@/lib/zip-limits';
-import { inspectBackupFiles } from '@/lib/backup-file-preview';
+import { createZipReadBudget, loadZipWithinLimits, readZipEntryWithinLimit, ZipResourceLimitError } from '@/lib/zip-limits';
+import { BackupFileInspectionError, inspectBackupFiles } from '@/lib/backup-file-preview';
 import { ProcessingCapacityError, withProcessingSlot } from '@/lib/processing-limit';
 import {
   MAX_BACKUP_ZIP_BYTES,
@@ -42,7 +42,9 @@ async function postHandler(request: NextRequest) {
       }
 
       const backupBytes = await readZipEntryWithinLimit(backupFile, MAX_JSON_BACKUP_BYTES, zipReadBudget);
-      const backup = JSON.parse(backupBytes.toString('utf8'));
+      let backup: { type?: unknown; data: Record<string, unknown> } | null;
+      try { backup = JSON.parse(backupBytes.toString('utf8')) as typeof backup; }
+      catch { return NextResponse.json({ error: 'Ungültiges JSON-Backup im ZIP' }, { status: 400 }); }
       if (backup?.type !== 'full') {
         return NextResponse.json({ error: 'Das ZIP-Backup enthält keinen vollständigen Export' }, { status: 400 });
       }
@@ -78,10 +80,9 @@ async function postHandler(request: NextRequest) {
       return NextResponse.json({ error: error.message, issues: error.issues, truncated: error.truncated }, { status: error.status });
     }
 
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Backup-Vorschau fehlgeschlagen' },
-      { status: 400 }
-    );
+    if (error instanceof ZipResourceLimitError || error instanceof BackupFileInspectionError) return NextResponse.json({ error: error.message }, { status: 400 });
+    console.error('Full backup preview failed:', error instanceof Error ? error.name : 'UnknownError');
+    return NextResponse.json({ error: 'Backup-Vorschau fehlgeschlagen' }, { status: 500 });
   } finally {
     release?.();
   }

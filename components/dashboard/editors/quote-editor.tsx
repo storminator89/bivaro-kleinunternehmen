@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PDFDocument, StandardFonts, rgb, PDFFont } from 'pdf-lib';
-import { ArrowLeft, Copy, Eye, EyeOff, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Eye, EyeOff, Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { DocumentTaxProfileFields } from "@/components/dashboard/document-tax-profile-fields";
 import { type DocumentFiscalSettings, type DocumentTaxMode, type DocumentTaxSelection, type DocumentTaxCase, resolveDocumentTaxState, isSupportedDocumentTaxCase } from "@/lib/document-tax-profile";
 import { cn } from "@/lib/utils";
@@ -106,6 +106,8 @@ export function QuoteEditor({
 
     // Preview states
     const [showPreview, setShowPreview] = useState(false);
+    const previewToggleRef = useRef<HTMLButtonElement>(null);
+    const focusPreviewHeading = useCallback((heading: HTMLHeadingElement | null) => heading?.focus(), []);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
     const previewTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -619,7 +621,7 @@ export function QuoteEditor({
                     </Button>
                     {variant === "page" ? <h1 id="quote-editor-title">Neues Angebot</h1> : <h2 id="quote-editor-title">Angebot erstellen</h2>}
                 </div>
-                <Button variant="outline" disabled={isGenerating} onClick={() => { if (!savingRef.current) setShowPreview(!showPreview); }} aria-pressed={showPreview} className="gap-2">
+                <Button ref={previewToggleRef} variant="outline" disabled={isGenerating} onClick={() => { if (!savingRef.current) setShowPreview(!showPreview); }} aria-pressed={showPreview} aria-controls={showPreview ? "quote-editor-preview" : undefined}>
                     {showPreview ? <><EyeOff className="h-4 w-4" aria-hidden="true" />Vorschau ausblenden</> : <><Eye className="h-4 w-4" aria-hidden="true" />Live-Vorschau</>}
                 </Button>
             </header>
@@ -669,7 +671,11 @@ export function QuoteEditor({
                         </div>
                         <Button type="button" variant="outline" onClick={addItem} className="mt-4 gap-2"><Plus className="h-4 w-4" aria-hidden="true" />Position hinzufügen</Button>
                     </section>
-                    <section className={styles.section} aria-labelledby="quote-notes-title"><div className={styles.sectionHeading}><h2 id="quote-notes-title">Hinweise und Konditionen</h2></div><Label htmlFor="notes">Anmerkungen (Optional)</Label><Textarea id="notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Vielen Dank für Ihre Anfrage! Dieses Angebot ist freibleibend." className="mt-2 min-h-28" /></section>
+                    <details className={styles.notes}>
+                        <summary>Anmerkungen</summary>
+                        <Label htmlFor="notes" className="sr-only">Anmerkungen zum Angebot</Label>
+                        <Textarea id="notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Vielen Dank für Ihre Anfrage! Dieses Angebot ist freibleibend." className="min-h-28" />
+                    </details>
                 </div>
                 <aside className={styles.editorRail} aria-label="Angebotsübersicht">
                     <section className={styles.totalPanel} aria-labelledby="quote-total-title">
@@ -683,7 +689,27 @@ export function QuoteEditor({
                             <Button variant="ghost" className="w-full" onClick={requestClose} disabled={isGenerating}>Abbrechen</Button>
                         </div>
                     </section>
-                    {showPreview && <section className={styles.preview} aria-label="Angebots-Vorschau"><div className={styles.sectionHeading}><h2>PDF-Vorschau</h2><Button variant="ghost" onClick={generatePreview} disabled={isGeneratingPreview || !taxReady} aria-label="Vorschau aktualisieren">{isGeneratingPreview ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}</Button></div><div className={styles.previewFrame}>{previewUrl ? <iframe src={previewUrl} title="Angebotsvorschau" /> : <div role="status">{isGeneratingPreview ? "Vorschau wird generiert..." : !taxReady ? "Bitte zuerst Steuerbehandlung und Steuerfall bestätigen." : "Füllen Sie das Formular aus, um die Vorschau zu sehen."}</div>}</div></section>}
+                    {showPreview && (
+                        <section id="quote-editor-preview" className={styles.preview} aria-label="Angebots-Vorschau">
+                            <div className={styles.sectionHeading}>
+                                <h2 ref={focusPreviewHeading} tabIndex={-1} className="scroll-mt-24 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">PDF-Vorschau</h2>
+                                <div className="flex items-center gap-1">
+                                    <Button type="button" variant="ghost" size="icon" onClick={generatePreview} disabled={isGeneratingPreview || !taxReady} aria-label="Vorschau aktualisieren">
+                                        {isGeneratingPreview ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
+                                    </Button>
+                                    <Button type="button" variant="ghost" size="icon" aria-label="Vorschau schließen" onClick={() => {
+                                        setShowPreview(false);
+                                        previewToggleRef.current?.focus();
+                                    }}>
+                                        <X className="size-4" aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            </div>
+                            <div className={styles.previewFrame}>
+                                {previewUrl ? <iframe src={previewUrl} title="Angebotsvorschau" /> : <div role="status">{isGeneratingPreview ? "Vorschau wird generiert …" : !taxReady ? "Steuerbehandlung bestätigen" : "Angebotsangaben ergänzen"}</div>}
+                            </div>
+                        </section>
+                    )}
                 </aside>
             </div>
         </section>

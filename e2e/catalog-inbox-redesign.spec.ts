@@ -134,7 +134,7 @@ test('receipt inbox retains selected queue across disclosure and keeps busy cont
   await expect(disclosure).toHaveAttribute('aria-expanded', 'false'); await expect(page.locator('#incoming-upload-panel')).toBeHidden();
   await matrix(page, info, 'receipts');
   await disclosure.focus(); await page.keyboard.press('Enter');
-  const panel = page.locator('#incoming-upload-panel'), picker = panel.getByLabel('Foto, PDF- oder XML-Original auswählen', { exact: true });
+  const panel = page.locator('#incoming-upload-panel'), picker = panel.getByLabel('Dateien auswählen', { exact: true });
   await expect(panel).toBeVisible();
   await picker.setInputFiles(['first', 'second'].map(name => ({ name: `synthetic-${name}.xml`, mimeType: 'application/xml', buffer: Buffer.from(`<Synthetic>${name}</Synthetic>`) })));
   const queue = panel.getByRole('list', { name: 'Upload-Warteschlange', exact: true }); await expect(queue.getByRole('listitem')).toHaveCount(2);

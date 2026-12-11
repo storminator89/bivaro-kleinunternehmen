@@ -50,7 +50,7 @@ describe('real PDF browser gate packaging contract (static, not native evidence)
     const aiGate = workflow.slice(workflow.indexOf('      - name: Build test-only browser derivative'));
     expect(aiGate).not.toContain('upload-artifact');
     expect(workflow).toContain('own-invoice-container-${{ matrix.runner }}');
-    expect(workflow.match(/uses: actions\/upload-artifact@v4/g)).toHaveLength(1);
+    expect(workflow.match(/uses: actions\/upload-artifact@[0-9a-f]{40}\b/g)).toHaveLength(1);
     expect(workflow).toContain('ubuntu-24.04-arm');
   });
   it('exercises real APIs, consent, ordered images and rejection without mocks or evidence uploads', () => {

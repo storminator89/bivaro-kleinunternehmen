@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { createPdfA3Invoice, ForeignPdfError } from '@/lib/server/pdfa3-converter';
 import { ProcessingCapacityError } from '@/lib/processing-limit';
+import { acquireUploadProcessingSlot } from '@/lib/upload-processing-limit';
 import {
   isRequestBodyWithinLimit,
   readRequestBodyWithinLimit,
@@ -25,12 +26,7 @@ async function readRequiredFile(formData: FormData, fieldName: string): Promise<
   return value instanceof File ? value : null;
 }
 
-async function postHandler(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id || !['ADMIN', 'USER'].includes(session.user.role)) {
-    return jsonError('Unauthorized', 401);
-  }
-
+async function processUpload(request: Request, userId: string) {
   if (!isRequestBodyWithinLimit(request, MAX_PDF_XML_COMBINED_BYTES + 128 * 1024)) {
     return jsonError('Die Anfrage ist zu groß.', 413);
   }
@@ -84,7 +80,7 @@ async function postHandler(request: Request) {
       basePdfBytes: pdfBytes,
       xmlContent,
       invoiceNumber: invoiceNumber.trim(),
-      userId: session.user.id,
+      userId,
     });
 
     return new Response(new Uint8Array(pdfA3Bytes), {
@@ -106,6 +102,25 @@ async function postHandler(request: Request) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     }
     return NextResponse.json({ error: 'Die sichere PDF-Verarbeitung ist derzeit nicht verfügbar. Bitte später erneut versuchen. Es wurde keine Datei erstellt oder archiviert.', code: 'PDF_PROCESSING_UNAVAILABLE' }, { status: 503 });
+  }
+}
+
+async function postHandler(request: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id || !['ADMIN', 'USER'].includes(session.user.role)) {
+    return jsonError('Unauthorized', 401);
+  }
+  let releaseUpload: (() => void) | undefined;
+  try {
+    releaseUpload = acquireUploadProcessingSlot();
+    return await processUpload(request, session.user.id);
+  } catch (error) {
+    if (!(error instanceof ProcessingCapacityError)) throw error;
+    const response = jsonError(error.message, error.status);
+    response.headers.set('Retry-After', '1');
+    return response;
+  } finally {
+    releaseUpload?.();
   }
 }
 

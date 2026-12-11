@@ -3,11 +3,15 @@ import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/ge
 import { auditBackup, auditSecurityEvent } from '@/lib/audit-log';
 import { createBackupManifest, CURRENT_BACKUP_VERSION } from '@/lib/backup-manifest';
 import { BackupFileSizeError, readBackupSnapshot } from '@/lib/backup-snapshot';
+import { acquireBackupProcessingSlot } from '@/lib/backup-processing-limit';
+import { ProcessingCapacityError } from '@/lib/processing-limit';
 
 // GET: Export all user data as JSON
 export async function GET() {
+  let release: (() => void) | undefined;
   try {
     const userId = await requireUserId();
+    release = acquireBackupProcessingSlot();
 
     const snapshot = await readBackupSnapshot(userId);
     const { data } = snapshot;
@@ -109,8 +113,11 @@ export async function GET() {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
+    if (error instanceof ProcessingCapacityError) return NextResponse.json({ error: error.message, code: 'PROCESSING_BUSY' }, { status: error.status, headers: { 'Retry-After': '1' } });
     if (error instanceof BackupFileSizeError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('Backup error:', error);
     return NextResponse.json({ error: 'Backup fehlgeschlagen' }, { status: 500 });
+  } finally {
+    release?.();
   }
 }

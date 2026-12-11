@@ -2,7 +2,7 @@
 
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Settings2 } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { readFiscalProfile } from '@/lib/fiscal-profile';
 import { type DocumentFiscalSettings, type DocumentTaxCase, type DocumentTaxMode, type DocumentTaxSelection, resolveDocumentTaxState } from '@/lib/document-tax-profile';
 import styles from '@/components/dashboard/sales-workspace.module.css';
@@ -29,11 +29,13 @@ export function DocumentTaxProfileFields({ id, settings, issueDate, selection, a
   return (
     <section className={`${styles.section} ${styles.taxSection}`} aria-labelledby={`${id}-tax-heading`}>
       <div className={styles.sectionHeading}>
-        <h2 id={`${id}-tax-heading`}>Steuerbehandlung</h2>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground" role="status">{state.source === 'template' ? 'Vorlage' : state.source === 'quote' ? 'Angebot' : state.source === 'manual' ? 'Dieses Dokument' : state.profileMode ? 'Firmenprofil' : 'Profil fehlt'}</span>
-          <a href="/settings#fiscal-profile" target="_blank" rel="noopener noreferrer" aria-label="Steuerprofil öffnen (neuer Tab)" title="Steuerprofil" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><Settings2 className="size-4" aria-hidden="true" /></a>
+        <div>
+          <h2 id={`${id}-tax-heading`}>Steuerbehandlung</h2>
+          <p role="status">{state.source === 'template' ? 'Vorlage' : state.source === 'quote' ? 'Angebot' : state.source === 'manual' ? 'Dieses Dokument' : state.profileMode ? 'Firmenprofil' : 'Profil fehlt'}</p>
         </div>
+        <a href="/settings#fiscal-profile" target="_blank" rel="noopener noreferrer" aria-label="Steuerprofil öffnen (neuer Tab)" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+          Steuerprofil <ExternalLink className="size-3.5" aria-hidden="true" />
+        </a>
       </div>
       <div className="space-y-3 text-sm">
         <div className="grid gap-3 sm:grid-cols-2">

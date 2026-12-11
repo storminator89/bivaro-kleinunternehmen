@@ -1,11 +1,11 @@
-import { acceptedWorkflowSha256 } from './helpers/accepted-workflow';
+import { acceptedWorkflowSha256, withAcceptedActionRefs } from './helpers/accepted-workflow';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Explicit opt-in policy header changed; all manual-suite body gates remain intact.
 const workflow = readFileSync('.github/workflows/browser-acceptance.yml', 'utf8');
 const start = workflow.indexOf('\n      # Independent filtered-list search partition:');
-const accepted = workflow.slice(0, start);
+const accepted = withAcceptedActionRefs(workflow.slice(0, start));
 const delivery = workflow.indexOf('      - name: Require complete filtered-list record-search visual delivery', start);
 const nextStep = workflow.indexOf('\n      - name:', delivery + 1);
 const partition = workflow.slice(start, nextStep < 0 ? undefined : nextStep);

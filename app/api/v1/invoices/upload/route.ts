@@ -17,6 +17,7 @@ import {
 import { deleteTenantFile, writeTenantFile } from '@/lib/upload-path';
 import { getNextDocumentNumber } from '@/lib/invoice-numbers';
 import { ProcessingCapacityError, withProcessingSlot } from '@/lib/processing-limit';
+import { acquireUploadProcessingSlot } from '@/lib/upload-processing-limit';
 import { inTransaction } from '@/lib/db-transaction';
 import { createFinancialAuditLog } from '@/lib/audit-log';
 import {
@@ -123,9 +124,9 @@ function toStoredParsedData(parsedInvoice: ParsedEInvoice) {
   };
 }
 
-// POST /api/v1/invoices/upload
-async function postHandler(request: NextRequest) {
-  return withApiAuth(request, async ({ userId }) => {
+async function importUploadedInvoice(request: NextRequest, userId: string) {
+  let releaseUpload: (() => void) | undefined;
+  try {
     const contentType = request.headers.get('content-type') || '';
 
     if (!contentType.includes('multipart/form-data')) {
@@ -135,6 +136,7 @@ async function postHandler(request: NextRequest) {
       return apiError('Request is too large', 413, 'PAYLOAD_TOO_LARGE');
     }
 
+    releaseUpload = acquireUploadProcessingSlot();
     let formData: FormData;
     try {
       const boundedBody = await readRequestBodyWithinLimit(request, MAX_INVOICE_UPLOAD_BYTES + 128 * 1024);
@@ -293,7 +295,20 @@ async function postHandler(request: NextRequest) {
       status: 201,
       headers: response.headers,
     });
-  }, { requiredScopes: ['write'] });
+  } catch (error) {
+    if (error instanceof ProcessingCapacityError) {
+      const response = apiError(error.message, error.status, 'PROCESSING_BUSY');
+      response.headers.set('Retry-After', '1');
+      return response;
+    }
+    throw error;
+  } finally {
+    releaseUpload?.();
+  }
+}
+
+async function postHandler(request: NextRequest) {
+  return withApiAuth(request, ({ userId }) => importUploadedInvoice(request, userId), { requiredScopes: ['write'] });
 }
 
 export const POST = protectMutation(postHandler, { bearer: true });

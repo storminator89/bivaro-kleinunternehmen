@@ -136,7 +136,7 @@ const snapshot=()=>prisma.$transaction([prisma.invoice.count(),prisma.expense.co
 let stage='prerequisites';
 try{
   assert.equal(process.platform,'linux');assert(['x64','arm64'].includes(process.arch));assert.notEqual(process.getuid(),0);
-  assert.equal(process.version,'v22.23.5');assert.equal(process.env.DATABASE_URL,'file:/tmp/bivaro-foreign-compatibility.db');
+  assert.equal(process.version,'v22.24.0');assert.equal(process.env.DATABASE_URL,'file:/tmp/bivaro-foreign-compatibility.db');
   assert(!process.env.BIVARO_VERAPDF_BIN||process.env.BIVARO_VERAPDF_BIN==='/opt/verapdf/verapdf');
   assert.equal(await prisma.user.count(),0);await mkdir(EVIDENCE,{mode:0o700});
   stage='trusted-verifier-adapter';
@@ -173,7 +173,10 @@ try{
   for(const name of ['vector-text','attachment']){
     const bytes=await original(name),form=new FormData();form.set('file',new Blob([bytes],{type:'application/pdf'}),`${name}.pdf`);form.set('uploadRequestId',randomUUID());form.set('analysisMode','manual');
     const uploaded=await localRequest('/api/purchase-documents',{method:'POST',body:form,maxBytes:1024*1024});assert.equal(uploaded.status,201);
-    const id=JSON.parse(uploaded.bytes.toString('utf8')).document.id;assert(Number.isSafeInteger(id));
+    const document=JSON.parse(uploaded.bytes.toString('utf8')).document;
+    const id=document.id;assert(Number.isSafeInteger(id));
+    if(name==='attachment')assert.equal(document.parseStatus,'PARSED');
+    else assert.equal(document.parseErrorCode,'NO_EMBEDDED_XML');
     const downloaded=await localRequest(`/api/purchase-documents/${id}/original`,{maxBytes:20*1024*1024});assert.equal(downloaded.status,200);assert.equal(sha(downloaded.bytes),sha(bytes));archived.push({id,name});
   }
   const before=await snapshot(),cases=[];

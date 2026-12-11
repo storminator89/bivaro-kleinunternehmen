@@ -2,7 +2,7 @@
 # Fresh actual production image, non-root, --network=none, no app/data mounts.
 set -eu
 [ "$(id -u)" != 0 ]
-[ "$(node --version)" = v22.23.5 ]
+[ "$(node --version)" = v22.24.0 ]
 sh /app/scripts/assert-no-ghostscript.sh
 ! command -v javac >/dev/null 2>&1
 packages="$(apk info)"

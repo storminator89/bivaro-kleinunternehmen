@@ -4,6 +4,7 @@ import { isValidRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import type { Session } from "next-auth";
+import type { Prisma } from "@prisma/client";
 
 export interface ValidatedSession {
   session: Session;
@@ -99,6 +100,16 @@ export async function requireAdminSession(): Promise<ValidatedSession> {
   if (!validated) throw new UnauthorizedError();
   if (validated.user.role !== "ADMIN") throw new ForbiddenError();
   return validated;
+}
+
+export async function requireCurrentAdmin(tx: Prisma.TransactionClient, actor: ValidatedSession["user"]): Promise<void> {
+  const current = await tx.user.findUnique({
+    where: { id: actor.id },
+    select: { role: true, sessionVersion: true, deactivatedAt: true },
+  });
+  if (!current || current.deactivatedAt || current.role !== "ADMIN" || current.sessionVersion !== actor.sessionVersion) {
+    throw new UnauthorizedError();
+  }
 }
 
 export function unauthorizedResponse() {

@@ -1,6 +1,7 @@
 import type { ManualFinancialRecordState } from '@/lib/manual-financial-record-contract';
 import type { PaymentLedger, PaymentSummary } from '@/lib/full-payment-form';
 import type { LedgerSortBy, LedgerSortOrder } from '@/lib/ledger-sort';
+import type { InvoiceListPaymentFilter } from '@/lib/invoice-list-payment-filter';
 // Typdefinitionen für das Dashboard
 
 export type Expense = {
@@ -117,7 +118,7 @@ export type FilterState = {
     searchTerm: string;
   };
   invoices: {
-    paidStatus: 'all' | 'paid' | 'unpaid' | 'partial';
+    paidStatus: InvoiceListPaymentFilter;
     dateRange: 'all' | 'thisMonth' | 'lastMonth' | 'thisYear';
     searchTerm: string;
     sortBy: 'date' | 'invoiceNumber' | 'amount';

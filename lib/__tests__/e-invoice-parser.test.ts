@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { PDFDocument } from 'pdf-lib'
 import { generateZugferdXml, SMALL_BUSINESS_EXEMPTION_REASON, type ZugferdData } from '../zugferd-generator'
-import { getEInvoiceImportRejection, getRawEInvoiceXml, parseEInvoiceXml } from '../e-invoice-parser'
+import { extractEmbeddedEInvoiceXml, getEInvoiceImportRejection, getRawEInvoiceXml, parseEInvoiceXml } from '../e-invoice-parser'
 
 function createZugferdData(overrides: Partial<ZugferdData> = {}): ZugferdData {
     return {
@@ -40,6 +41,23 @@ function createZugferdData(overrides: Partial<ZugferdData> = {}): ZugferdData {
         ...overrides,
     }
 }
+
+describe.skipIf(process.platform !== 'linux')('bounded embedded invoice extraction', () => {
+    it('reads the original ZUGFeRD attachment from a normal compressed PDF', async () => {
+        const pdf = await PDFDocument.create()
+        pdf.addPage()
+        const xml = generateZugferdXml(createZugferdData())
+        await pdf.attach(Buffer.from(xml), 'factur-x.xml', { mimeType: 'text/xml' })
+        const bytes = Buffer.from(await pdf.save())
+        expect(await extractEmbeddedEInvoiceXml(bytes)).toBe(xml)
+    })
+
+    it('leaves a plain PDF available for manual review', async () => {
+        const pdf = await PDFDocument.create()
+        pdf.addPage()
+        expect(await extractEmbeddedEInvoiceXml(Buffer.from(await pdf.save()))).toBeNull()
+    })
+})
 
 const ublInvoiceXml = `<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"

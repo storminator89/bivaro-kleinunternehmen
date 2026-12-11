@@ -1,5 +1,6 @@
 "use client";
 import { createBrowserRequestId } from "@/lib/browser-request-id";
+import type { InvoiceEditorDraftFields, InvoiceEditorDraftSnapshot } from "@/lib/invoice-editor-draft";
 import { paymentToday, addPaymentCalendarDays, isPaymentBusinessDate, paymentTermSuggestion, type PaymentTermSelection } from "@/lib/payment-terms";
 import type { ServiceBillingDraftSeed } from "@/lib/service-billing";
 import { ServiceArticlePicker } from "@/components/dashboard/service-article-picker";
@@ -18,13 +19,18 @@ import { ownInvoiceToZugferdData, parseOwnInvoiceSource, type OwnInvoiceSource }
 import { DocumentTaxProfileFields } from "@/components/dashboard/document-tax-profile-fields";
 import { type DocumentFiscalSettings, type DocumentTaxMode, type DocumentTaxSelection, type DocumentTaxCase, preservedDocumentTaxMode, resolveDocumentTaxState, isSupportedDocumentTaxCase, hasUnsupportedDocumentTaxCategory } from "@/lib/document-tax-profile";
 import PriceHistory from "@/components/dashboard/price-history";
-import { ArrowLeft, Copy, Eye, EyeOff, FileText, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Eye, EyeOff, FileText, Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
 
 interface CreateInvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
   onInvoiceCreated?: () => void;
   presentation?: "dialog" | "page";
+  ordinaryDraftControls?: {
+    initial: InvoiceEditorDraftSnapshot | null;
+    available: boolean;
+    onResume: () => void;
+  };
   fromDraft?: { id: number; customerId: number | null; parsedData: ServiceBillingDraftSeed; draftToken: string };
   fromQuote?: {
     id: number;
@@ -104,26 +110,43 @@ interface Template {
 
 type InvoiceOutputMode = 'zugferd-pdf' | 'xml-only';
 
+type DraftSaveRequest = {
+  id: string;
+  revision: number;
+  mutationId: string;
+  fields: InvoiceEditorDraftFields;
+};
+
 export function CreateInvoiceModal({
   isOpen,
   onClose,
   onInvoiceCreated,
   fromQuote,
   fromDraft,
+  ordinaryDraftControls,
   presentation = "dialog",
 }: CreateInvoiceModalProps) {
   const isServiceDraft = Boolean(fromDraft);
   const [draftToken, setDraftToken] = useState(fromDraft?.draftToken ?? "");
   const [draftSaveMessage, setDraftSaveMessage] = useState("");
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const initialOrdinaryDraft = ordinaryDraftControls?.initial;
+  const [ordinaryDraft, setOrdinaryDraft] = useState(initialOrdinaryDraft ?? null);
+  const [ordinaryDraftError, setOrdinaryDraftError] = useState('');
+  const [draftSaveUncertain, setDraftSaveUncertain] = useState(false);
+  const [draftConflict, setDraftConflict] = useState(false);
+  const [otherDraftReported, setOtherDraftReported] = useState(false);
+  const pendingDraftSave = useRef<DraftSaveRequest | null>(null);
+  const draftingRef = useRef(false);
+  const customerChangedRef = useRef(false);
   const [customerAddress, setCustomerAddress] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [numberingSelection, setNumberingSelection] = useState<import("@/lib/document-numbering-policy").DocumentNumberSelection | null>(null);
   const [numberRefreshing, setNumberRefreshing] = useState(false);
   const numberRequestRef = useRef(0);
-  const [date, setDate] = useState(paymentToday());
-  const [dueDate, setDueDate] = useState("");
-  const [paymentTermManual, setPaymentTermManual] = useState(false);
+  const [date, setDate] = useState(() => initialOrdinaryDraft?.fields.date ?? paymentToday());
+  const [dueDate, setDueDate] = useState(initialOrdinaryDraft?.fields.dueDate ?? "");
+  const [paymentTermManual, setPaymentTermManual] = useState(initialOrdinaryDraft?.fields.paymentTermManual ?? false);
   const [paymentTermMessage, setPaymentTermMessage] = useState("");
   const [paymentTermRefreshing, setPaymentTermRefreshing] = useState(false);
   const paymentTermRefreshRef = useRef(0);
@@ -203,6 +226,8 @@ export function CreateInvoiceModal({
 
   // Preview states
   const [showPreview, setShowPreview] = useState(false);
+  const previewToggleRef = useRef<HTMLButtonElement>(null);
+  const focusPreviewHeading = useCallback((heading: HTMLHeadingElement | null) => heading?.focus(), []);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -222,25 +247,27 @@ export function CreateInvoiceModal({
     editorGenerationRef.current += 1;
     issuingRef.current = false;
     const today = paymentToday();
+    const seed = initialOrdinaryDraft?.fields;
 
     appliedQuoteRef.current = null;
     appliedDraftRef.current = null;
+    customerChangedRef.current = false;
     billingNotesRequestRef.current += 1;
     setDraftSaveMessage("");
-    setCustomerAddress("");
+    setCustomerAddress(seed?.customerAddress ?? "");
     setInvoiceNumber("");
     setNumberingSelection(null);
     setNumberRefreshing(false);
     numberRequestRef.current += 1;
-    setDate(today);
-    setDueDate(addPaymentCalendarDays(today, 14));
-    setPaymentTermManual(false);
+    setDate(seed?.date ?? today);
+    setDueDate(seed?.dueDate ?? addPaymentCalendarDays(today, 14));
+    setPaymentTermManual(seed?.paymentTermManual ?? false);
     setPaymentTermMessage('');
     setPaymentTermRefreshing(false);
     paymentTermRefreshRef.current += 1;
-    setDeliveryDate(today);
-    setNotes("");
-    setItems([{ description: "", quantity: 1, unitPrice: 0, unit: "Stück", taxRate: 0 }]);
+    setDeliveryDate(seed?.deliveryDate ?? today);
+    setNotes(seed?.notes ?? "");
+    setItems(seed?.items.map(item => ({ ...item })) ?? [{ description: "", quantity: 1, unitPrice: 0, unit: "Stück", taxRate: 0 }]);
     setSelectedCustomer(null);
     setSelectedCustomerId(null);
     setBillingNotes([]);
@@ -248,28 +275,28 @@ export function CreateInvoiceModal({
     setIsBillingNotesLoading(false);
     setBillingNotesError(null);
     setCustomerChangeMessage(null);
-    setIncludeQRCode(false);
+    setIncludeQRCode(seed?.includeQRCode ?? false);
     setInvoiceNumberError(null);
     setIsCheckingNumber(false);
     setSelectedTemplateId("");
     setIsSaveTemplateOpen(false);
     setNewTemplateName("");
-    setGeneratedRequestId(createBrowserRequestId());
-    setOutputMode('zugferd-pdf');
+    setGeneratedRequestId(initialOrdinaryDraft?.id ?? createBrowserRequestId());
+    setOutputMode(seed?.outputMode ?? 'zugferd-pdf');
     setSettings(null);
-    setTaxSelection(null);
+    setTaxSelection(seed?.taxMode ? { mode: seed.taxMode, source: 'manual' } : null);
     setTaxAcknowledged(false);
-    setTaxCase('domestic');
+    setTaxCase(seed?.taxCase ?? 'domestic');
     setDomesticConfirmed(false);
-    setBuyerReference('');
-    setBuyerEmail('');
-    setBuyerCountry('DE');
-    setSellerCountry('DE');
-    setBuyerPostcode('');
-    setBuyerCity('');
-    setSellerPostcode('');
-    setSellerCity('');
-    setPaymentMeansCode('30');
+    setBuyerReference(seed?.buyerReference ?? '');
+    setBuyerEmail(seed?.buyerEmail ?? '');
+    setBuyerCountry(seed?.buyerCountry ?? 'DE');
+    setSellerCountry(seed?.sellerCountry ?? 'DE');
+    setBuyerPostcode(seed?.buyerPostcode ?? '');
+    setBuyerCity(seed?.buyerCity ?? '');
+    setSellerPostcode(seed?.sellerPostcode ?? '');
+    setSellerCity(seed?.sellerCity ?? '');
+    setPaymentMeansCode(seed?.paymentMeansCode ?? '30');
     setIsGenerating(false);
     setShowPreview(false);
     setIsGeneratingPreview(false);
@@ -284,7 +311,7 @@ export function CreateInvoiceModal({
     }
     setPreviewUrl(null);
     setPreviewError(null);
-  }, []);
+  }, [initialOrdinaryDraft]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -315,19 +342,25 @@ export function CreateInvoiceModal({
           paymentTermDataRef.current = dataRequestId;
           const nextCustomers = Array.isArray(data) ? data : [];
           setCustomers(nextCustomers);
-          if (!issuingRef.current && (fromQuote?.customerId || fromDraft?.customerId)) {
-            const sourceCustomerId = fromDraft?.customerId ?? fromQuote?.customerId;
-            const quoteCustomer = nextCustomers.find((customer: Customer) => customer.id.toString() === sourceCustomerId?.toString());
-            if (quoteCustomer) {
-              setSelectedCustomer(quoteCustomer);
-              setSelectedCustomerId(Number(quoteCustomer.id));
+          const sourceCustomerId = initialOrdinaryDraft?.fields.customerId ?? fromDraft?.customerId ?? fromQuote?.customerId;
+          if (sourceCustomerId && !customerChangedRef.current) {
+            const sourceCustomer = nextCustomers.find((customer: Customer) => customer.id.toString() === sourceCustomerId.toString());
+            if (sourceCustomer) {
+              setSelectedCustomer(sourceCustomer);
+              setSelectedCustomerId(Number(sourceCustomer.id));
+            } else if (initialOrdinaryDraft) {
+              setCustomerChangeMessage('Gespeicherter Kunde nicht gefunden. Bitte die Zuordnung prüfen.');
             }
           }
         })
         .catch(err => console.error("Failed to load customers", err));
 
       const numberRequest = ++numberRequestRef.current;
-      fetch("/api/invoices/next-number")
+      const savedDate = initialOrdinaryDraft?.fields.date;
+      const numberUrl = savedDate && isPaymentBusinessDate(savedDate)
+        ? `/api/invoices/next-number?year=${savedDate.slice(0, 4)}`
+        : '/api/invoices/next-number';
+      fetch(numberUrl)
         .then(res => res.json())
         .then(data => {
           if (active && !issuingRef.current && numberRequest === numberRequestRef.current && data.nextInvoiceNumber) {
@@ -340,7 +373,7 @@ export function CreateInvoiceModal({
       fetchTemplates();
     }
     return () => { active = false; };
-  }, [fromQuote?.customerId, fromDraft?.customerId, isOpen, resetEditorState]);
+  }, [fromQuote?.customerId, fromDraft?.customerId, initialOrdinaryDraft, isOpen, resetEditorState]);
 
   useEffect(() => {
     if (!isOpen || !selectedCustomerId || isServiceDraft) {
@@ -603,6 +636,7 @@ export function CreateInvoiceModal({
   }, [invoiceNumber, isOpen]);
 
   const handleCustomerSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    customerChangedRef.current = true;
     billingNotesRequestRef.current += 1;
     paymentTermRefreshRef.current += 1;
     setPaymentTermRefreshing(false);
@@ -892,7 +926,11 @@ export function CreateInvoiceModal({
         .filter((id): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0),
     ));
     formData.append('billingNoteIds', JSON.stringify(billingNoteIds));
-    if (generatedRequestId) formData.append('generatedRequestId', generatedRequestId);
+    if (ordinaryDraft) {
+      formData.append('generatedRequestId', ordinaryDraft.id);
+      formData.append('editorDraftId', ordinaryDraft.id);
+      formData.append('editorDraftRevision', String(ordinaryDraft.revision));
+    } else if (generatedRequestId) formData.append('generatedRequestId', generatedRequestId);
     if (!isServiceDraft) {
       const selection: PaymentTermSelection = paymentTermManual
         ? { version: 1, source: 'MANUAL', days: null, invoiceDate: date, dueDate: dueDate || null, customerId: selectedCustomerId }
@@ -916,6 +954,11 @@ export function CreateInvoiceModal({
 
     if (!uploadRes.ok) {
       const err = await uploadRes.json().catch(() => null);
+      if (ordinaryDraft && (err?.code === 'STALE_EDITOR_DRAFT' || err?.code === 'EDITOR_DRAFT_NOT_FOUND')) {
+        setDraftConflict(true);
+        setOrdinaryDraftError(err.error);
+        return null;
+      }
       console.error("Auto-upload failed:", err);
       alert("Speichern fehlgeschlagen: " + (err?.error || "Unbekannter Fehler"));
       return null;
@@ -969,9 +1012,114 @@ export function CreateInvoiceModal({
     finally { setIsSavingDraft(false); }
   };
 
+  const resumeOrdinaryDraft = () => {
+    if (!ordinaryDraftControls || draftingRef.current || issuingRef.current) return;
+    if (window.confirm('Gespeicherten Entwurf öffnen? Ungespeicherte Eingaben dieser Seite werden verworfen.')) {
+      ordinaryDraftControls.onResume();
+    }
+  };
+
+  const saveOrdinaryDraft = async () => {
+    if (!ordinaryDraftControls || draftingRef.current || issuingRef.current || draftConflict) return;
+    setOrdinaryDraftError('');
+    setDraftSaveMessage('');
+    if (!pendingDraftSave.current && items.some(item => item.billingNoteId !== undefined)) {
+      setOrdinaryDraftError('Für den Entwurf zuerst die verknüpften Leistungsnotizen aus den Positionen entfernen.');
+      return;
+    }
+    draftingRef.current = true;
+    const generation = editorGenerationRef.current;
+    const current = () => editorActiveRef.current && editorGenerationRef.current === generation;
+    setIsSavingDraft(true);
+    try {
+      const fields: InvoiceEditorDraftFields = {
+        customerId: selectedCustomerId,
+        customerAddress, date, dueDate, paymentTermManual, deliveryDate, notes,
+        items: items.map(stripBillingNoteAssociation), includeQRCode, outputMode, taxMode, taxCase,
+        buyerReference, buyerEmail, buyerCountry, sellerCountry, buyerPostcode, buyerCity,
+        sellerPostcode, sellerCity, paymentMeansCode,
+      };
+      const request = pendingDraftSave.current ?? {
+        id: ordinaryDraft?.id ?? createBrowserRequestId(),
+        revision: ordinaryDraft?.revision ?? 0,
+        mutationId: createBrowserRequestId(),
+        fields,
+      };
+      pendingDraftSave.current = request;
+      const response = await fetch('/api/invoice-editor-draft', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
+      if (!current()) return;
+      const data = await response.json().catch(() => null) as { draft?: InvoiceEditorDraftSnapshot; error?: string; code?: string } | null;
+      if (!current()) return;
+      if (response.status < 500 && !response.ok) {
+        pendingDraftSave.current = null;
+        setDraftSaveUncertain(false);
+        if (data?.code === 'EDITOR_DRAFT_EXISTS') setOtherDraftReported(true);
+        if (data?.code === 'STALE_EDITOR_DRAFT' || data?.code === 'EDITOR_DRAFT_NOT_FOUND') setDraftConflict(true);
+        setOrdinaryDraftError(data?.error ?? 'Der Entwurf konnte nicht gespeichert werden.');
+        return;
+      }
+      if (!response.ok || data?.draft?.id !== request.id || data.draft.revision !== request.revision + 1) {
+        throw new Error('Unconfirmed draft save');
+      }
+      pendingDraftSave.current = null;
+      setDraftSaveUncertain(false);
+      setOrdinaryDraft(data.draft);
+      setDraftSaveMessage(JSON.stringify(fields) === JSON.stringify(request.fields)
+        ? 'Entwurf gespeichert.'
+        : 'Vorheriger Stand gespeichert. Aktuelle Änderungen bitte noch speichern.');
+      const url = new URL(window.location.href);
+      url.searchParams.set('resume', '1');
+      window.history.replaceState(null, '', url);
+    } catch {
+      if (current()) {
+        setDraftSaveUncertain(pendingDraftSave.current !== null);
+        setOrdinaryDraftError('Speicherung nicht bestätigt. Bitte erneut versuchen.');
+      }
+    } finally {
+      draftingRef.current = false;
+      if (current()) setIsSavingDraft(false);
+    }
+  };
+
+  const discardOrdinaryDraft = async () => {
+    if (!ordinaryDraft || draftingRef.current || issuingRef.current || pendingDraftSave.current || draftConflict) return;
+    if (!window.confirm('Diesen Rechnungsentwurf endgültig verwerfen?')) return;
+    draftingRef.current = true;
+    const generation = editorGenerationRef.current;
+    const current = () => editorActiveRef.current && editorGenerationRef.current === generation;
+    setIsSavingDraft(true);
+    setOrdinaryDraftError('');
+    try {
+      const response = await fetch('/api/invoice-editor-draft', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: ordinaryDraft.id, revision: ordinaryDraft.revision }),
+      });
+      if (!current()) return;
+      if (response.status === 204) {
+        onClose();
+        return;
+      }
+      const data = await response.json().catch(() => null) as { error?: string; code?: string } | null;
+      if (current()) {
+        setOrdinaryDraftError(data?.error ?? 'Verwerfen nicht bestätigt. Bitte erneut versuchen.');
+        if (data?.code === 'STALE_EDITOR_DRAFT' || data?.code === 'EDITOR_DRAFT_NOT_FOUND') setDraftConflict(true);
+      }
+    } catch {
+      if (current()) setOrdinaryDraftError('Verwerfen nicht bestätigt. Bitte erneut versuchen.');
+    } finally {
+      draftingRef.current = false;
+      if (current()) setIsSavingDraft(false);
+    }
+  };
+
   const createInvoiceFile = async () => {
     if (fromDraft && items.some(item => item.billingNoteId !== undefined)) { setDraftSaveMessage('Leistungsnotizen können in Serviceentwürfen nicht übernommen werden. Bitte dafür eine separate neue Rechnung verwenden.'); return; }
-    if (!taxReady || issuingRef.current || numberRefreshing) return;
+    if (!taxReady || issuingRef.current || draftingRef.current || pendingDraftSave.current || draftConflict || numberRefreshing) return;
     issuingRef.current = true;
     // A term refresh started before this click must not replace the frozen
     // due date/company/customer while the same source is rendered and saved.
@@ -1068,22 +1216,25 @@ export function CreateInvoiceModal({
     // Export validation explains incomplete numerical input.
   }
   const isPage = presentation === "page";
+  const canResumeDraft = ordinaryDraftControls && (
+    draftConflict || (!ordinaryDraft && !draftSaveUncertain && (ordinaryDraftControls.available || otherDraftReported))
+  );
   const requestClose = () => {
-    if (issuingRef.current || isSavingDraft) return;
+    if (issuingRef.current || draftingRef.current || isSavingDraft) return;
     onClose();
   };
   // Native disabled controls and inert cover the actual DOM subtree. Capture
   // guards also cover custom controls/React portals and the synchronous window
   // before the isGenerating state update commits, without changing the snapshot.
   const blockBusyEditorInteraction = (event: SyntheticEvent) => {
-    if (!issuingRef.current && !isSavingDraft) return;
+    if (!issuingRef.current && !draftingRef.current && !isSavingDraft) return;
     event.preventDefault();
     event.stopPropagation();
   };
   const editorContent = (
     <>
         <DialogHeader className="invoice-editor-header pb-2 text-left">
-          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               {isPage && <Button type="button" variant="ghost" size="icon" onClick={requestClose} disabled={isSavingDraft || isGenerating} aria-label="Zu den Rechnungen" className="shrink-0 text-muted-foreground"><ArrowLeft className="size-4" aria-hidden="true" /></Button>}
               {isPage ? (
@@ -1095,36 +1246,60 @@ export function CreateInvoiceModal({
               )}
               {!isPage && <DialogDescription className="sr-only">ZUGFeRD-PDF oder XRechnung-XML erstellen.</DialogDescription>}
             </div>
-            <Button
-              type="button"
-              variant={showPreview ? "default" : "outline"}
-              size="sm"
-              onClick={() => { if (!issuingRef.current && !isSavingDraft) setShowPreview(!showPreview); }}
-              disabled={isGenerating || isSavingDraft}
-              className="w-fit gap-2 whitespace-nowrap"
-              aria-pressed={showPreview}
-            >
-              {showPreview ? (
-                <>
-                  <EyeOff className="h-4 w-4" />
-                  Vorschau ausblenden
-                </>
+            <div className="flex flex-wrap items-center gap-2">
+              {ordinaryDraftControls && (canResumeDraft ? (
+                <Button type="button" variant="outline" size="sm" onClick={resumeOrdinaryDraft} disabled={isSavingDraft || isGenerating}>
+                  {draftConflict ? 'Entwurf neu laden' : 'Entwurf fortsetzen'}
+                </Button>
               ) : (
-                <>
-                  <Eye className="h-4 w-4" />
-                  Live-Vorschau
-                </>
-              )}
-            </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => void saveOrdinaryDraft()} disabled={isSavingDraft || isGenerating}>
+                  {draftSaveUncertain ? 'Speicherung prüfen' : 'Entwurf speichern'}
+                </Button>
+              ))}
+              <Button
+                type="button"
+                ref={previewToggleRef}
+                variant={showPreview ? "default" : "outline"}
+                size="sm"
+                onClick={() => { if (!issuingRef.current && !isSavingDraft) setShowPreview(!showPreview); }}
+                disabled={isGenerating || isSavingDraft}
+                className="w-fit gap-2 whitespace-nowrap"
+                aria-pressed={showPreview}
+                aria-controls={showPreview ? "invoice-editor-preview" : undefined}
+              >
+                {showPreview ? (
+                  <>
+                    <EyeOff className="h-4 w-4" />
+                    Vorschau ausblenden
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-4 w-4" />
+                    Live-Vorschau
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
-          <p className="max-w-prose text-sm leading-6 text-muted-foreground">Empfänger und Positionen ausfüllen, Gesamtbetrag prüfen, dann die Rechnungsdatei erstellen. Versand und Zahlung folgen getrennt.</p>
         </DialogHeader>
 
         <p role="status" aria-live="polite" aria-atomic="true" className="text-sm text-muted-foreground">
           {isGenerating ? 'Rechnung wird erstellt. Angaben bleiben bis zum Abschluss gesperrt.'
-            : isSavingDraft ? 'Entwurf wird gespeichert. Angaben bleiben bis zum Abschluss gesperrt.' : ''}
+            : isSavingDraft ? 'Entwurf wird verarbeitet …' : ''}
         </p>
 
+        {ordinaryDraftControls && (ordinaryDraft || ordinaryDraftError || draftSaveMessage) && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 rounded-md border bg-card px-3 py-1 text-sm">
+            {ordinaryDraftError
+              ? <p role="alert" className="text-destructive">{ordinaryDraftError}</p>
+              : <p role="status">{draftSaveMessage || 'Rechnungsentwurf · ohne Rechnungsnummer'}</p>}
+            {ordinaryDraft && !draftConflict && !draftSaveUncertain && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => void discardOrdinaryDraft()} disabled={isSavingDraft || isGenerating}>
+                Entwurf verwerfen
+              </Button>
+            )}
+          </div>
+        )}
         {fromDraft && <div className="mb-4 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm"><p className="font-medium">Serviceentwurf · {fromDraft.parsedData.periodStart} bis {fromDraft.parsedData.periodEnd}</p><details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Zum Entwurf</summary><p className="pt-2">„Entwurf speichern“ erzeugt weder Datei noch Nummer. Die Dateierstellung aktualisiert denselben Datensatz; kein Versand und keine Einnahme.</p></details></div>}
         <fieldset
           aria-label="Rechnungsangaben"
@@ -1201,7 +1376,7 @@ export function CreateInvoiceModal({
             </section>
 
             </details>
-            <section className="invoice-section" aria-labelledby="invoice-recipient-title"><header className="invoice-section-heading"><div><p>Rechnung an</p><h2 id="invoice-recipient-title">Empfänger</h2></div></header>
+            <section className="invoice-section" aria-labelledby="invoice-recipient-title"><header className="invoice-section-heading"><h2 id="invoice-recipient-title">Empfänger</h2></header>
             <div className="invoice-recipient-fields grid grid-cols-1 gap-6">
               {/* Left: Customer */}
               <div className="space-y-2">
@@ -1250,7 +1425,7 @@ export function CreateInvoiceModal({
 
             </div>
             </section>
-            <section className="invoice-section" aria-labelledby="invoice-dates-title"><header className="invoice-section-heading"><div><p>Belegdaten</p><h2 id="invoice-dates-title">Nummer und Termine</h2></div></header>
+            <section className="invoice-section" aria-labelledby="invoice-dates-title"><header className="invoice-section-heading"><h2 id="invoice-dates-title">Nummer und Termine</h2></header>
             {/* Top Row: Invoice Details */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
@@ -1458,7 +1633,7 @@ export function CreateInvoiceModal({
               </div>
             </section>
 
-            <section className="invoice-section" aria-labelledby="invoice-payment-title"><header className="invoice-section-heading"><div><p>Abschluss</p><h2 id="invoice-payment-title">Zahlung und Hinweise</h2></div></header>
+            <section className="invoice-section" aria-labelledby="invoice-payment-title"><header className="invoice-section-heading"><h2 id="invoice-payment-title">Zahlung und Hinweise</h2></header>
             <div className="grid grid-cols-1 gap-6">
               {/* Right: Payment Terms */}
               <div className="space-y-2">
@@ -1515,7 +1690,7 @@ export function CreateInvoiceModal({
             </div>
 
             </section>
-            <section className="invoice-section" aria-labelledby="invoice-format-details"><header className="invoice-section-heading"><div><p>Elektronische Rechnung</p><h2 id="invoice-format-details">Steuer und Referenzen</h2></div></header>            <div className="invoice-export-fields grid grid-cols-1 gap-4 md:grid-cols-2">
+            <section className="invoice-section" aria-labelledby="invoice-format-details"><header className="invoice-section-heading"><h2 id="invoice-format-details">Steuer und Referenzen</h2></header>            <div className="invoice-export-fields grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="invoice-buyer-reference">Käuferreferenz / Leitweg-ID{outputMode === 'xml-only' ? ' (Pflichtfeld)' : ''}</Label>
                 <Input id="invoice-buyer-reference" value={buyerReference} onChange={e => setBuyerReference(e.target.value)} placeholder="Vom Rechnungsempfänger vorgegebene Referenz" />
@@ -1536,7 +1711,7 @@ export function CreateInvoiceModal({
           </div>
           <aside className="invoice-summary-rail" aria-label="Rechnungsübersicht">
             <section className="invoice-create-summary" aria-labelledby="invoice-total-title">
-              <div className="invoice-total-hero"><p>Rechnungsübersicht · EUR</p><h2 id="invoice-total-title">Gesamtbetrag</h2><div aria-live="polite">{displayedGrossAmount}</div><span>{items.length} {items.length === 1 ? 'Position' : 'Positionen'} · {taxMode === 'small-business' ? 'Kleinunternehmer' : taxMode === 'standard' ? 'Umsatzsteuer je Position' : 'Steuerbehandlung noch offen'}</span></div>
+              <div className="invoice-total-hero"><h2 id="invoice-total-title">Gesamtbetrag</h2><div aria-live="polite">{displayedGrossAmount}</div><span>{items.length} {items.length === 1 ? 'Position' : 'Positionen'} · {taxMode === 'small-business' ? 'Kleinunternehmer' : taxMode === 'standard' ? 'Umsatzsteuer je Position' : 'Steuerbehandlung noch offen'}</span></div>
               <div className="invoice-summary-body"><dl><div><dt>Nettobetrag</dt><dd>{displayedNetAmount}</dd></div><div><dt>Umsatzsteuer</dt><dd>{displayedTaxAmount}</dd></div></dl>
                 {taxMode === 'small-business' && <p className="text-xs text-muted-foreground">Keine Umsatzsteuer gemäß § 19 UStG.</p>}
             <section className={isPage ? "invoice-output space-y-2" : "rounded-md border border-primary/20 bg-primary/5 p-3"} aria-labelledby="invoice-output-title">
@@ -1550,7 +1725,7 @@ export function CreateInvoiceModal({
                 <option value="zugferd-pdf">PDF mit eingebetteter XML (ZUGFeRD)</option>
                 <option value="xml-only">Nur XML (XRechnung)</option>
               </select>
-              <p className="text-xs leading-5 text-muted-foreground">{outputMode === 'xml-only' ? 'Für Empfänger, die eine XRechnung verlangen. E-Mail und Käuferreferenz sind erforderlich.' : 'Lesbare PDF mit eingebetteten elektronischen Rechnungsdaten.'}</p>
+              {outputMode === 'xml-only' && <p className="text-xs leading-5 text-muted-foreground">E-Mail und Käuferreferenz sind erforderlich.</p>}
             </section>
             <p id="invoice-create-effect" className="text-xs leading-5 text-muted-foreground">Beim Erstellen werden Rechnungsnummer und Angaben festgeschrieben. Die Datei wird gespeichert und heruntergeladen – nicht versendet. Es wird keine Zahlung erfasst.</p>
 
@@ -1558,38 +1733,46 @@ export function CreateInvoiceModal({
         <DialogFooter className={isPage ? "invoice-create-actions" : undefined}>
           <Button type="button" variant="outline" onClick={requestClose} disabled={isSavingDraft || isGenerating}>Abbrechen</Button>
           {fromDraft && <Button type="button" variant="outline" onClick={saveServiceDraft} disabled={isSavingDraft || isGenerating || !taxMode}>{isSavingDraft ? 'Speichere Entwurf …' : 'Entwurf speichern'}</Button>}
-          <Button type="button" onClick={createInvoiceFile} aria-describedby={!taxReady ? "invoice-create-effect invoice-tax-blocker" : "invoice-create-effect"} disabled={!taxReady || isSavingDraft || isGenerating || !customerAddress || !invoiceNumber || !!invoiceNumberError || isCheckingNumber}>
+          <Button type="button" onClick={createInvoiceFile} aria-describedby={!taxReady ? "invoice-create-effect invoice-tax-blocker" : "invoice-create-effect"} disabled={!taxReady || draftSaveUncertain || draftConflict || isSavingDraft || isGenerating || !customerAddress || !invoiceNumber || !!invoiceNumberError || isCheckingNumber}>
             {isGenerating
               ? (outputMode === 'xml-only' ? "Erstelle XML …" : "Erstelle PDF …")
               : (outputMode === 'xml-only' ? "XML erstellen" : "PDF erstellen")}
           </Button>
         </DialogFooter>
-        {draftSaveMessage && <p role="status" className="text-sm">{draftSaveMessage}</p>}
+        {fromDraft && draftSaveMessage && <p role="status" className="text-sm">{draftSaveMessage}</p>}
               </div>
             </section>
           {/* Preview Section */}
           {showPreview && (
-            <aside className={isPage ? "invoice-preview flex min-h-[28rem] min-w-0 flex-col" : "flex min-h-[28rem] min-w-0 flex-col border-t border-border pt-4 lg:h-[calc(90vh-180px)] lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0"} aria-label="Rechnungsvorschau">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">PDF-Vorschau</span>
+            <aside id="invoice-editor-preview" className={isPage ? "invoice-preview flex min-h-[28rem] min-w-0 flex-col" : "flex min-h-[28rem] min-w-0 flex-col border-t border-border pt-4 lg:h-[calc(90vh-180px)] lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0"} aria-label="Rechnungsvorschau">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-1">
+                <h2 ref={focusPreviewHeading} tabIndex={-1} className="flex scroll-mt-24 items-center gap-2 rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  PDF-Vorschau
+                </h2>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={generatePreview}
+                    disabled={isGeneratingPreview || !taxReady}
+                    className="gap-1 whitespace-nowrap text-xs"
+                  >
+                    {isGeneratingPreview ? (
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    Aktualisieren
+                  </Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Vorschau schließen" onClick={() => {
+                    setShowPreview(false);
+                    previewToggleRef.current?.focus();
+                  }}>
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={generatePreview}
-                  disabled={isGeneratingPreview || !taxReady}
-                  className="gap-1 whitespace-nowrap text-xs"
-                >
-                  {isGeneratingPreview ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-3 w-3" />
-                  )}
-                  Aktualisieren
-                </Button>
               </div>
 
               <div className="flex-1 rounded-lg border bg-muted/30 overflow-hidden relative">
@@ -1612,7 +1795,7 @@ export function CreateInvoiceModal({
                   <div className="flex items-center justify-center h-full">
                     <div className="text-center text-muted-foreground">
                       <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm" role={previewError ? 'alert' : undefined}>{previewError ?? (taxReady ? "Füllen Sie das Formular aus, um die Vorschau zu sehen." : "Bitte zuerst Steuerbehandlung und Steuerfall bestätigen.")}</p>
+                      <p className="text-sm" role={previewError ? 'alert' : undefined}>{previewError ?? (taxReady ? "Rechnungsangaben ergänzen" : "Steuerbehandlung bestätigen")}</p>
                     </div>
                   </div>
                 )}
@@ -1626,7 +1809,7 @@ export function CreateInvoiceModal({
               </div>
 
               <p className="text-xs text-muted-foreground mt-2">
-                Die Vorschau aktualisiert sich automatisch bei Änderungen. {outputMode === 'xml-only' ? 'Bei XML-only dient sie nur als Layoutkontrolle; gespeichert wird ausschließlich die XML-Datei.' : 'Vorschau und finale PDF verwenden dasselbe Layout einschließlich GiroCode. Die abschließende PDF/A-3b-Prüfung erfolgt beim Erstellen.'}
+                {outputMode === 'xml-only' ? 'Nur Layoutkontrolle. Erzeugt wird die XML-Datei.' : 'PDF/A-3b wird beim Erstellen geprüft.'}
               </p>
             </aside>
           )}

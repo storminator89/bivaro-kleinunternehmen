@@ -7,9 +7,11 @@ import {
   ForbiddenError,
   forbiddenResponse,
   requireAdminSession,
+  requireCurrentAdmin,
   UnauthorizedError,
   unauthorizedResponse,
 } from "@/lib/get-user-id";
+import { inTransaction } from "@/lib/db-transaction";
 
 function authErrorResponse(error: unknown) {
   if (error instanceof UnauthorizedError) return unauthorizedResponse();
@@ -47,16 +49,20 @@ async function putHandler(request: Request) {
       );
     }
 
-    const before = await prisma.appSettings.findUnique({
-      where: { singletonKey: APP_SETTINGS_KEY },
-    });
-    const appSettings = await prisma.appSettings.upsert({
-      where: { singletonKey: APP_SETTINGS_KEY },
-      update: { allowRegistration: body.allowRegistration },
-      create: {
-        singletonKey: APP_SETTINGS_KEY,
-        allowRegistration: body.allowRegistration,
-      },
+    const { before, appSettings } = await inTransaction(async (tx) => {
+      await requireCurrentAdmin(tx, actor);
+      const before = await tx.appSettings.findUnique({
+        where: { singletonKey: APP_SETTINGS_KEY },
+      });
+      const appSettings = await tx.appSettings.upsert({
+        where: { singletonKey: APP_SETTINGS_KEY },
+        update: { allowRegistration: body.allowRegistration },
+        create: {
+          singletonKey: APP_SETTINGS_KEY,
+          allowRegistration: body.allowRegistration,
+        },
+      });
+      return { before, appSettings };
     });
 
     await createAuditLog({

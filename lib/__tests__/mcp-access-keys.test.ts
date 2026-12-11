@@ -40,6 +40,24 @@ it('does not change existing REST creation behavior',async()=>{
   const response=await POST(request({name:'Synthetic REST'}));expect(response.status).toBe(201);expect((await response.json()).scopes).toEqual(['read','write']);
 });
 
+it('keeps the per-owner issuance quota during parallel key creation', async () => {
+  const userId = 'synthetic-key-quota-owner';
+  state.userId = userId;
+  await database.client.user.create({
+    data: { id: userId, email: 'key-quota@example.test', password: 'synthetic-no-login' },
+  });
+  await database.client.apiKey.createMany({
+    data: Array.from({ length: 9 }, (_, index) => ({
+      userId, name: `Existing key ${index}`, keyHash: `fixture-key-hash-${index}`, keyPrefix: 'fixture',
+    })),
+  });
+
+  const responses = await Promise.all(['One', 'Two', 'Three'].map(name => POST(request({ name }))));
+  expect(responses.map(response => response.status).sort()).toEqual([201, 400, 400]);
+  expect(responses.find(response => response.status === 201)?.headers.get('cache-control')).toBe('private, no-store');
+  expect(await database.client.apiKey.count({ where: { userId } })).toBe(10);
+});
+
 it('rejects malformed key state and ID inputs without reactivating or deleting a disabled key',async()=>{
   const created=await POST(request({name:'State validation fixture'}));
   const key=await created.json();
