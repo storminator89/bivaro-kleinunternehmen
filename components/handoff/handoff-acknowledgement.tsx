@@ -48,8 +48,8 @@ export function HandoffAcknowledgement({ preview, downloadStarted }: { preview: 
     <p>Download ist kein Empfangsnachweis. Zustellung und Annahme selbst prüfen.</p>
     {savedAt ? <p aria-live="polite"><strong>Von Ihnen manuell als empfangen notiert:</strong> {new Date(savedAt).toLocaleString('de-DE', { timeZone: 'UTC' })} UTC. Keine Bestätigung durch eine Kanzlei.</p> : loaded ? <p>Keine Empfangsnotiz für diesen Paketstand vorhanden; Übergabe unbekannt.</p> : !error && <p aria-live="polite">Empfangsnotiz wird geladen…</p>}
     <div className={styles.approval}><label><input type="checkbox" checked={checked} disabled={!downloadStarted || busy} onChange={event => setChecked(event.target.checked)} /><span>Ich habe den Empfang außerhalb von Bivaro geprüft und notiere ihn selbst.</span></label><Button type="button" variant="outline" disabled={!downloadStarted || !checked || busy} onClick={save}>{busy ? 'Notiz wird gespeichert' : 'Manuelle Empfangsnotiz speichern'}</Button></div>
-    {!downloadStarted && <p className={styles.muted}>Nach dem ZIP-Download verfügbar. Ein Download allein speichert keine Empfangsnotiz.</p>}
+    {!downloadStarted && <p className={styles.muted}>Ein Download allein speichert keine Empfangsnotiz.</p>}
     {error && <p role="alert" className={styles.error}>{error}</p>}
-    <p className={styles.muted}>Notiz nur im App-Protokoll, begrenzt aufbewahrt. Nicht im ZIP oder Backup. Empfangsnachweis separat sichern.</p>
+    <p className={styles.muted}>Im Protokoll begrenzt aufbewahrt. Nicht im ZIP oder Backup. Nachweis separat sichern.</p>
   </details>;
 }

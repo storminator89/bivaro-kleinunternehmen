@@ -74,10 +74,10 @@ export function ReminderWorkbenchDialog({ invoice, onClose, onRecorded }: {
     <DialogContent className={styles.dialog}>
       <DialogHeader className={styles.dialogHeader}>
         <DialogTitle>{invoice.nextReminderLevelLabel} vorbereiten</DialogTitle>
-        <DialogDescription>Rechnung {invoice.invoiceNumber || invoice.fileName} · aktueller Restbetrag statt ursprünglicher Forderung</DialogDescription>
+        <DialogDescription>Rechnung {invoice.invoiceNumber || invoice.fileName} · offener Restbetrag</DialogDescription>
       </DialogHeader>
       <div className={styles.dialogBody}>
-        <Alert className={styles.notice}><FileCheck2 aria-hidden="true" className="h-4 w-4" /><AlertTitle>Sie behalten die Kontrolle</AlertTitle><AlertDescription>Es wird keine E-Mail automatisch versendet. Vorschau und Textdownload versenden keine Nachricht und buchen keine Zahlung. Speichern dokumentiert nur die interne Erfassung. Für Teilzahlungen ist der direkte E-Mail-Versand hier nicht freigeschaltet.</AlertDescription></Alert>
+        <Alert className={styles.notice}><FileCheck2 aria-hidden="true" className="h-4 w-4" /><AlertTitle>Nur intern</AlertTitle><AlertDescription>Es wird keine E-Mail automatisch versendet. Keine Zahlungsbuchung. Bei Teilzahlungen kein Direktversand.</AlertDescription></Alert>
         <div className={styles.draftFields}>
           <div className="space-y-2"><Label htmlFor="reminder-fee">Mahngebühr (EUR, manuell)</Label><Input id="reminder-fee" type="number" step="0.01" min="0" value={fee} disabled={busy} onChange={e => { setFee(e.target.value); invalidate(); }} /><p className="text-xs text-muted-foreground">Standard 0 € · Gebühr selbst prüfen</p></div>
           <div className="space-y-2"><Label htmlFor="reminder-due-days">Zahlungsfrist (Tage)</Label><Input id="reminder-due-days" type="number" min="1" max="365" value={dueDays} disabled={busy} onChange={e => { setDueDays(e.target.value); invalidate(); }} /></div>
@@ -104,7 +104,7 @@ export function ReminderWorkbenchDialog({ invoice, onClose, onRecorded }: {
           <Button variant="outline" disabled={busy || !confirmed || !preview} onClick={() => act('download')}><Download aria-hidden="true" className="mr-2 h-4 w-4" />Textentwurf herunterladen</Button>
           <Button disabled={busy || !confirmed || !preview} onClick={() => act('record')}>Mahnung intern erfassen</Button>
         </div>
-        <p className="text-xs text-muted-foreground">Der Text ist eine Momentaufnahme für Ihren manuellen Versand. Nach späteren Zahlungen bitte neu prüfen. Die Originalrechnung und ihr PDF bleiben unverändert.</p>
+        <p className="text-xs text-muted-foreground">Nach Zahlungen vor dem Versand neu prüfen. Original und PDF bleiben unverändert.</p>
       </div>
     </DialogContent>
   </Dialog>;

@@ -120,25 +120,26 @@ export function AfaTableDialog({ onSelect }: AfaTableDialogProps) {
           AfA-Tabelle
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
+      <DialogContent className="sm:max-w-2xl max-h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>AfA-Tabelle – Nutzungsdauer</DialogTitle>
           <DialogDescription>
-            Offizielle Abschreibungsdauern nach BMF. Klicken Sie auf einen Eintrag, um den Wert zu übernehmen.
+            Nutzungsdauer nach BMF auswählen
           </DialogDescription>
         </DialogHeader>
         
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Suchen (z.B. Laptop, Schreibtisch...)"
+            aria-label="Wirtschaftsgut suchen"
+            placeholder="Laptop, Schreibtisch …"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
         </div>
 
-        <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+        <div className="min-h-36 flex-1 overflow-y-auto pr-2 space-y-4">
           {Object.entries(groupedItems).map(([category, items]) => (
             <div key={category}>
               <h4 className="font-semibold text-sm text-muted-foreground mb-2 sticky top-0 bg-background py-1">
@@ -149,10 +150,10 @@ export function AfaTableDialog({ onSelect }: AfaTableDialogProps) {
                   <button
                     key={idx}
                     onClick={() => handleSelect(item.years)}
-                    className="flex justify-between items-center px-3 py-2 text-sm rounded-md hover:bg-muted transition-colors text-left"
+                    className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm rounded-md hover:bg-muted transition-colors text-left"
                   >
                     <span>{item.item}</span>
-                    <span className="font-medium text-primary">{item.years} Jahre</span>
+                    <span className="shrink-0 font-medium text-primary">{item.years} {item.years === 1 ? 'Jahr' : 'Jahre'}</span>
                   </button>
                 ))}
               </div>
@@ -172,7 +173,7 @@ export function AfaTableDialog({ onSelect }: AfaTableDialogProps) {
             Bei Anschaffungen zwischen 250€ und 1.000€ kann alternativ ein Sammelposten gebildet werden (5 Jahre).
           </p>
           <p className="text-xs text-muted-foreground mt-2">
-            Quelle: BMF AfA-Tabellen. Diese Übersicht ist ein Auszug – für Sonderfälle konsultieren Sie die vollständige Tabelle oder Ihren Steuerberater.
+            Auszug aus den AfA-Tabellen des BMF. Sonderfälle separat prüfen.
           </p>
         </div>
       </DialogContent>

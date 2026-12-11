@@ -102,12 +102,10 @@ export function EditModal({ isOpen, onClose, onSave, data, type, customers = [],
           <DialogTitle className="text-xl font-semibold">
             {type === 'expense' ? 'Ausgabe bearbeiten' : 'Einnahme bearbeiten'}
           </DialogTitle>
-          <DialogDescription>
-            Nehmen Sie Änderungen an Ihrer {type === 'expense' ? 'Ausgabe' : 'Einnahme'} vor. Klicken Sie auf Speichern, wenn Sie fertig sind.
-          </DialogDescription>
+          <DialogDescription className="sr-only">Betrag, Datum und Zuordnung ändern.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} aria-busy={pending}>
-          <fieldset disabled={locked} inert={locked} className="min-w-0 space-y-4 py-4">
+          <fieldset disabled={locked} inert={locked} className="min-w-0 space-y-5 pb-6">
           <div className="space-y-2">
             <Label htmlFor="edit-description" className="text-sm font-medium">Beschreibung</Label>
             <Input
@@ -155,14 +153,9 @@ export function EditModal({ isOpen, onClose, onSave, data, type, customers = [],
                 placeholder="z.B. Bürobedarf, Telefon, Werbung..."
                 allowCustom={true}
               />
-              {isPrivateCategory(formData.category) ? (
+              {isPrivateCategory(formData.category) && (
                 <p className="text-xs text-amber-600 dark:text-amber-500 flex items-center gap-1">
-                  <span>⚠️</span>
-                  Privatentnahmen sind nicht steuerrelevant und werden in der EÜR nicht berücksichtigt.
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Wählen Sie eine Kategorie für die automatische EÜR-Zuordnung
+                  Privatentnahme · von der EÜR ausgeschlossen
                 </p>
               )}
             </div>
@@ -200,7 +193,7 @@ export function EditModal({ isOpen, onClose, onSave, data, type, customers = [],
           </div>
 
           {type === 'expense' && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="edit-taxDeductiblePercentage" className="text-sm font-medium">Steuerlich ansetzbar (%)</Label>
                 <Input
@@ -220,7 +213,7 @@ export function EditModal({ isOpen, onClose, onSave, data, type, customers = [],
                 {percentage === null && <p id="edit-taxDeductiblePercentage-error" role="alert" className="text-sm text-destructive">{EXPENSE_PERCENTAGE_ERROR}</p>}
               </div>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-2">
                   <Label htmlFor="edit-depreciationYears" className="text-sm font-medium">Abschreibung (Jahre)</Label>
                   <AfaTableDialog onSelect={(years) => setFormData({ ...formData, depreciationYears: years })} />
                 </div>

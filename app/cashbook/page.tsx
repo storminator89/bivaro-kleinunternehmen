@@ -588,7 +588,7 @@ export default function CashBookPage() {
                             </Select>
                         </div>
                         <div><h2>Kassenbestand</h2><p>{formatCurrency(selectedCashBook?.currentBalance || 0)}</p></div>
-                        <span>{selectedCashBook?.transactionCount ?? 0} Buchungen insgesamt · Anfangsbestand {formatCurrency(selectedCashBook?.initialBalance || 0)}</span>
+                        <span>{selectedCashBook?.transactionCount ?? 0} {selectedCashBook?.transactionCount === 1 ? 'Buchung' : 'Buchungen'} insgesamt · Anfangsbestand {formatCurrency(selectedCashBook?.initialBalance || 0)}</span>
                     </div>
                     <div className={styles.cashDaySummary}>
                         <div><h2>{dateFilter ? `Bewegungen am ${format(new Date(`${dateFilter}T12:00:00`), 'dd.MM.yyyy', { locale: de })}` : 'Bewegungen im ausgewählten Tageszeitraum'}</h2></div>
@@ -1340,8 +1340,8 @@ export default function CashBookPage() {
                         <DialogTitle>Löschen bestätigen</DialogTitle>
                         <DialogDescription>
                             {deleteTarget?.type === 'cashbook'
-                                ? 'Möchten Sie dieses Kassenbuch wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.'
-                                : 'Möchten Sie diese Buchung wirklich löschen? Der Kassenbestand wird neu berechnet.'
+                                ? 'Dieses Kassenbuch endgültig löschen?'
+                                : 'Buchung löschen und Kassenbestand neu berechnen?'
                             }
                         </DialogDescription>
                     </DialogHeader>

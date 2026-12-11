@@ -190,8 +190,8 @@ test('daily actions lead to exact existing workflows, preserve drafts and remain
     await expect(page).toHaveURL(new RegExp(`tab=quotes&document=${followUp.id}`));
     await page.getByRole('button', { name: 'Rückmeldung & Nachfassen', exact: true }).filter({ visible: true }).click();
     const workflow = page.getByRole('dialog', { name: 'Rückmeldung & Nachfassen', exact: true });
-    await expect(workflow.getByLabel('Wieder bei mir auf den Tisch am', { exact: true })).toHaveValue('2000-01-01');
-    await workflow.getByLabel('Interne Notiz / Grund der Rückmeldung', { exact: true }).fill('Synthetic unsaved response');
+    await expect(workflow.getByLabel('Nachfassen ab', { exact: true })).toHaveValue('2000-01-01');
+    await workflow.getByLabel('Interne Notiz', { exact: true }).fill('Synthetic unsaved response');
     await page.keyboard.press('Escape'); await expect(workflow).toBeHidden(); await page.goBack();
 
     await list.getByRole('link', { name: 'Angebot öffnen: SYNTHETIC-DAILY-ACCEPTED', exact: true }).click();
@@ -223,7 +223,7 @@ test('daily actions lead to exact existing workflows, preserve drafts and remain
     // Finish one concrete task through the pre-existing manual response workflow.
     await list.getByRole('link', { name: 'Rückmeldung erfassen: SYNTHETIC-DAILY-FOLLOWUP', exact: true }).click();
     await page.getByRole('button', { name: 'Rückmeldung & Nachfassen', exact: true }).filter({ visible: true }).click();
-    await workflow.getByLabel('Wieder bei mir auf den Tisch am', { exact: true }).fill('9999-12-31');
+    await workflow.getByLabel('Nachfassen ab', { exact: true }).fill('9999-12-31');
     await workflow.getByRole('button', { name: 'Änderungen speichern', exact: true }).click(); await expect(workflow).toBeHidden();
     await page.goBack(); await expect(list.getByRole('listitem')).toHaveCount(3);
     await page.reload(); await expect(list.getByRole('listitem')).toHaveCount(3);

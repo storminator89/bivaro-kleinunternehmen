@@ -1300,7 +1300,7 @@ export function CreateInvoiceModal({
             )}
           </div>
         )}
-        {fromDraft && <div className="mb-4 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm"><p className="font-medium">Serviceentwurf · {fromDraft.parsedData.periodStart} bis {fromDraft.parsedData.periodEnd}</p><details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Zum Entwurf</summary><p className="pt-2">„Entwurf speichern“ erzeugt weder Datei noch Nummer. Die Dateierstellung aktualisiert denselben Datensatz; kein Versand und keine Einnahme.</p></details></div>}
+        {fromDraft && <div className="mb-4 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm"><p className="font-medium">Serviceentwurf · {fromDraft.parsedData.periodStart} bis {fromDraft.parsedData.periodEnd}</p><details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Zum Entwurf</summary><p className="pt-2">Entwurf ohne Nummer und Datei. Erstellen ergänzt diesen Entwurf. Kein Versand, keine Einnahme.</p></details></div>}
         <fieldset
           aria-label="Rechnungsangaben"
           aria-busy={isGenerating || isSavingDraft}

@@ -205,7 +205,7 @@ function TimelineEntries({ customerId }: { customerId: number }) {
               <summary>Einzelheiten</summary>
               <dl>{entry.attribution && <div><dt>{entry.kind === 'ALLOCATION' ? 'Rechnungswechsel' : 'Original / aktuelle Zuordnung'}</dt><dd>{entry.kind === 'ALLOCATION' ? `Rechnung #${entry.attribution.fromInvoiceId} → Rechnung #${entry.attribution.toInvoiceId}` : `Ursprung #${entry.attribution.originInvoiceId} → aktuell #${entry.attribution.allocatedInvoiceId}`}</dd></div>}<div><dt>Erfasst am</dt><dd><time dateTime={entry.recordedAt}>{dateLabel(entry.recordedAt, true)}</time></dd></div>
                 <div><dt>{businessDateLabel(entry)}</dt><dd>{entry.businessDate ? <time dateTime={entry.businessDate}>{dateLabel(entry.businessDate)}</time> : 'Unbekannt'}</dd></div>
-                {entry.kind === 'PAYMENT' && entry.dateCertainty !== 'ACTUAL' && <div><dt>Datumsqualität</dt><dd>Historischer Nachweis, kein bestätigtes tatsächliches Zahlungsdatum</dd></div>}
+                {entry.kind === 'PAYMENT' && entry.dateCertainty !== 'ACTUAL' && <div><dt>Datumsqualität</dt><dd>Historischer Nachweis · Zahlungsdatum unbestätigt</dd></div>}
               </dl>
               {entry.document.convertedInvoice && <a className={styles.detailLink}
                 href={entry.document.convertedInvoice.href} target="_blank" rel="noopener noreferrer"

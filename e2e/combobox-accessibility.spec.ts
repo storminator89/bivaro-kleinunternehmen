@@ -241,6 +241,9 @@ test('category combobox exposes actual keyboard and pointer choices in entry/edi
     await page.getByRole('button', { name: `${expense.description} bearbeiten`, exact: true }).click();
     const edit = page.getByRole('dialog', { name: 'Ausgabe bearbeiten', exact: true });
     await choices(page, edit.getByRole('combobox', { name: 'Kategorie (EÜR-optimiert)', exact: true }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(edit.getByRole('button', { name: 'AfA-Tabelle', exact: true })).toBeVisible();
+    expect(await edit.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     await edit.getByRole('button', { name: 'Abbrechen', exact: true }).focus();
     await page.keyboard.press('Escape');
     await expect(edit).toHaveCount(0);

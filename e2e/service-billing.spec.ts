@@ -139,8 +139,10 @@ test('reviews one recurring period, recovers lost responses, edits the same draf
     const savedDraft = await prisma.invoice.findUniqueOrThrow({ where: { id: draftId } });
     expect(savedDraft.storedFileName).toBe(''); expect(savedDraft.invoiceDate).toBeNull();
     await page.goto('/dashboard?tab=invoices');
+    const editDraft = page.getByRole('link', { name: 'Entwurf bearbeiten', exact: true }).filter({ visible: true });
+    await expect(editDraft).toHaveAttribute('href', `/dashboard/invoices/new?draftId=${draftId}`);
+    await expect(editDraft).toHaveAttribute('data-invoice-primary-action', 'true');
     await page.getByRole('button', { name: `Weitere Aktionen fuer Rechnung ${draftId}`, exact: true }).filter({ visible: true }).click();
-    await expect(page.getByRole('menuitem', { name: 'Entwurf bearbeiten', exact: true })).toHaveAttribute('href', `/dashboard/invoices/new?draftId=${draftId}`);
     await expect(page.getByRole('menuitem', { name: 'Per E-Mail senden', exact: true })).toBeDisabled();
     await expect(page.getByRole('menuitem', { name: 'Rechnung stornieren', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');

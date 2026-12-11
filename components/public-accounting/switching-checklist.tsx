@@ -86,9 +86,9 @@ export function SwitchingChecklist() {
 
     <details className={styles.details}>
       <summary>Grenzen und Betriebsmodell vorab klären</summary>
-      <p>Für einfache Inlandsvorgänge in Euro mit manueller Erfassung. Ausland/Reverse Charge, Anzahlungen und Schlussrechnungen, Erstattungen, komplexe Anlagen, Kassenbetriebe, gemeinsame Firmenzugänge und vollständige Regelbesteuerung sind ausgeschlossen oder gesondert zu prüfen. Bei einem ungeklärten Fall zuerst Betreiber und fachliche Prüfstelle einbeziehen.</p>
-      <p>Selbstbetrieb, betreute Instanz und SaaS benötigen denselben fachlichen Abgleich. Verfügbarkeit und Leistungen mit dem Betreiber vereinbaren; nicht zugesagte Varianten sind Konzept, kein buchbares Angebot.</p>
-      <p>Diese Checkliste ist keine geführte Demo. Ein vollständiger synthetischer Beispielablauf mit versionierten Dateien und Screenshots aus einem abgenommenen Build sowie freiwilliger Empfängerreview bleiben gesonderte Nachweise. Ein Demo-Erfolg ist keine Produktfreigabe.</p>
+      <p>Für einfache Inlandsvorgänge in Euro. Ausland, Reverse Charge, Anzahlungen, Schlussrechnungen, Erstattungen, Anlagen, Kasse, gemeinsame Zugänge und Regelbesteuerung vorab fachlich klären.</p>
+      <p>Betriebsmodell und Leistungen vereinbaren. Nicht zugesagte Varianten bleiben Konzept, kein buchbares Angebot.</p>
+      <p>Die Checkliste ist keine geführte Demo oder Produktfreigabe. Build-Nachweise und Empfängerreview stehen separat aus.</p>
     </details>
 
     <div className={styles.review}>

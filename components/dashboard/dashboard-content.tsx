@@ -134,7 +134,7 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
 
   // Delete Modal State
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<{ id: number; type: 'expense' | 'income' | 'invoice' } | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<{ id: number; type: 'expense' | 'income' | 'invoice'; label: string } | null>(null);
   const [createInvoiceModalOpen, setCreateInvoiceModalOpen] = useState(false);
   const [fromQuote, setFromQuote] = useState<Quote | null>(null);
 
@@ -640,7 +640,7 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
   const handleDelete = (id: number, type: 'expense' | 'income') => {
     const row = (type === 'expense' ? filteredExpenses : filteredIncomes).find(item => item.id === id);
     if (row?.manualRecordState === 'FINALIZED') return;
-    setItemToDelete({ id, type });
+    setItemToDelete({ id, type, label: row?.description || `#${id}` });
     setDeleteModalOpen(true);
   };
 
@@ -710,7 +710,8 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
   };
 
   const handleInvoiceDelete = (id: number) => {
-    setItemToDelete({ id, type: 'invoice' });
+    const invoice = filteredInvoices.find(item => item.id === id);
+    setItemToDelete({ id, type: 'invoice', label: invoice?.invoiceNumber || invoice?.fileName || `#${id}` });
     setDeleteModalOpen(true);
   };
 
@@ -903,7 +904,7 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
     <div className="dashboard-workbench space-y-6">
         <PageHeader
           title={tabParam ? ({ expenses: "Ausgaben", incomes: "Einnahmen", invoices: "Rechnungen", quotes: "Angebote", eur: "EÜR", gwg: "GWG-Verzeichnis" }[activeTab] ?? "Buchhaltung") : "Buchhaltung"}
-          date={<time dateTime={formatLocalBusinessDate(new Date())}>{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>}
+          date={!tabParam && <time dateTime={formatLocalBusinessDate(new Date())}>{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>}
           actions={<>
             {(!tabParam || activeTab === 'expenses' || activeTab === 'incomes') && <>
               <Button type="button" variant={tabParam && activeTab === 'expenses' ? 'default' : 'ghost'} onClick={() => { setExpenseEntryOpen(true); handleTabChange('expenses'); }}><ArrowUpRight aria-hidden="true" />Ausgabe erfassen</Button>
@@ -1216,13 +1217,7 @@ export function DashboardContent({ ownerQuoteCaptureEnabled = false }: { ownerQu
           onClose={() => setDeleteModalOpen(false)}
           onConfirm={performDelete}
           title={itemToDelete?.type === 'invoice' ? 'Rechnung löschen' : itemToDelete?.type === 'income' ? 'Einnahme löschen' : 'Ausgabe löschen'}
-          description={
-            itemToDelete?.type === 'invoice'
-              ? 'Sind Sie sicher, dass Sie diese Rechnung löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.'
-              : itemToDelete?.type === 'income'
-                ? 'Sind Sie sicher, dass Sie diese Einnahme löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.'
-                : 'Sind Sie sicher, dass Sie diese Ausgabe löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.'
-          }
+          description={itemToDelete ? `„${itemToDelete.label}“ endgültig löschen?` : ''}
           isDeleting={isDeleting}
         />
 

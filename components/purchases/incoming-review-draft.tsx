@@ -81,7 +81,7 @@ export function IncomingReviewDraft({ document, onSaved, onDirtyChange, onBusyCh
   ] as const;
   return <section aria-labelledby="review-draft-heading" className="mb-5 rounded-lg border border-border p-4">
     <h3 id="review-draft-heading" className="font-semibold">Prüfentwurf · nicht gebucht</h3>
-    <details className="text-xs text-muted-foreground"><summary className="min-h-11 cursor-pointer py-3">Zum Prüfentwurf</summary><p>Original bleibt unverändert. KI-Angaben sind ungeprüfte Vorschläge. Keine Zahlungs- oder Steuerbestätigung. Leere Felder sind erlaubt.</p></details>
+    <details className="text-xs text-muted-foreground"><summary className="min-h-11 cursor-pointer py-3">Zum Prüfentwurf</summary><p>Original unverändert. KI-Vorschläge ungeprüft. Keine Zahlungs- oder Steuerbestätigung.</p></details>
     {document.originalRef.mediaType.startsWith('image/') && <p className="mt-2 text-sm text-caution-foreground">Foto prüfen, Entwurf speichern, Lieferant wählen. Erst die abschließende Bestätigung bucht die Ausgabe.</p>}
     {locked && <p id="review-draft-lock-help" role="status" className="mt-3 border-l-2 border-caution pl-3 text-sm text-caution-foreground">Entwurf vorübergehend gesperrt: erst die offene Belegaktion abbrechen oder abschließen. Beim Verwerfen wird kein Prüfentwurf still gespeichert.</p>}
     <form aria-describedby={locked ? 'review-draft-lock-help' : undefined} className="mt-4 space-y-4" onSubmit={event => { event.preventDefault(); void save(); }}>

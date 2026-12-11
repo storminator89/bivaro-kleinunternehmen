@@ -215,13 +215,17 @@ export function HandoffWorkspace({ initialSelection, currentYear }: { initialSel
       </section>
       <details className={styles.scope}>
         <summary id="handoff-scope-title">Paketinhalt und Grenzen</summary>
-        <p>Ein begrenztes Arbeitspaket im Bivaro-Format 2, kein Direktimport in eine Kanzleisoftware.</p>
-        <ul><li>Einnahmen, Ausgaben, Rechnungen und Gutschriften sowie Kassenbewegungen als CSV und JSON.</li><li>Zugehörige Kunden und Kassenbücher, vorhandene unveränderte Originaldateien.</li><li>Eine Paketbeschreibung sowie manifest.json mit Zählungen, Warnungen und Datei-Prüfsummen.</li></ul>
-        <details><summary>Wie wird der Zeitraum ausgewählt?</summary><p>Ausgaben und Kassenbewegungen folgen ihrem gespeicherten Datum. Einnahmen folgen dem gespeicherten Datum oder dem Zahlungsdatum der eigenen verknüpften Rechnung. Rechnungen folgen Rechnungs-/ersatzweise Uploaddatum, Zahlung oder verknüpfter Einnahme. Ursprungsrechnungen von Gutschriften können als Kontext außerhalb des Zeitraums enthalten sein. Die genauen Regeln stehen in README.txt.</p></details>
+        <p>Bivaro-Format 2 ohne direkten Kanzleiimport.</p>
+        <ul><li>CSV und JSON für Einnahmen, Ausgaben, Rechnungen, Gutschriften und Kasse.</li><li>Zugehörige Kunden, Kassenbücher und vorhandene Originale.</li><li>README.txt und manifest.json mit Anzahl, Warnungen und Prüfsummen.</li></ul>
+        <details><summary>Wie wird der Zeitraum ausgewählt?</summary><p>Ausgaben und Kasse nach gespeichertem Datum, Einnahmen ggf. nach Rechnungszahlung. Rechnungen nach Rechnungs- oder Uploaddatum, Zahlung oder Einnahme. Gutschriften können ältere Originale einbeziehen. Details in README.txt.</p></details>
         <details><summary>Grenzen und ausgeschlossene Daten</summary>
-        <p>Kein DATEV-Format oder zugesicherter DATEV-Import, keine ELSTER-Einreichung, kein vollständiger GoBD-Prüfexport und kein wiederherstellbares Backup.</p>
-        <p>Nicht enthalten: Angebote, ungebuchte Eingangsbelege, wiederkehrende Vorlagen und nicht betroffene Stammdaten. Original-Zahlungsnachweise stehen in payments.csv, einschließlich historischer Datumsunsicherheit; Korrekturen und tatsächliche Erstattungen in adjustments.csv. Dies sind operative Nachweise, keine freigegebene Steuer-/EÜR-Zuordnung. Einnahme und Zahlungsnachweis bilden denselben Eingang ab und dürfen nicht addiert werden.</p>
-        <p>Passwörter, API-Schlüssel, SMTP-/Hosteinstellungen und Sicherheitslogs werden nicht exportiert.</p>
+        <p>Kein DATEV-Format oder zugesicherter DATEV-Import, keine ELSTER-Einreichung, kein vollständiger GoBD-Prüfexport und kein Backup.</p>
+        <p>Ausgeschlossen sind Angebote, ungebuchte Eingangsbelege, Vorlagen, unbeteiligte Stammdaten, Zugangsdaten, SMTP-/Hosteinstellungen und Sicherheitslogs.</p>
+        <ul>
+          <li><code>payments.csv</code> · Zahlungen mit möglicher historischer Datumsunsicherheit</li>
+          <li><code>adjustments.csv</code> · Korrekturen und Erstattungen</li>
+        </ul>
+        <p>Beide Dateien haben keine freigegebene Steuer-/EÜR-Zuordnung. Einnahme und Zahlungsnachweis dürfen nicht addiert werden.</p>
         </details><h3>Sichere Übergabe</h3>
         <p>ZIP selbst über einen abgestimmten sicheren Kanal übergeben. Kein automatischer Versand.</p>
         <Link href="/help#export">Export und Grenzen nachlesen</Link>

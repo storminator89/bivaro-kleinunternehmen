@@ -101,7 +101,7 @@ function StatementContent({ customerId, notes, projects, filters: initialFilters
       <details className={styles.statementDetails}><summary>{snapshot.rows.length} ausgewählte Leistungen prüfen</summary>
         {snapshot.rows.map(row => <article className={styles.note} key={row.id}><h3 className={styles.statementTitle}>{row.description}</h3><p className={styles.hint}>{formatBusinessDateDisplay(row.serviceDate)} · {row.projectName || 'Ohne Projekt'}{row.projectArchived ? ' · archiviert' : ''} · {row.status === 'open' ? 'Offen' : 'Rechnung zugeordnet'}<br />{row.durationMinutes === null ? 'Dauer nicht erfasst' : `${formatManualDuration(row.durationMinutes)} HH:MM (${row.durationMinutes} Minuten)`} · {String(row.quantity).replace('.', ',')} {row.unit}</p></article>)}
       </details>
-      <p className={styles.hint}>Dateivorschau und Download verwenden dieselbe unveränderte PDF-Datei. Keine Leistung wird abgerechnet.</p>
+      <p className={styles.hint}>Vorschau und Download sind identisch. Keine Abrechnung.</p>
       <div className={styles.projectActions}>
         <Button asChild><a href={result.url} download={result.filename}><Download aria-hidden="true" className="h-4 w-4" />PDF herunterladen</a></Button>
         <Button asChild variant="outline"><a href={result.url} target="_blank" rel="noopener noreferrer">Dateivorschau öffnen</a></Button>

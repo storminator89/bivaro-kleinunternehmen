@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { historyStatusLabel } from "@/lib/invoice-history-contract";
 import { cancellationSubmissionGate } from "@/lib/cancellation-submission";
 import { cancellationReasonInput, MAX_CANCELLATION_REASON_LENGTH } from "@/lib/invoice-cancellation-input";
 import {
@@ -25,7 +26,7 @@ interface CreditNoteModalProps {
 }
 
 export function CancellationProgress() {
-    return <p role="status" aria-live="polite" className="text-sm text-muted-foreground">Die bestätigte Stornierung wird verarbeitet. Bitte warten; dieser Dialog bleibt bis zur Antwort geöffnet. Schließen würde den Auftrag nicht zurücknehmen.</p>;
+    return <p role="status" aria-live="polite" className="text-sm text-muted-foreground">Storno läuft. Der Dialog bleibt bis zur Antwort geöffnet. Schließen würde den Auftrag nicht zurücknehmen.</p>;
 }
 
 export function CreditNoteModal({ isOpen, onClose, invoice, onSuccess }: CreditNoteModalProps) {
@@ -116,23 +117,21 @@ export function CreditNoteModal({ isOpen, onClose, invoice, onSuccess }: CreditN
                         <FileX className="h-5 w-5" />
                         Rechnung stornieren
                     </DialogTitle>
-                    <DialogDescription>
-                        Erstellen Sie eine Gutschrift zur Stornierung dieser Rechnung.
-                    </DialogDescription>
+                    <DialogDescription className="sr-only">Storno mit Gutschrift</DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4 py-4">
+                <div className="space-y-5">
                     {/* Warning */}
                     <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
                         <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                         <div className="text-sm text-amber-800 dark:text-amber-200">
-                            <p className="font-medium">Achtung: Diese Aktion kann nicht rückgängig gemacht werden.</p>
-                            <p className="mt-1">Die Originalrechnung wird auf "Storniert" gesetzt und eine Gutschrift wird automatisch erstellt.</p>
+                            <p className="font-medium">Das Storno ist endgültig.</p>
+                            <p className="mt-1">Bivaro erstellt eine Gutschrift. Es wird kein Geld zurückgezahlt.</p>
                         </div>
                     </div>
 
                     {/* Invoice Details */}
-                    <div className="grid grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg">
+                    <div className="grid grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg [overflow-wrap:anywhere]">
                         <div>
                             <Label className="text-xs text-muted-foreground">Rechnungsnummer</Label>
                             <p className="font-medium">{invoice.invoiceNumber || "Nicht verfügbar"}</p>
@@ -140,7 +139,7 @@ export function CreditNoteModal({ isOpen, onClose, invoice, onSuccess }: CreditN
                         <div>
                             <Label className="text-xs text-muted-foreground">Betrag</Label>
                             <p className="font-medium">
-                                {invoice.totalAmount ? formatCurrency(invoice.totalAmount) : "Nicht verfügbar"}
+                                {invoice.totalAmount != null ? formatCurrency(invoice.totalAmount) : "Nicht verfügbar"}
                             </p>
                         </div>
                         <div>
@@ -153,7 +152,7 @@ export function CreditNoteModal({ isOpen, onClose, invoice, onSuccess }: CreditN
                         </div>
                         <div>
                             <Label className="text-xs text-muted-foreground">Status</Label>
-                            <p className="font-medium">{invoice.status}</p>
+                            <p className="font-medium">{historyStatusLabel(invoice.status) ?? "Unbekannt"}</p>
                         </div>
                     </div>
 
@@ -169,7 +168,6 @@ export function CreditNoteModal({ isOpen, onClose, invoice, onSuccess }: CreditN
                             aria-invalid={Boolean(reasonError)}
                             aria-describedby={reasonError ? 'cancellation-reason-help cancellation-reason-error' : 'cancellation-reason-help'}
                             maxLength={MAX_CANCELLATION_REASON_LENGTH}
-                            placeholder="Geben Sie den Grund für die Stornierung an..."
                             value={cancellationReason}
                             onChange={(e) => { setCancellationReason(e.target.value); setReasonError(null); }}
                             rows={3}
@@ -177,7 +175,7 @@ export function CreditNoteModal({ isOpen, onClose, invoice, onSuccess }: CreditN
                         />
                     </div>
 
-                    <p id="cancellation-reason-help" className="text-sm text-muted-foreground">Der Grund wird mit Original, Gutschrift und Änderungseintrag gespeichert. Ein Storno belegt keine Rückzahlung.</p>
+                    <p id="cancellation-reason-help" className="text-sm text-muted-foreground">Der Grund bleibt in Rechnung, Gutschrift und Protokoll gespeichert.</p>
                     {reasonError && <p id="cancellation-reason-error" role="alert" className="text-sm text-destructive">{reasonError}</p>}
 
                     {isSubmitting && <CancellationProgress />}

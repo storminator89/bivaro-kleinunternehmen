@@ -27,6 +27,7 @@
 .scope > * + * { margin-top: var(--space-md); }
 .scope h3 { margin-top: var(--space-lg); }
 .scope ul { padding-left: 1.25rem; margin-bottom: 0; font-size: var(--text-sm); line-height: 1.65; }
+.scope details > * + * { margin-top: var(--space-sm); }
 .scope li + li { margin-top: var(--space-xs); }
 .scope a, .error a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; color: var(--color-accent); }
 .scope details { padding: var(--space-sm) 0; border-block: 1px solid var(--color-rule); }

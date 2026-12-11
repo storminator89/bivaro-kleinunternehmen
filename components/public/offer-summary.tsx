@@ -5,7 +5,7 @@ import styles from '@/components/public-accounting/pilot-public.module.css';
 export function SupportContact({ offer = getPublicOffer() }: { offer?: PublicOffer }) {
   return offer.supportContact
     ? <p>Support: <a className={styles.textLink} href={offer.supportContact.href} rel="noreferrer">{offer.supportContact.label}</a></p>
-    : <div><p>Kein Supportkontakt hinterlegt.</p><details className={styles.disclosure}><summary>Kontakt klären</summary><p>Nutzen Sie den unabhängig bestätigten Kontakt Ihres Betreibers. Ohne Ansprechpartner ist hier keine betreute Wiederherstellung verfügbar.</p></details></div>;
+    : <div><p>Kein Supportkontakt hinterlegt.</p><details className={styles.disclosure}><summary>Kontakt klären</summary><p>Nur bestätigte Betreiberkontakte nutzen. Ohne Ansprechpartner ist hier keine betreute Wiederherstellung verfügbar.</p></details></div>;
 }
 
 const modelLabels = { 'self-hosted': 'Selbstbetrieb', 'managed-instance': 'Betreute Einzelinstallation', saas: 'SaaS' };

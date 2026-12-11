@@ -72,10 +72,10 @@
 .ledgerToolbar :global(.ledger-page-total) strong { font-size: 1rem; }
 .ledgerToolbar h2 { font-size: 1rem; }
 .compactList .desktopList { padding: 0; }
-.compactList .desktopList td { vertical-align: middle; padding-block: .625rem; }
+.compactList .desktopList td { vertical-align: middle; padding-block: .875rem; }
 .compactList .desktopList :is(th,td):first-child { padding-left: 1.25rem; }
 .compactList .desktopList :is(th,td):last-child { padding-right: 1rem; width: 1%; }
-.compactList .record { gap: .25rem; padding: 1rem; }
+.compactList .record { gap: .625rem; padding: 1.25rem 1rem; }
 .compactList .recordActions { border: 0; padding: 0; }
 @media (max-width: 639px) {
   .compactList .ledgerHeader { padding: 1rem; }

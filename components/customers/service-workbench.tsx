@@ -441,7 +441,7 @@ function CustomerServices({ customerId, onPendingChange }: { customerId: number;
                     <Archive className="h-4 w-4" aria-hidden="true" />{managedProject.archivedAt ? 'Reaktivieren' : 'Archivieren'}
                   </Button>
                 </div>
-                <p className={styles.hint}>Archivierte Projekte bleiben im Verlauf erhalten und sind für neue Leistungen gesperrt.</p>
+                <p className={styles.hint}>Archivierte Projekte bleiben sichtbar und nehmen keine neuen Leistungen an.</p>
               </>}
             </form>}
           </details>

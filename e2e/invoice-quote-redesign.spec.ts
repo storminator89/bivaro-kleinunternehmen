@@ -208,10 +208,10 @@ test('quote redesign retains full light/dark continuation rows and existing nonc
   const workflow = page.getByRole('button', { name: 'Rückmeldung & Nachfassen', exact: true }).filter({ visible: true });
   await workflow.click();
   const dialog = page.getByRole('dialog', { name: 'Rückmeldung & Nachfassen', exact: true });
-  await dialog.getByLabel('Interne Notiz / Grund der Rückmeldung', { exact: true }).fill('Unsaved synthetic note');
+  await dialog.getByLabel('Interne Notiz', { exact: true }).fill('Unsaved synthetic note');
   await dialog.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await expect(dialog).toBeHidden(); await workflow.click();
-  await expect(dialog.getByLabel('Interne Notiz / Grund der Rückmeldung', { exact: true })).toHaveValue(quote.quoteResponseNote);
+  await expect(dialog.getByLabel('Interne Notiz', { exact: true })).toHaveValue(quote.quoteResponseNote);
   await page.keyboard.press('Escape'); await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: `Angebot ${quote.invoiceNumber} in Rechnung umwandeln`, exact: true }).click();
   const confirmation = page.getByRole('dialog', { name: 'Rechnungsentwurf prüfen?', exact: true });

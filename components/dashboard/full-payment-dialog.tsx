@@ -307,7 +307,7 @@ function FullPaymentDialogForm({ invoice, onClose, onSuccess, tenantId }: Props 
                 <div><dt>{preflight.ledger?.version === 3 ? 'Zugeordnet' : 'Erhalten'}</dt><dd className="font-semibold tabular-nums">{displayPaymentAmount(preflight.summary.paidCents)}</dd></div>
                 <div><dt>Noch offen</dt><dd className="font-semibold tabular-nums">{displayPaymentAmount(preflight.summary.openCents)}</dd></div>
               </dl> : <p className="font-medium">Nicht buchbar</p>}
-              <p className="mt-2 text-sm text-muted-foreground">Teilzahlungen sind möglich, Überzahlungen und Mahngebühren nicht. Bestätigte Zahlungen bleiben unveränderlich erhalten.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Teilbeträge möglich, keine Überzahlung oder Mahngebühr. Bestätigte Zahlungen sind unveränderlich.</p>
             </div>
             {uncertain && <p role="status" className="text-sm">Eine Anfrage ist noch ungeklärt. Nur unverändert wiederholen oder den Zahlungsnachweis prüfen; keine neue Zahlung erfassen.</p>}
             <div className="space-y-2">

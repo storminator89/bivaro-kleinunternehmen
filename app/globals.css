@@ -713,7 +713,37 @@
 [data-slot=tabs-trigger][data-state=active] { background: var(--color-paper); color: var(--primary); font-weight: 650; }
 :where(input, select, textarea) { accent-color: var(--primary); }
 [data-slot=dialog-content] { max-height: calc(100dvh - 2rem); overflow-y: auto; box-shadow: var(--shadow-floating); }
-[data-slot=dialog-header] { padding-right: var(--space-lg); }
+[data-slot=dialog-header] { padding-right: var(--space-xl); }
+[data-slot=dialog-title], [data-slot=dialog-description] { overflow-wrap: anywhere; }
+[data-slot=dialog-content] > [data-slot=dialog-header]:first-child { min-width: 0; }
+[data-slot=dialog-footer] { row-gap: var(--space-sm); }
+.app-workspace details > summary, [data-slot=dialog-content] details > summary {
+  cursor: pointer;
+  text-underline-offset: .2em;
+}
+.app-workspace details[open] > summary + p, [data-slot=dialog-content] details[open] > summary + p {
+  margin-top: var(--space-xs);
+}
+.app-workspace details > p, [data-slot=dialog-content] details > p {
+  max-width: 66ch;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .recurring-list, .recurring-list tbody { display: block; }
+  .recurring-list thead { position: absolute; clip-path: inset(50%); height: 1px; overflow: hidden; }
+  .recurring-list tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+  }
+  .recurring-list tbody tr td { padding: 0; white-space: normal; overflow-wrap: anywhere; }
+  .recurring-list td:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
+  .recurring-list td:nth-child(3), .recurring-list td:nth-child(4), .recurring-list td[colspan] { grid-column: 1 / -1; }
+  .recurring-list td:nth-child(3) { color: var(--muted-foreground); }
+}
 [data-slot=tabs-list] { border-radius: var(--radius-input); }
 .filter-chip[aria-pressed=true] { color: var(--primary); }
 .entry-panel, .invoice-import, .invoice-ledger, .ledger-list, .year-analysis { border-radius: var(--radius-card); }

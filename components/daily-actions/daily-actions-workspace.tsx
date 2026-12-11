@@ -116,7 +116,7 @@ function DailyActionsContent({ compact }: { compact: boolean }) {
         {!compact && <div className={styles.links}>
           <Link href="/dashboard?tab=invoices">Rechnungen</Link><Link href="/dashboard?tab=quotes">Angebote</Link><Link href="/purchases">Belegeingang</Link>
         </div>}</div>}
-      <details className={styles.scope}><summary>Umfang</summary><p>Bis zu 500 Einträge je Quelle. Auswahl ggf. unvollständig. Beträge nicht addieren. Keine automatischen Buchungen oder Erinnerungen.</p></details>
+      <details className={styles.scope}><summary>Umfang</summary><p>Max. 500 Einträge je Quelle, ggf. unvollständig. Beträge nicht addieren. Keine automatischen Buchungen oder Erinnerungen.</p></details>
     </section>
   </div>;
 }

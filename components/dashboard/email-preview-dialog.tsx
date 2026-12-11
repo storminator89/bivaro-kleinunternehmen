@@ -512,9 +512,7 @@ export function EmailPreviewDialog({
             <Mail className="h-5 w-5" />
             {DOCUMENT_LABELS[documentType]} per E-Mail senden
           </DialogTitle>
-          <DialogDescription>
-            Prüfen und bearbeiten Sie die E-Mail, bevor sie versendet wird. Der PDF-Anhang ist rechts sichtbar.
-          </DialogDescription>
+          <DialogDescription className="sr-only">Nachricht und PDF-Anhang prüfen.</DialogDescription>
         </DialogHeader>
 
         {/* Body – fills all remaining height, two fixed-height columns */}

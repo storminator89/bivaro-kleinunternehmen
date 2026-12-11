@@ -73,9 +73,10 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
+    action: 'Löschen' | 'Erstellen';
     message: string;
     onConfirm: () => void;
-  }>({ isOpen: false, title: '', message: '', onConfirm: () => {} });
+  }>({ isOpen: false, title: '', action: 'Erstellen', message: '', onConfirm: () => {} });
   
   // Success/Error Message State
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -215,11 +216,12 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
     setShowAddForm(true);
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async ({ id, description }: RecurringExpense) => {
     setConfirmDialog({
       isOpen: true,
       title: 'Wiederkehrende Ausgabe löschen',
-      message: 'Möchten Sie diese wiederkehrende Ausgabe wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.',
+      action: 'Löschen',
+      message: `„${description}“ endgültig löschen?`,
       onConfirm: async () => {
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         try {
@@ -257,7 +259,8 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
     setConfirmDialog({
       isOpen: true,
       title: 'Ausgaben erstellen',
-      message: `Möchten Sie ${dueCount} fällige Ausgabe(n) jetzt erstellen? Die Ausgaben werden mit den jeweiligen Fälligkeitsdaten in Ihrer Buchhaltung erfasst.`,
+      action: 'Erstellen',
+      message: `${dueCount} ${dueCount === 1 ? 'Ausgabe zum Fälligkeitsdatum' : 'Ausgaben zum jeweiligen Fälligkeitsdatum'} buchen?`,
       onConfirm: async () => {
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         setIsExecuting(true);
@@ -291,6 +294,7 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
     setConfirmDialog({
       isOpen: true,
       title: 'Ausgabe erstellen',
+      action: 'Erstellen',
       message: count > 1 
         ? `${count} fällige Ausführungen für "${expense.description}" jetzt erstellen?`
         : `Ausgabe "${expense.description}" jetzt erstellen?`,
@@ -338,27 +342,25 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
             </svg>
             Wiederkehrende Ausgaben
           </DialogTitle>
-          <DialogDescription>
-            Verwalten Sie regelmäßige Ausgaben wie Miete, Abonnements oder Versicherungen.
-          </DialogDescription>
+          <DialogDescription className="sr-only">Ausgaben und Intervalle verwalten.</DialogDescription>
         </DialogHeader>
 
         {/* Fällige Ausgaben Banner */}
         {dueCount > 0 && (
-          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4 flex items-center justify-between">
+          <div className="bg-muted rounded-lg p-4 flex flex-wrap gap-3 items-center justify-between">
             <div className="flex items-center gap-2">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
               <span className="font-medium text-amber-800 dark:text-amber-200">
-                {dueCount} fällige Ausgabe(n)
+                {dueCount} {dueCount === 1 ? 'fällige Ausgabe' : 'fällige Ausgaben'}
               </span>
             </div>
             <Button
               size="sm"
               onClick={handleExecuteAll}
               disabled={isExecuting}
-              className="bg-amber-600 hover:bg-amber-700 text-white"
+              variant="outline"
             >
               {isExecuting ? 'Wird erstellt...' : 'Alle erstellen'}
             </Button>
@@ -502,7 +504,7 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
 
         {/* Table */}
         <div className="border rounded-lg overflow-hidden">
-          <Table>
+          <Table className="recurring-list">
             <TableHeader>
               <TableRow className="bg-muted/50">
                 <TableHead>Beschreibung</TableHead>
@@ -544,6 +546,7 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
                       <TableCell className="font-medium">{formatCurrency(expense.amount)}</TableCell>
                       <TableCell>{INTERVAL_LABELS[expense.interval]}</TableCell>
                       <TableCell>
+                        <span className="mr-2 text-muted-foreground md:hidden">Nächster Termin</span>
                         <span className={isDue && expense.isActive ? 'text-amber-600 font-medium' : ''}>
                           {executionDate}
                         </span>
@@ -558,7 +561,8 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
                       <TableCell>
                         <button
                           onClick={() => handleToggleActive(expense)}
-                          className={`px-2 py-1 text-xs rounded ${
+                          aria-pressed={expense.isActive}
+                          className={`min-h-11 px-2 py-1 text-xs rounded ${
                             expense.isActive 
                               ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' 
                               : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
@@ -576,7 +580,8 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
                                   <Button
                                     variant="outline"
                                     size="icon"
-                                    className="h-8 w-8"
+                                    className="size-11"
+                                    aria-label={`${expense.description} jetzt erstellen`}
                                     onClick={() => handleExecuteSingle(expense.id, expense)}
                                     disabled={isExecuting}
                                   >
@@ -594,7 +599,8 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
                                 <Button
                                   variant="outline"
                                   size="icon"
-                                  className="h-8 w-8"
+                                  className="size-11"
+                                  aria-label={`${expense.description} bearbeiten`}
                                   onClick={() => handleEdit(expense)}
                                 >
                                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -609,8 +615,9 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
                                 <Button
                                   variant="outline"
                                   size="icon"
-                                  className="h-8 w-8 text-red-600 border-red-200 hover:bg-red-50"
-                                  onClick={() => handleDelete(expense.id)}
+                                  className="size-11 text-red-600 border-red-200 hover:bg-red-50"
+                                  aria-label={`${expense.description} löschen`}
+                                  onClick={() => handleDelete(expense)}
                                 >
                                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -677,12 +684,12 @@ export function RecurringExpensesModal({ isOpen, onClose, onExpensesCreated, uni
               {confirmDialog.message}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}>
               Abbrechen
             </Button>
-            <Button onClick={confirmDialog.onConfirm}>
-              Bestätigen
+            <Button onClick={confirmDialog.onConfirm} variant={confirmDialog.action === 'Löschen' ? 'destructive' : 'default'}>
+              {confirmDialog.action}
             </Button>
           </DialogFooter>
         </DialogContent>

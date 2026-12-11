@@ -203,7 +203,7 @@ export default function ApiKeysPage() {
   };
 
   const handleDeleteKey = async (id: number) => {
-    if (!confirm("Sind Sie sicher, dass Sie diesen API-Key widerrufen möchten? Dies kann nicht rückgängig gemacht werden.")) {
+    if (!confirm("API-Schlüssel endgültig widerrufen?")) {
       return;
     }
 
@@ -575,7 +575,7 @@ export default function ApiKeysPage() {
 
                 {/* Examples */}
                 <details className="text-xs text-muted-foreground space-y-1 pt-2">
-                  <summary className="min-h-11 cursor-pointer py-3 font-medium">CORS-Hinweise</summary><p>Gilt für Browserzugriffe. API-Schlüssel bleiben erforderlich.</p>
+                  <summary className="min-h-11 cursor-pointer py-3 font-medium">CORS-Hinweise</summary><p>Browser benötigen weiterhin einen API-Schlüssel.</p>
                   <ul className="list-disc list-inside space-y-0.5">
                     <li><code className="bg-muted px-1 rounded">https://meine-app.de</code></li>
                     <li><code className="bg-muted px-1 rounded">https://app.firma.com</code></li>
@@ -608,8 +608,8 @@ export default function ApiKeysPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Berechtigungen</Label>
-                <div className="flex flex-wrap gap-2">
+                <span id="scope-label" className="text-sm font-medium">Berechtigungen</span>
+                <div role="group" aria-labelledby="scope-label" className="flex flex-wrap gap-2">
                   {["read", "write", "delete"].map((scope) => (
                     <Button
                       key={scope}
@@ -617,7 +617,7 @@ export default function ApiKeysPage() {
                       variant={selectedScopes.includes(scope) ? "default" : "outline"}
                       size="sm"
                       onClick={() => toggleScope(scope)}
-                      className={selectedScopes.includes(scope) ? "" : ""}
+                      aria-pressed={selectedScopes.includes(scope)}
                     >
                       {scope === "read" && "Lesen"}
                       {scope === "write" && "Schreiben"}
@@ -663,6 +663,7 @@ export default function ApiKeysPage() {
                 <Check className="h-5 w-5 text-green-600" />
                 API-Schlüssel erstellt
               </DialogTitle>
+              <DialogDescription className="sr-only">Schlüssel jetzt kopieren. Er ist nur einmal sichtbar.</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-4">
@@ -679,9 +680,10 @@ export default function ApiKeysPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>API-Schlüssel</Label>
+                <Label htmlFor="created-key">API-Schlüssel</Label>
                 <div className="flex gap-2">
                   <Input
+                    id="created-key"
                     type={showKey ? "text" : "password"}
                     value={newKeyResult?.key || ""}
                     readOnly
@@ -719,10 +721,9 @@ export default function ApiKeysPage() {
               </div>
 
               <div className="bg-muted rounded-lg p-3 text-sm space-y-2">
-                <p className="font-medium">Beispiel-Verwendung:</p>
+                <p className="font-medium">HTTP-Header</p>
                 <code className="block text-xs bg-background p-2 rounded overflow-x-auto">
-                  curl -H "Authorization: Bearer {newKeyResult?.keyPrefix}..." \<br />
-                  &nbsp;&nbsp;https://your-domain.com/api/v1/customers
+                  Authorization: Bearer {newKeyResult?.keyPrefix}…
                 </code>
               </div>
             </div>

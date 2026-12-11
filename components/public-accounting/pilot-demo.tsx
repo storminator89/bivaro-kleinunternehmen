@@ -28,7 +28,7 @@ export function PilotDemo() {
                 <div><dt>Beispiel-Zahlungsdatum</dt><dd>03.10.2026</dd></div>
                 <div><dt>Beispielbetrag</dt><dd>{formatPilotDemoAmount(pilotDemo.expenseCents)}</dd></div>
               </dl>
-              <p>Nur zum Verständnis des Belegbezugs. Kein Original, kein Import und keine Aussage zum Vorsteuerabzug.</p>
+              <p>Beispiel ohne Original, Import oder Vorsteuerprüfung.</p>
               <a href="#demo-beleg">Zurück zum Schritt „Ausgabe mit Beleg verbinden“</a>
             </figure>
           </details>}
@@ -48,8 +48,8 @@ export function PilotDemo() {
     <details className={styles.details}>
       <summary>Produkt, Konzept und offene Nachweise unterscheiden</summary>
       <p>Der Text beschreibt Bedienwege am Quellstand <code>{pilotDemo.sourceRef.slice(0, 8)}</code>, Erklärblatt-Version {pilotDemo.version}. Er ist kein aus einem abgenommenen Build erzeugtes PDF, Original, Screenshot oder Übergabepaket. Versionierte Produktdateien, Browser-Abnahme und freiwilliger Empfängerreview bleiben gesonderte Nachweise.</p>
-      <p>Für diesen einfachen Inlandsfall in Euro wird ein geklärtes Kleinunternehmerprofil angenommen. Ausland/Reverse Charge, Anzahlungen/Schlussrechnungen, Kassenbuch, ungeklärte Altzahlungen und vollständige Regelbesteuerung werden hier nicht demonstriert. Bei solchen oder ungeklärten Fällen stoppen und fachlich prüfen lassen.</p>
-      <p>Selbstbetrieb, betreute Instanz und SaaS haben denselben fachlichen Ablauf. Verfügbarkeit und Zuständigkeit für Einrichtung, Updates, Sicherung, Wiederherstellung und Ausstieg mit dem Betreiber klären. Nicht zugesagte Varianten bleiben Konzept, kein buchbares Angebot.</p>
+      <p>Beispiel für Kleinunternehmer im Inland (EUR). Ausland, Reverse Charge, Anzahlungen, Schlussrechnungen, Kasse, Altzahlungen und Regelbesteuerung separat prüfen.</p>
+      <p>Betrieb, Updates, Sicherung, Wiederherstellung und Ausstieg vorab klären. Nicht zugesagte Varianten bleiben Konzept, kein buchbares Angebot.</p>
     </details>
     <div className={styles.worksheet}>
       <a href={pilotDemo.worksheetHref} download="bivaro-pilot-v1.txt">Synthetisches Erklärblatt herunterladen (.txt)</a>

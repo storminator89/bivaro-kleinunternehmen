@@ -89,18 +89,18 @@ export function DocumentTaxProfileFields({ id, settings, issueDate, selection, a
           <div className="space-y-2 pt-1 leading-relaxed">
         <p>
           {state.source === 'template' || state.source === 'quote'
-            ? `Steuerangaben aus ${state.source === 'template' ? 'der Vorlage' : 'dem Angebot'} bleiben erhalten. Das Firmenprofil überschreibt sie nicht.${!state.mode ? ' Ohne eindeutigen Steuermodus bitte unten ausdrücklich wählen; 0 % bedeutet nicht automatisch § 19.' : ''}`
+            ? `Steuerangaben aus ${state.source === 'template' ? 'der Vorlage' : 'dem Angebot'} bleiben erhalten. Das Profil ändert sie nicht.${!state.mode ? ' Steuermodus wählen. 0 % bedeutet nicht automatisch § 19.' : ''}`
             : state.source === 'manual'
               ? 'Auswahl nur für dieses Dokument.'
               : state.profileMode
-                ? `Aus dem bestätigten Firmenprofil übernommen, gültig ab ${profile.fiscalEffectiveFrom}. Die einzelnen Positionen bleiben prüfbar.`
+                ? `Firmenprofil gültig ab ${profile.fiscalEffectiveFrom}.`
                 : futureProfile
-                  ? `Das Firmenprofil gilt erst ab ${profile.fiscalEffectiveFrom}, nicht für dieses Dokumentdatum. Bitte die Behandlung für dieses Dokument ausdrücklich wählen.`
+                  ? `Firmenprofil erst ab ${profile.fiscalEffectiveFrom}. Steuerbehandlung wählen.`
                   : 'Kein gültiges Steuerprofil für dieses Datum. Steuerbehandlung auswählen.'}
         </p>
         <p className="text-xs text-muted-foreground">Profiländerungen werden erst beim Öffnen eines neuen Dokuments übernommen.</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">Nur einfache Inlandsfälle in EUR; kein Reverse Charge oder grenzüberschreitender Sonderfall. Berechtigung und Leistungsort selbst prüfen; keine vollständige Umsatzsteuerbuchhaltung.</p>
-        {foreignAddress && <p>Eine ausländische Anschrift bestimmt den Steuerfall nicht allein. Berechtigung und Leistungsort gesondert prüfen.</p>}
+        <p className="text-xs leading-relaxed text-muted-foreground">Nur Inland in EUR, kein Reverse Charge. Berechtigung und Leistungsort selbst prüfen. Keine vollständige Umsatzsteuerbuchhaltung.</p>
+        {foreignAddress && <p>Eine ausländische Anschrift bestimmt den Steuerfall nicht allein.</p>}
           </div>
         </details>
       </div>

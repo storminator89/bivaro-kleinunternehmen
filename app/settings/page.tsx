@@ -403,9 +403,7 @@ export default function SettingsPage() {
     if (!overwriteMode) return true;
 
     return window.confirm(
-      '⚠️ WARNUNG: Alle bestehenden Daten werden GELÖSCHT und durch das Backup ersetzt!\n\n' +
-      'Prüfen Sie die Backup-Vorschau sorgfältig, bevor Sie fortfahren.\n\n' +
-      'Sind Sie SICHER, dass Sie fortfahren möchten?'
+      'Alle bestehenden Daten löschen und durch das Backup ersetzen? Bitte zuerst die Vorschau prüfen.'
     );
   };
 

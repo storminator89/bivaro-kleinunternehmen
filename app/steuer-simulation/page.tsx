@@ -406,9 +406,8 @@ function SteuerSimulationContent() {
           <div className="tax-source-profit"><h2 id="overview-heading">Gewinn laut EÜR</h2><strong>{loading ? '—' : sourceAvailable ? formatCurrency(profit) : 'Nicht verfügbar / fachlich zu prüfen'}</strong><p>{sourceAvailable ? `Vor Steuern · ${periodLabel}` : 'Keine bestätigte steuerliche Datenbasis'}</p></div>
           <dl><div><dt>Betriebseinnahmen</dt><dd>{loading ? '—' : sourceAvailable ? formatCurrency(totalIncome) : 'Nicht verfügbar'}</dd></div><div><dt>Betriebsausgaben</dt><dd>{loading ? '—' : sourceAvailable ? formatCurrency(totalExpenses) : 'Nicht verfügbar'}</dd></div><div><dt>Buchungen</dt><dd>{loading ? '—' : sourceAvailable ? summary.sourceCount : 'Nicht verfügbar'}</dd></div></dl>
           <details className="tax-source-period"><summary className="w-fit cursor-pointer py-2">Datenbasis und Grenzen</summary>
-          <p>Nur In-App-Buchungen; externe Beträge fehlen. Jahreskontext wird nicht addiert. Kleinunternehmerstatus ungeprüft.</p>
           <p>{SIMULATION_SOURCE_SCOPE}</p>
-          {!loading && summary && <p className="tax-source-period">Geladene Daten für Regeljahr {summary.year} · Stand {new Date(summary.dataAsOf).toLocaleString("de-DE")} · Regelpaket {summary.ruleVersion}. </p>}
+          {!loading && summary && <p className="tax-source-period">Geladene Daten für Regeljahr {summary.year} · {new Date(summary.dataAsOf).toLocaleString("de-DE")}</p>}
           <p className="tax-source-period">Zeitraum: {summary?.annualBasis ? `Steuerjahr ${taxYear}` : periodLabel}</p>
           {summary?.warnings.map(warning => <p key={warning}>{warning}</p>)}
           </details>

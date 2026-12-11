@@ -36,9 +36,9 @@ export function simulationSummaryMatches(summary: TaxSummary | null, view: Simul
   return summary !== null && summary.year === view.year && summary.timeRange === view.timeRange;
 }
 
-export const SIMULATION_SOURCE_SCOPE = 'Nur serverseitig geladene In-App-Buchungen nach Zahlungs-/EÜR-Zuordnung; erstellte Rechnungen allein sind keine Einnahmenbasis. Externe Einnahmen und Ausgaben fehlen. Jahreskontext wird nicht addiert; Kleinunternehmerstatus ungeprüft.';
-export const SIMULATION_MODEL_SCOPE = 'Der Modelleingang ist nicht Ihr vollständiges persönliches zu versteuerndes Einkommen. Die Modellsteuern sind keine vollständige persönliche Steuerlast und keine Steuerstatusentscheidung.';
-export const SIMULATION_EXCLUDED_CASES = 'Nicht abgebildet: Zusammenveranlagung, weitere Betriebe, sonstige persönliche Einkünfte, Sonder-/Auslandsfälle, individuelle Freibeträge und komplexe Verlustfälle. Die Abziehbarkeit Ihrer Annahmen wird nicht geprüft.';
+export const SIMULATION_SOURCE_SCOPE = 'Nur In-App-Buchungen, erstellte Rechnungen allein sind keine Einnahmenbasis. Externe Einnahmen und Ausgaben fehlen. Jahreskontext wird nicht addiert. Kleinunternehmerstatus ungeprüft.';
+export const SIMULATION_MODEL_SCOPE = 'Das Modell zeigt nicht Ihr vollständiges persönliches zu versteuerndes Einkommen und keine vollständige persönliche Steuerlast.';
+export const SIMULATION_EXCLUDED_CASES = 'Ohne Zusammenveranlagung, weitere Betriebe, sonstige Einkünfte, Sonder-/Auslandsfälle, individuelle Freibeträge und komplexe Verlustfälle. Abziehbarkeit ungeprüft.';
 
 /** Neutral observations about the available data, never optimization advice. */
 export function simulationDataChecks(summary: TaxSummary, formatCurrency: (amount: number) => string): SimulationDataCheck[] {

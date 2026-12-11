@@ -48,8 +48,8 @@ export function ReceiptModal({ isOpen, onClose, receiptUrl }: ReceiptModalProps)
           <DialogTitle className="text-xl font-semibold">
             {isEInvoiceViewer ? 'E-Rechnung ansehen' : 'Beleg anzeigen'}
           </DialogTitle>
-          <DialogDescription>
-            {isEInvoiceViewer ? 'Vereinfachte Darstellung der strukturierten XRechnung' : 'Vorschau des Belegs'}
+          <DialogDescription className={isEInvoiceViewer ? undefined : 'sr-only'}>
+            {isEInvoiceViewer ? 'Vereinfachte XRechnung' : 'Vorschau des Belegs'}
           </DialogDescription>
         </DialogHeader>
         <div className="mt-4">

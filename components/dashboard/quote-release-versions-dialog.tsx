@@ -155,7 +155,7 @@ export function QuoteReleaseVersionsDialog({ quoteId, quoteLabel, ownerSessionKe
   }
   function close() { if (!gateRef.current.pending) onClose(); }
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
-    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" showCloseButton={!gate.pending}
+    <DialogContent className="max-h-[90dvh] min-w-0 grid-cols-1 overflow-y-auto break-words sm:max-w-2xl" showCloseButton={!gate.pending}
       onInteractOutside={event => { if (gateRef.current.pending) event.preventDefault(); }} onEscapeKeyDown={event => { if (gateRef.current.pending) event.preventDefault(); }}>
       <DialogHeader>
         <DialogTitle>Interne Angebotsversionen</DialogTitle>
@@ -186,7 +186,7 @@ export function QuoteReleaseVersionsDialog({ quoteId, quoteLabel, ownerSessionKe
         </div>}
         {visible && <details open={gate.uncertain} className="space-y-2 rounded-lg border p-3">
           <summary className="cursor-pointer font-medium">Gespeicherte Versionen ({visible.totalVersions}) anzeigen</summary>
-          {visible.hasMore && <p className="text-sm text-muted-foreground">Angezeigt werden nur die neuesten 20 Versionen. Ältere Belege bleiben gespeichert.</p>}
+          {visible.hasMore && <p className="text-sm text-muted-foreground">Die letzten 20 Versionen. Ältere bleiben gespeichert.</p>}
           {!visible.history.length && <p className="text-sm text-muted-foreground">Noch keine interne Version gespeichert.</p>}
           <ol className="space-y-2">{visible.history.map(item => <li key={item.id} className="space-y-1 rounded-lg border p-3 text-sm">
             <p className="font-medium">Version {item.generation}{item.current ? ' · aktueller interner Stand' : ''}{item.permanentlyClosed ? ' · dauerhaft geschlossen' : item.revokedAt ? ' · geschlossen' : ''}</p>
@@ -200,14 +200,13 @@ export function QuoteReleaseVersionsDialog({ quoteId, quoteLabel, ownerSessionKe
           </li>)}</ol>
         </details>}
         {!gate.unauthorized && <form onSubmit={save} className="space-y-4 border-t pt-4">
-          <p className="text-sm text-muted-foreground">Nur unveränderte moderne Angebote mit passendem Erstellungsbeleg kommen infrage. Ältere oder geänderte Angebote werden nicht nachträglich umgebunden. Originalbytes, Eigentum und Gültigkeit prüft der Server beim Speichern erneut.</p>
-          {visible?.eligibility === 'UNAVAILABLE' && <p className="text-sm">Für diesen Angebotsstand ist keine neue interne Version verfügbar. Vorhandene Belege bleiben unverändert.</p>}
-          {visible?.expected && <p className="text-sm">Geprüfter Revisionsstand: {visible.expected.revision}. Jede bewusste Speicherung legt einen neuen Beleg an, auch bei gleichem Inhalt.</p>}
+          {visible?.eligibility === 'UNAVAILABLE' && <p className="text-sm">Nur unveränderte Angebote mit Erstellungsbeleg können versioniert werden. Bestehende Belege bleiben erhalten.</p>}
+          {visible?.expected && <p className="text-sm">Geprüfter Revisionsstand: {visible.expected.revision}. Jedes Speichern erzeugt einen neuen Beleg.</p>}
           <div className="space-y-2">
             <Label htmlFor={`${id}-reason`}>Grund für diese neue interne Version</Label>
             <Textarea id={`${id}-reason`} required maxLength={500} rows={3} value={reason} disabled={gate.pending || gate.unauthorized}
               onChange={event => { setReason(event.target.value); move({ type: 'acknowledge', checked: false }); }} />
-            <p className="text-xs text-muted-foreground">Nur intern protokolliert. {reason.length}/500 Zeichen</p>
+            <p className="text-xs text-muted-foreground">{reason.length} / 500</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor={`${id}-expiry`}>Ablauf der internen Version (Ihre lokale Zeit)</Label>
@@ -218,7 +217,7 @@ export function QuoteReleaseVersionsDialog({ quoteId, quoteLabel, ownerSessionKe
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={gate.pending} onClick={close}>Schließen</Button>
-            <Button type="submit" disabled={!inScope || !!storageError || !visible?.expected || !ownerQuoteReleaseCanCapture(gate) || !reason.trim() || !expiry}>
+            <Button type="submit" className="h-auto min-h-11 whitespace-normal" disabled={!inScope || !!storageError || !visible?.expected || !ownerQuoteReleaseCanCapture(gate) || !reason.trim() || !expiry}>
               {gate.pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}Neue interne Version bewusst speichern
             </Button>
           </DialogFooter>

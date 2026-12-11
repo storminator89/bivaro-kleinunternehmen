@@ -127,7 +127,7 @@ function IncomingUploadContent({ onUploaded, onOpen, onRefresh, onBusyChange }: 
     <details className="mt-2 text-xs text-muted-foreground">
       <summary className="min-h-11 cursor-pointer py-3">Dateigrenzen und lokale Auswahl</summary>
       <p>JPG/PNG bis 10 MB und 24 MP · PDF bis 25 MB · XML bis 8 MB</p>
-      <p className="mt-2">Nach Neuladen ungesendete Dateien erneut auswählen. Das gilt auch beim Abmelden und beim Kontowechsel. Gespeicherte Originale bleiben im Belegeingang.</p>
+      <p className="mt-2">Nach Neuladen ungesendete Dateien erneut auswählen, ebenso nach Abmeldung oder Kontowechsel.</p>
     </details>
     {error && <p role="alert" className="mt-3 rounded-md bg-critical-surface p-3 text-sm text-critical-foreground">{error}</p>}
     {notice && <p role="status" className="mt-3 text-sm text-muted-foreground">{notice}</p>}

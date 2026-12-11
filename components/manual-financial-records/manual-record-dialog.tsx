@@ -22,6 +22,11 @@ type ExitIntent = { proceed: () => void; stay: () => void };
 const amountDisplay = (value: string | null) => value === null ? 'Nicht sicher darstellbar' : `${correctionAmount(value).replace('.', ',')} EUR`;
 const message = (failure: unknown) => failure instanceof Error ? failure.message : 'Die Anfrage konnte nicht verlässlich bestätigt werden.';
 
+const originLabels: Record<string, string> = {
+  MANUAL: 'Manuell', LEGACY_UNKNOWN: 'Altbestand · unbekannt', PAYMENT_JOURNAL: 'Zahlungsjournal',
+  INVOICE: 'Rechnung', CASHBOOK: 'Kassenbuch', PURCHASE_DOCUMENT: 'Eingangsbeleg', RECURRING: 'Wiederkehrende Ausgabe',
+};
+
 /** One fresh-read workspace, mounted only after a deliberate row action. */
 export function ManualRecordDialog({ selection, onClose, onRecord, onRefresh }: Props) {
   const { data: session, status } = useSession();
@@ -218,7 +223,7 @@ export function ManualRecordDialog({ selection, onClose, onRecord, onRefresh }: 
     <DialogContent className={styles.dialog} showCloseButton={false} onEscapeKeyDown={event => { event.preventDefault(); if (exitIntent) { exitIntent.stay(); setExitIntent(null); } else close(); }} onPointerDownOutside={event => { preventManualRecordOutsideFocus(event); if (!exitIntent) close(); }} onFocusOutside={event => event.preventDefault()} onCloseAutoFocus={event => { event.preventDefault(); if (currentSession.current === sourceSession.current) manualRecordReturnTarget(selection.kind, selection.id, selection.opener)?.focus(); }}>
       <DialogHeader>
         <DialogTitle>{selection.kind === 'income' ? 'Einnahme' : 'Ausgabe'}: Status, Original und Verlauf</DialogTitle>
-        <DialogDescription>Einzelner manueller EUR-Datensatz. Bestehende Beträge sind bereits in den Auswertungen berücksichtigt.</DialogDescription>
+        <DialogDescription>Der Betrag zählt bereits in der Auswertung.</DialogDescription>
       </DialogHeader>
       <div className={styles.stack}>
         {exitIntent ? <div ref={exitRef} tabIndex={-1} role="alertdialog" aria-label="Ungespeicherte Eingaben oder ungeklärte Anfrage" className={styles.warning}>
@@ -241,15 +246,15 @@ export function ManualRecordDialog({ selection, onClose, onRecord, onRefresh }: 
         {record && <>
           <section aria-label="Aktuelle Datensatzdetails" className={styles.stack}>
             <h3 className="font-semibold">{manualRecordStateLabel(record.state)}</h3>
-            <dl className={styles.facts}><div><dt>Beschreibung</dt><dd>{record.description}</dd></div><div><dt>Unverändertes Zahlungsdatum</dt><dd>{formatBusinessDateDisplay(record.paymentDate)}</dd></div><div><dt>Aktuell wirksamer Betrag</dt><dd>{amountDisplay(record.effectiveAmount)}</dd></div><div><dt>Ursprünglich festgeschriebener Betrag</dt><dd>{originalAmount === null ? 'Noch nicht festgeschrieben' : amountDisplay(originalAmount)}</dd></div><div><dt>Herkunft</dt><dd>{record.origin}</dd></div><div><dt>Stand</dt><dd>Revision {record.revision}</dd></div></dl>
+            <dl className={styles.facts}><div><dt>Beschreibung</dt><dd>{record.description}</dd></div><div><dt>Unverändertes Zahlungsdatum</dt><dd>{formatBusinessDateDisplay(record.paymentDate)}</dd></div><div><dt>Aktuell wirksamer Betrag</dt><dd>{amountDisplay(record.effectiveAmount)}</dd></div><div><dt>Ursprünglich festgeschriebener Betrag</dt><dd>{originalAmount === null ? 'Noch nicht festgeschrieben' : amountDisplay(originalAmount)}</dd></div><div><dt>Herkunft</dt><dd>{originLabels[record.origin] ?? record.origin}</dd></div><div><dt>Stand</dt><dd>Revision {record.revision}</dd></div></dl>
             {record.readOnlyReason && <p className={styles.warning}>{record.readOnlyReason}</p>}
           </section>
           <section aria-label="Originalnachweis" className={styles.stack}><h3 className="font-semibold">Originalnachweis</h3>
-            {record.original.status === 'NONE' ? <p className="text-sm">Kein Original angehängt. Es wird kein fehlender Beleg erfunden.</p> : <><p className="text-sm">{record.original.fileName || 'Originaldatei'} · {record.original.status === 'ARCHIVED' ? 'Unverändert archiviert' : 'Original nicht verifiziert'}</p><p className={styles.hash}>SHA-256: {record.original.sha256 || 'Nicht bestätigt'}<br />Dateigröße: {record.original.byteCount === null ? 'Nicht bestätigt' : `${record.original.byteCount} Bytes`}</p></>}
+            {record.original.status === 'NONE' ? <p className="text-sm">Kein Original angehängt.</p> : <><p className="text-sm">{record.original.fileName || 'Originaldatei'} · {record.original.status === 'ARCHIVED' ? 'Unverändert archiviert' : 'Original nicht verifiziert'}</p><p className={styles.hash}>SHA-256: {record.original.sha256 || 'Nicht bestätigt'}<br />Dateigröße: {record.original.byteCount === null ? 'Nicht bestätigt' : `${record.original.byteCount} Bytes`}</p></>}
             <p className="text-xs text-muted-foreground">Eine externe Belegadresse allein bestätigt keine archivierten Originalbytes.</p>
           </section>
           {canAct && !uncertain && <form className={styles.stack} onSubmit={event => { event.preventDefault(); prepare(); }} aria-label={record.state === 'FINALIZED' ? 'Betrag korrigieren' : 'Festschreibung vorbereiten'}>
-            {record.state === 'FINALIZED' ? <><h3 className="font-semibold">Nur den Betrag korrigieren</h3><p className={styles.notice}>Der neue Betrag ersetzt genau einen wirksamen Betrag. 100 → 80 EUR ergibt 80 EUR, nicht 180 EUR. Dies erfasst keine spätere Rückzahlung oder Auszahlung. Zahlungsdatum, Kunde, Steuerangaben, Kategorie, AfA und Datei bleiben unverändert.</p><ManualRecordCorrectionFields amount={amount} reason={reason} onAmountChange={next => edit(() => setAmount(next))} onReasonChange={next => edit(() => setReason(next))} /></> : <><h3 className="font-semibold">Bewusst festschreiben</h3><p className={styles.notice}>Dieser Datensatz ist bereits in den Summen enthalten. Die Festschreibung verändert den Betrag und das Zahlungsdatum nicht und löst keine zweite Buchung aus. Danach sind allgemeines Bearbeiten, Löschen und Duplizieren hier gesperrt.</p>{record.requiresLegacyDeclaration && <label className={styles.check}><input type="checkbox" checked={legacy} onChange={event => edit(() => setLegacy(event.target.checked))} />Ich bestätige: Dies ist ein einzelner manueller Altbestand in EUR, kein Rechnungs-/Journal-, Kassen-, Serien- oder AfA-Vorgang. Eine frühere Prüfung wird damit nicht behauptet.</label>}</>}
+            {record.state === 'FINALIZED' ? <><h3 className="font-semibold">Nur den Betrag korrigieren</h3><p className={styles.notice}>Der neue Betrag ersetzt den bisherigen. Keine Rück- oder Auszahlung. Alle übrigen Angaben bleiben unverändert.</p><ManualRecordCorrectionFields amount={amount} reason={reason} onAmountChange={next => edit(() => setAmount(next))} onReasonChange={next => edit(() => setReason(next))} /></> : <><h3 className="font-semibold">Bewusst festschreiben</h3><p className={styles.notice}>Betrag und Zahlungsdatum bleiben gleich. Keine zweite Buchung. Danach sind Bearbeiten, Löschen und Duplizieren gesperrt.</p>{record.requiresLegacyDeclaration && <label className={styles.check}><input type="checkbox" checked={legacy} onChange={event => edit(() => setLegacy(event.target.checked))} />Ich bestätige: Dies ist ein einzelner manueller Altbestand in EUR, kein Rechnungs-/Journal-, Kassen-, Serien- oder AfA-Vorgang. Eine frühere Prüfung wird damit nicht behauptet.</label>}</>}
             <div className={styles.actions}><Button type="submit" variant="outline" disabled={loading || posting}>{record.state === 'FINALIZED' ? 'Betragskorrektur prüfen' : 'Festschreibung prüfen'}</Button></div>
           </form>}
           {preview && !uncertain && <section ref={previewRef} tabIndex={-1} aria-label="Verbindliche Änderungsvorschau" className={`${styles.warning} ${styles.stack}`}>

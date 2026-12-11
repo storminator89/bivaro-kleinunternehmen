@@ -40,7 +40,7 @@ export function QuoteWorkflowDialog({ quote, onClose, onSaved }: { quote: Quote;
     <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl" onInteractOutside={event => { if (saving) event.preventDefault(); }} onEscapeKeyDown={event => { if (saving) event.preventDefault(); }}>
       <DialogHeader>
         <DialogTitle>Rückmeldung &amp; Nachfassen</DialogTitle>
-        <DialogDescription>{quote.invoiceNumber || 'Angebot'}{quote.customer?.name ? ` · ${quote.customer.name}` : ''}. Nur Ihre interne Planung. Es wird nichts an Kunden gesendet.</DialogDescription>
+        <DialogDescription>{quote.invoiceNumber || 'Angebot'}{quote.customer?.name ? ` · ${quote.customer.name}` : ''} · Intern, ohne Versand</DialogDescription>
       </DialogHeader>
       <form onSubmit={save} className="space-y-5">
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-critical-surface p-3 text-sm text-critical-foreground">{error}</p>}
@@ -49,20 +49,20 @@ export function QuoteWorkflowDialog({ quote, onClose, onSaved }: { quote: Quote;
           <select id="quote-response-status" value={status} disabled={saving} onChange={event => setStatus(event.target.value)} className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
             {QUOTE_STATUSES.map(value => <option key={value} value={value}>{QUOTE_STATUS_LABELS[value]}</option>)}
           </select>
-          <p className="text-sm text-muted-foreground">„Angenommen“ dokumentiert Ihre eigene Eingabe – keine elektronische Bestätigung des Kunden.</p>
+          {status === 'ACCEPTED' && <p className="text-sm text-muted-foreground">Manuell erfasst, ohne elektronische Kundenbestätigung.</p>}
         </div>
         <div className="space-y-2">
-          <Label htmlFor="quote-followup-date">Wieder bei mir auf den Tisch am</Label>
+          <Label htmlFor="quote-followup-date">Nachfassen ab</Label>
           <div className="flex flex-wrap gap-2">
             <Input id="quote-followup-date" type="date" value={date} disabled={saving} onChange={event => setDate(event.target.value)} className="min-w-0 flex-1" />
             {date && <Button type="button" variant="outline" disabled={saving} onClick={() => setDate('')}>Datum entfernen</Button>}
           </div>
-          <p className="text-sm text-muted-foreground">{closed ? 'Datum bleibt gespeichert; erledigte oder in Rechnung übernommene Angebote erzeugen keine aktive Nachfass-Aufgabe.' : 'Ab diesem Kalendertag erscheint das Angebot unter „Nachfassen“. Nur in Bivaro, ohne automatische Erinnerung oder E-Mail.'}</p>
+          {date && <p className="text-sm text-muted-foreground">{closed ? 'Das Datum bleibt gespeichert. Nachfassen ist inaktiv.' : 'Erscheint unter „Nachfassen“ ohne automatische Erinnerung.'}</p>}
         </div>
         <div className="space-y-2">
-          <Label htmlFor="quote-response-note">Interne Notiz / Grund der Rückmeldung</Label>
-          <textarea id="quote-response-note" rows={4} maxLength={2000} value={note} disabled={saving} onChange={event => setNote(event.target.value)} placeholder="Zum Beispiel: Preis telefonisch besprochen; am Freitag nachfragen." className="min-h-28 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-          <p className="text-sm text-muted-foreground">Nur intern gespeichert, nicht im Angebots-PDF oder im Rechnungsentwurf. {note.length}/2000 Zeichen</p>
+          <Label htmlFor="quote-response-note">Interne Notiz</Label>
+          <textarea id="quote-response-note" rows={4} maxLength={2000} value={note} disabled={saving} onChange={event => setNote(event.target.value)} placeholder="z. B. Preis telefonisch besprochen" className="min-h-28 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+          <p className="text-right text-xs tabular-nums text-muted-foreground">{note.length} / 2000</p>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Abbrechen</Button>

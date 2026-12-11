@@ -141,8 +141,8 @@ test('revenue indicators preserve unknown/zero, included external share, correct
   await sourceSummary.click();
   await expect(sourceDetails).toHaveAttribute('open', '');
   // Inspect this opened source disclosure, not the independently repeated
-  // result-local limitations or the more detailed source paragraph.
-  const sourceScope = sourceDetails.getByText('Nur In-App-Buchungen; externe Beträge fehlen. Jahreskontext wird nicht addiert. Kleinunternehmerstatus ungeprüft.', { exact: true });
+  // result-local limitations.
+  const sourceScope = sourceDetails.getByText('Nur In-App-Buchungen, erstellte Rechnungen allein sind keine Einnahmenbasis. Externe Einnahmen und Ausgaben fehlen. Jahreskontext wird nicht addiert. Kleinunternehmerstatus ungeprüft.', { exact: true });
   await expect(sourceScope).toBeVisible();
   await expect(sourceScope).toContainText('Kleinunternehmerstatus ungeprüft.');
   expect(await financialSnapshot()).toEqual(before);

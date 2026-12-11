@@ -1,4 +1,4 @@
-import { simulationPeriodLabel, SIMULATION_SOURCE_SCOPE, SIMULATION_MODEL_SCOPE, SIMULATION_EXCLUDED_CASES, type SimulationView } from '@/lib/simulation-disclosure';
+import { simulationPeriodLabel, SIMULATION_MODEL_SCOPE, SIMULATION_EXCLUDED_CASES, type SimulationView } from '@/lib/simulation-disclosure';
 import type { TaxSummary } from '@/lib/tax-summary';
 import { simulationNumberError, type SimulationNumberField, type SimulationNumberValues } from '@/app/steuer-simulation/validation';
 
@@ -44,13 +44,18 @@ export function SimulationResultDisclosure({ view, summary, taxableIncome, calcu
         <summary className="w-fit cursor-pointer py-3 font-medium">Details und Modellgrenzen</summary>
         <div className="space-y-3">
           <p><strong>Regeljahr {taxYear} · Zeitraum:</strong> {periodLabel}</p>
-          {sourceAvailable && summary && <p><strong>Datenbasis:</strong> {summary.sourceCount} {summary.sourceCount === 1 ? 'Position' : 'Positionen'} · Serverstand {new Date(summary.dataAsOf).toLocaleString("de-DE")}. {SIMULATION_SOURCE_SCOPE}</p>}
-          <p>{SIMULATION_MODEL_SCOPE}</p>
-          <p><strong>Aktive Jahresannahmen:</strong> Krankenversicherung {formatAssumption("healthInsurance", healthInsurance)}, Rentenversicherung {formatAssumption("pensionInsurance", pensionInsurance)}, Pflegeversicherung {formatAssumption("careInsurance", careInsurance)}, sonstige Abzüge {formatAssumption("otherDeductions", otherDeductions)}.</p>
+          {sourceAvailable && summary && <p><strong>Datenbasis:</strong> {summary.sourceCount} {summary.sourceCount === 1 ? 'Position' : 'Positionen'} · Serverstand {new Date(summary.dataAsOf).toLocaleString("de-DE")}</p>}
+          <p>Jahreskontext wird nicht addiert. {SIMULATION_MODEL_SCOPE}</p>
+          <ul className="grid gap-2 border-y py-4">
+            <li>Krankenversicherung {formatAssumption("healthInsurance", healthInsurance)}</li>
+            <li>Rentenversicherung {formatAssumption("pensionInsurance", pensionInsurance)}</li>
+            <li>Pflegeversicherung {formatAssumption("careInsurance", careInsurance)}</li>
+            <li>sonstige Abzüge {formatAssumption("otherDeductions", otherDeductions)}</li>
+          </ul>
           {employmentType === "side-business" && <p>Bruttogehalt {formatAssumption("grossSalary", grossSalary)} · Werbungskosten {formatAssumption("employeeExpenses", employeeExpenses)} · Sozialabgaben-Näherung {autoCalcSocial ? `ein (${numberOfChildren} Kinder)` : "aus; manuelle Beiträge"}.</p>}
           <p>Gewerbesteuer {businessType === "gewerblich" ? simulationNumberError("tradeTaxHebesatz", tradeTaxHebesatz) ? "ungültiger Hebesatz" : `mit Hebesatz ${tradeTaxHebesatz} %` : "nicht angesetzt (freiberuflich)"} · Soli {includeSolidarity ? "ein" : "aus"} · Kirchensteuer {includeChurchTax ? simulationNumberError("churchTaxRate", churchTaxRate) ? "ungültige Eingabe" : `ein (${churchTaxRate} %)` : "aus"}.</p>
           <p><strong>Modellgrenzen:</strong> {SIMULATION_EXCLUDED_CASES}</p>
-          <p>Die Annahmen sind lokal veränderbar, nicht serverbestätigt; ein Neuaufruf startet mit den angezeigten Standardannahmen.</p>
+          <p>Nur lokal veränderbar, nicht serverbestätigt. Beim Neuladen gelten Standardannahmen.</p>
           {sourceAvailable && summary && <p>Regelpaket {summary.ruleVersion} · Quelle: {summary.ruleSource}.</p>}
         </div>
       </details>

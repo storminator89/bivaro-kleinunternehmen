@@ -276,7 +276,7 @@ describe('cashbook initial list read states (#83)', () => {
     click('Erneut versuchen'); await flush();
     expect(find(node => typeof node.props.onValueChange === 'function' && node.props.value === '2')).toBeDefined();
     expect(summary()).toContain('7,00');
-    expect(summary()).toContain('1 Buchungen insgesamt');
+    expect(summary()).toContain('1 Buchung insgesamt');
     expect(vi.mocked(fetch).mock.calls.filter(([, options]) => options?.method && options.method !== 'GET')).toEqual(writesBeforeRetry);
   });
 });
@@ -316,7 +316,7 @@ describe('cashbook canonical selection and mutation refresh (#22)', () => {
     invoke(find(node => node.props['aria-label'] === 'Ausgabe löschen'), 'onClick'); await flush();
     await click('Löschen'); await flush();
     expect(headlineBalance()).toContain('125,50');
-    expect(summary()).toContain('1 Buchungen insgesamt');
+    expect(summary()).toContain('1 Buchung insgesamt');
     expect(nodes(tree).some(node => node.props['aria-label'] === 'Ausgabe bearbeiten')).toBe(false);
   });
 
