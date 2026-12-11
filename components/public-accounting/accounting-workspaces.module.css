@@ -70,3 +70,30 @@
 .taxActiveAssumptions { display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--color-rule); font-size: var(--text-xs); color: var(--bivaro-color-muted); background: var(--color-paper-2); }
 .taxActiveAssumptions span + span { border-left: 1px solid var(--color-rule); padding-left: var(--space-sm); }
 .taxWorkspace :global(#overview-heading), .taxWorkspace :global(#parameters-heading), .taxWorkspace :global(#simulation-result) { scroll-margin-top: 6rem; }
+
+.taxWorkspace :global(.tax-source-context) { gap: .75rem; padding: 1rem 1.25rem; }
+.taxWorkspace :global(.tax-source-profit) strong { margin: 0; font-size: 1.625rem; }
+.taxWorkspace :global(.tax-source-context) dd { margin-top: .25rem; }
+.taxWorkspace :global(.tax-source-context) > details { padding-top: .25rem; }
+.taxWorkspace :global(.tax-parameters) > div:first-child {
+  flex-direction: row; align-items: center; flex-wrap: wrap; padding: .5rem 1.125rem;
+}
+.taxWorkspace :global(.tax-parameter-group) { padding-bottom: 1rem; }
+.taxWorkspace :global(.tax-parameter-body) { padding: 1.125rem; }
+.taxWorkspace :global(.tax-parameter-body) input:not([type=checkbox]),
+.taxWorkspace :global(.tax-parameter-body) select { background: var(--color-paper); border-color: var(--input); }
+.taxWorkspace :global(.tax-result-rail) { position: static; }
+.taxWorkspace :global(.tax-result-hero) {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .375rem;
+  background: var(--color-paper); color: var(--color-ink); padding: 1.125rem;
+}
+.taxWorkspace :global(.tax-result-hero) h2 { margin: 0; font-size: 1rem; color: inherit; font-weight: 600; grid-area: 1 / 1; }
+.taxWorkspace :global(.tax-result-kicker), .taxWorkspace :global(.tax-result-hero) > p:last-child { color: var(--bivaro-color-muted); }
+.taxWorkspace :global(.tax-result-hero) p { grid-column: 1 / -1; margin: 0; }
+.taxWorkspace :global(.tax-result-amount) { color: var(--primary); font-size: clamp(1.75rem, 3vw, 2.25rem); }
+.taxWorkspace .taxActiveAssumptions { padding: .75rem 1.125rem; border-block: 1px solid var(--color-rule); }
+.taxEvidence { border-top: 1px solid var(--color-rule); padding-top: 1rem; }
+.taxEvidence h3 { margin-bottom: .75rem; font-size: .9375rem; }
+.taxEvidence p { font-size: .8125rem; line-height: 1.55; color: var(--bivaro-color-muted); }
+.taxEvidence strong { font-weight: 600; color: var(--color-ink); }
+.taxEvidence a { color: var(--primary); }

@@ -14,8 +14,8 @@ export function ExpenseReceiptActions({ expense, onViewReceipt, compact = false 
   if (!expense.storedReceiptFileName) return null;
   const xml = isXmlExpenseReceipt(expense);
   const downloadLabel = xml ? 'XML-Original herunterladen' : 'Beleg herunterladen';
-  const download = <Button asChild variant="outline" size={compact ? 'icon' : 'sm'} className="min-h-11"><a href={`/api/expenses/download?id=${expense.id}&download=true`} download aria-label={`${xml ? 'XML-Original' : 'Beleg'} zu ${expense.description} herunterladen`}><Download className="size-4" aria-hidden="true" />{!compact && downloadLabel}</a></Button>;
-  const preview = <Button variant="outline" size={compact ? 'icon' : 'sm'} className="min-h-11" aria-label={`Beleg zu ${expense.description} anzeigen`} onClick={() => onViewReceipt(`/api/expenses/download?id=${expense.id}`)}><Eye className="size-4" aria-hidden="true" />{!compact && 'Beleg ansehen'}</Button>;
+  const download = <Button asChild variant={compact ? 'ghost' : 'outline'} size={compact ? 'icon' : 'sm'} className="min-h-11"><a href={`/api/expenses/download?id=${expense.id}&download=true`} download aria-label={`${xml ? 'XML-Original' : 'Beleg'} zu ${expense.description} herunterladen`}><Download className="size-4" aria-hidden="true" />{!compact && downloadLabel}</a></Button>;
+  const preview = <Button variant={compact ? 'ghost' : 'outline'} size={compact ? 'icon' : 'sm'} className="min-h-11" aria-label={`Beleg zu ${expense.description} anzeigen`} onClick={() => onViewReceipt(`/api/expenses/download?id=${expense.id}`)}><Eye className="size-4" aria-hidden="true" />{!compact && 'Beleg ansehen'}</Button>;
   if (!compact) return xml ? download : preview;
   return <>
     {!xml && <Tooltip><TooltipTrigger asChild>{preview}</TooltipTrigger><TooltipContent><p>Beleg anzeigen</p></TooltipContent></Tooltip>}

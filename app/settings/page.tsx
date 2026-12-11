@@ -611,7 +611,7 @@ export default function SettingsPage() {
               <div className="space-y-2">
               <Label htmlFor="company-payment-term">Zahlungsziel für neue Rechnungen (Tage)</Label>
               <Input id="company-payment-term" name="paymentTermDays" type="number" min={0} max={365} step={1} value={formData.paymentTermDays} onChange={handleChange} aria-describedby="company-payment-term-help" placeholder="Standard: 14" />
-              <p id="company-payment-term-help" className="text-xs text-muted-foreground">Leer: 14 Tage. 0: fällig am Rechnungsdatum. Bestehende Rechnungen bleiben unverändert.</p>
+              <p id="company-payment-term-help" className="text-xs text-muted-foreground">Leer = 14 Tage · 0 = sofort · nur für neue Rechnungen</p>
               </div>
               <div className="space-y-2">
               <Label htmlFor="footerText">Fußzeile (Optional)</Label>
@@ -763,7 +763,7 @@ export default function SettingsPage() {
             {/* Backup erstellen */}
             <div className="space-y-3">
               <h3 className={styles.backupTitle}>JSON · Ohne Dateien</h3>
-              <p className="text-sm text-muted-foreground">Nur Daten sichern. Hochgeladene Originaldateien sind nicht enthalten; für eine Sicherung mit Dateien ZIP wählen.</p>
+              <p className="text-sm text-muted-foreground">Ohne Originaldateien. Für Dateien ZIP wählen.</p>
 
               <Button
                 type="button"
@@ -789,7 +789,7 @@ export default function SettingsPage() {
             {/* Vollständiges Backup */}
             <div className="space-y-3">
               <h3 className={styles.backupTitle}>ZIP · Mit Dateien</h3>
-              <p className="text-sm text-muted-foreground">Daten und gespeicherte Dateien gemeinsam sichern. Die heruntergeladene Datei anschließend sicher aufbewahren.</p>
+              <p className="text-sm text-muted-foreground">Inklusive Dateien. ZIP sicher aufbewahren.</p>
 
               <Button
                 type="button"

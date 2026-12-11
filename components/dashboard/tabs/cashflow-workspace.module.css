@@ -10,9 +10,6 @@
 .filters input, .filters select { height: 2.75rem; min-width: 0; background: var(--color-paper); font-size: var(--text-sm); }
 .filters input { padding-right: 2.75rem; }
 .filters button[aria-label="Suche leeren"] { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; right: 0; }
-.filterActions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
-.filterActions > div { min-width: 0; }
-.filterActions button, .filterActions select { min-height: 2.75rem; height: auto; white-space: normal; }
 .workspace .entryFields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
 .entryFields > div { min-width: 0; }
 .entryDescription { display: grid; gap: var(--space-xs); grid-column: 1 / -1; }
@@ -37,10 +34,10 @@
 .recordActions > div { width: 100%; flex-wrap: wrap; }
 .desktopList { overflow-x: auto; padding: 0 var(--space-lg); }
 .desktopList table { width: 100%; }
-.desktopList th { font-size: var(--text-xs); color: var(--color-muted); }
+.desktopList th { font-size: var(--text-xs); color: var(--bivaro-color-muted); }
 .desktopList td { vertical-align: top; padding-block: var(--space-md); }
 .desktopList td:nth-child(2), .desktopList td:nth-child(3) { white-space: normal; overflow-wrap: anywhere; max-width: 24rem; }
-.desktopList td:first-child { color: var(--color-muted); font-size: var(--text-xs); }
+.desktopList td:first-child { color: var(--bivaro-color-muted); font-size: var(--text-xs); }
 .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); border-top: 1px solid var(--color-rule); background: var(--color-paper-2); padding: var(--space-md) var(--space-lg); }
 .pagination > div { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); min-width: 0; }
 .pagination select, .pagination button { min-height: 2.75rem; }
@@ -61,41 +58,39 @@
   .filters input, .filters select { font-size: var(--text-base); }
   .ledgerHeader, .workspace .record { padding: var(--space-md); }
   .pagination { padding: var(--space-md); }
-  .filterActions > div { width: 100%; }
-  .filterActions > div:last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 479px) {
   /* Native select labels cannot wrap; retain readable selections on narrow phones. */
   .workspace .filters { grid-template-columns: minmax(0, 1fr); }
 }
 
-.incomeList .ledgerHeader { padding: 1rem 1.25rem; }
-.incomeToolbar, .incomeTools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-.incomeToolbar { justify-content: space-between; }
-.incomeToolbar :global(.ledger-list-heading) { margin: 0; gap: 1rem; flex: 0 1 auto; }
-.incomeToolbar :global(.ledger-page-total) { flex-direction: row; align-items: baseline; gap: .5rem; }
-.incomeToolbar :global(.ledger-page-total) strong { font-size: 1rem; }
-.incomeToolbar h2 { font-size: 1rem; }
-.incomeList .desktopList { padding: 0; }
-.incomeList .desktopList td { vertical-align: middle; padding-block: .625rem; }
-.incomeList .desktopList :is(th,td):first-child { padding-left: 1.25rem; }
-.incomeList .desktopList :is(th,td):last-child { padding-right: 1rem; width: 1%; }
-.incomeList .record { gap: .25rem; padding: 1rem; }
-.incomeList .recordActions { border: 0; padding: 0; }
+.compactList .ledgerHeader { padding: 1rem 1.25rem; }
+.ledgerToolbar, .ledgerTools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.ledgerToolbar { justify-content: space-between; }
+.ledgerToolbar :global(.ledger-list-heading) { margin: 0; gap: 1rem; flex: 0 1 auto; }
+.ledgerToolbar :global(.ledger-page-total) { flex-direction: row; align-items: baseline; gap: .5rem; }
+.ledgerToolbar :global(.ledger-page-total) strong { font-size: 1rem; }
+.ledgerToolbar h2 { font-size: 1rem; }
+.compactList .desktopList { padding: 0; }
+.compactList .desktopList td { vertical-align: middle; padding-block: .625rem; }
+.compactList .desktopList :is(th,td):first-child { padding-left: 1.25rem; }
+.compactList .desktopList :is(th,td):last-child { padding-right: 1rem; width: 1%; }
+.compactList .record { gap: .25rem; padding: 1rem; }
+.compactList .recordActions { border: 0; padding: 0; }
 @media (max-width: 639px) {
-  .incomeList .ledgerHeader { padding: 1rem; }
-  .incomeTools { gap: .25rem; }
-  .incomeTools button { white-space: normal; height: auto; }
-  .incomeToolbar :global(.ledger-list-heading) { gap: .25rem; }
+  .compactList .ledgerHeader { padding: 1rem; }
+  .ledgerTools { gap: .25rem; }
+  .ledgerTools button { white-space: normal; height: auto; }
+  .ledgerToolbar :global(.ledger-list-heading) { gap: .25rem; }
 }
-.incomeToolbar :global(.ledger-sort-control) select { width: 11.5rem; }
-.incomeList .desktopList td:nth-child(3) { min-width: 6rem; }
+.ledgerToolbar :global(.ledger-sort-control) select { width: 11.5rem; }
+.compactList .desktopList td:nth-child(3) { min-width: 6rem; }
 @media (min-width: 375px) and (max-width: 1279px) {
-  .incomeList .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .incomeList .filters > div:nth-child(2) { grid-column: 1 / -1; }
-  .incomeList .filters select { padding-inline: .5rem 1.5rem; }
-  .incomeList .filters select + div { right: .375rem; }
+  .compactList .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compactList .filters:has([id="income-customer-filter"]) > div:nth-child(2) { grid-column: 1 / -1; }
+  .compactList .filters select { padding-inline: .5rem 1.5rem; }
+  .compactList .filters select + div { right: .375rem; }
 }
 @media (min-width: 1280px) {
-  .incomeList .desktopList :is(th,td) { padding-inline: .5rem; }
+  .compactList .desktopList :is(th,td) { padding-inline: .5rem; }
 }

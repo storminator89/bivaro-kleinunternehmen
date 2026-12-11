@@ -35,16 +35,25 @@ export function SimulationResultDisclosure({ view, summary, taxableIncome, calcu
     includeSolidarity, includeChurchTax, churchTaxRate } = assumptions;
   return (
     <div aria-label="Einordnung des Simulationsergebnisses" className="space-y-3 text-sm leading-relaxed [overflow-wrap:anywhere]">
-      <p><strong>Regeljahr {taxYear} · Zeitraum:</strong> {periodLabel}</p>
-      <p><strong>Datenbasis:</strong> {sourceAvailable && summary ? `${summary.sourceCount} Positionen · Serverstand ${new Date(summary.dataAsOf).toLocaleString("de-DE")}` : "Nicht bestätigt · keine Berechnung"}. {SIMULATION_SOURCE_SCOPE}</p>
-      <p><strong>Modelleingang nach Annahmen:</strong> {formatSimulationValue(taxableIncome)}. {SIMULATION_MODEL_SCOPE}</p>
-      <p><strong>Aktive Jahresannahmen:</strong> Krankenversicherung {formatAssumption("healthInsurance", healthInsurance)}, Rentenversicherung {formatAssumption("pensionInsurance", pensionInsurance)}, Pflegeversicherung {formatAssumption("careInsurance", careInsurance)}, sonstige Abzüge {formatAssumption("otherDeductions", otherDeductions)}.</p>
-      {employmentType === "side-business" && <p>Bruttogehalt {formatAssumption("grossSalary", grossSalary)} · Werbungskosten {formatAssumption("employeeExpenses", employeeExpenses)} · Sozialabgaben-Näherung {autoCalcSocial ? `ein (${numberOfChildren} Kinder)` : "aus; manuelle Beiträge"}.</p>}
-      <p>Gewerbesteuer {businessType === "gewerblich" ? simulationNumberError("tradeTaxHebesatz", tradeTaxHebesatz) ? "ungültiger Hebesatz" : `mit Hebesatz ${tradeTaxHebesatz} %` : "nicht angesetzt (freiberuflich)"} · Soli {includeSolidarity ? "ein" : "aus"} · Kirchensteuer {includeChurchTax ? simulationNumberError("churchTaxRate", churchTaxRate) ? "ungültige Eingabe" : `ein (${churchTaxRate} %)` : "aus"}.</p>
+      <p><strong>Modelleingang nach Annahmen:</strong> {formatSimulationValue(taxableIncome)}</p>
+      <p>Nur Bivaro-EÜR · Externe Einnahmen und Ausgaben fehlen.</p>
+      <p>Modellschätzung · keine vollständige persönliche Steuerlast oder Steuerberatung.</p>
+      {!sourceAvailable && <p role="status">Nicht bestätigt · keine Berechnung</p>}
       <a href="#parameters-heading" className="inline-flex min-h-11 items-center underline underline-offset-4">Annahmen bearbeiten</a>
-      <p><strong>Modellgrenzen:</strong> {SIMULATION_EXCLUDED_CASES}</p>
-      <p>Die Annahmen sind lokal veränderbar, nicht serverbestätigt; ein Neuaufruf startet mit den angezeigten Standardannahmen.</p>
-      {sourceAvailable && summary && <p>Regelpaket {summary.ruleVersion} · Quelle: {summary.ruleSource}.</p>}
+      <details>
+        <summary className="w-fit cursor-pointer py-3 font-medium">Details und Modellgrenzen</summary>
+        <div className="space-y-3">
+          <p><strong>Regeljahr {taxYear} · Zeitraum:</strong> {periodLabel}</p>
+          {sourceAvailable && summary && <p><strong>Datenbasis:</strong> {summary.sourceCount} {summary.sourceCount === 1 ? 'Position' : 'Positionen'} · Serverstand {new Date(summary.dataAsOf).toLocaleString("de-DE")}. {SIMULATION_SOURCE_SCOPE}</p>}
+          <p>{SIMULATION_MODEL_SCOPE}</p>
+          <p><strong>Aktive Jahresannahmen:</strong> Krankenversicherung {formatAssumption("healthInsurance", healthInsurance)}, Rentenversicherung {formatAssumption("pensionInsurance", pensionInsurance)}, Pflegeversicherung {formatAssumption("careInsurance", careInsurance)}, sonstige Abzüge {formatAssumption("otherDeductions", otherDeductions)}.</p>
+          {employmentType === "side-business" && <p>Bruttogehalt {formatAssumption("grossSalary", grossSalary)} · Werbungskosten {formatAssumption("employeeExpenses", employeeExpenses)} · Sozialabgaben-Näherung {autoCalcSocial ? `ein (${numberOfChildren} Kinder)` : "aus; manuelle Beiträge"}.</p>}
+          <p>Gewerbesteuer {businessType === "gewerblich" ? simulationNumberError("tradeTaxHebesatz", tradeTaxHebesatz) ? "ungültiger Hebesatz" : `mit Hebesatz ${tradeTaxHebesatz} %` : "nicht angesetzt (freiberuflich)"} · Soli {includeSolidarity ? "ein" : "aus"} · Kirchensteuer {includeChurchTax ? simulationNumberError("churchTaxRate", churchTaxRate) ? "ungültige Eingabe" : `ein (${churchTaxRate} %)` : "aus"}.</p>
+          <p><strong>Modellgrenzen:</strong> {SIMULATION_EXCLUDED_CASES}</p>
+          <p>Die Annahmen sind lokal veränderbar, nicht serverbestätigt; ein Neuaufruf startet mit den angezeigten Standardannahmen.</p>
+          {sourceAvailable && summary && <p>Regelpaket {summary.ruleVersion} · Quelle: {summary.ruleSource}.</p>}
+        </div>
+      </details>
     </div>
   );
 }

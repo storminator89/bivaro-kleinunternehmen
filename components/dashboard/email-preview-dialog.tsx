@@ -664,7 +664,7 @@ export function EmailPreviewDialog({
                     <AlertTitle>Interner Kundenhinweis</AlertTitle>
                     <AlertDescription>
                       <span className="whitespace-pre-wrap text-amber-900/80 dark:text-amber-200/80">{draft.internalCustomerNote}</span>
-                      <span className="mt-2 block text-xs text-muted-foreground">Nur für Ihr Team. Dieser Hinweis wird nicht in den E-Mail-Text oder PDF-Anhang übernommen.</span>
+                      <span className="mt-2 block text-xs text-muted-foreground">Teamnotiz · fehlt in E-Mail und PDF</span>
                     </AlertDescription>
                   </Alert>
                 )}

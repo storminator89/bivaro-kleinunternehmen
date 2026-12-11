@@ -403,7 +403,7 @@ function SteuerSimulationContent() {
         )}
 
         <section className="tax-source-context" aria-labelledby="overview-heading">
-          <div className="tax-source-profit"><span className="tax-source-label">Datenbasis · In-App-EÜR · Regeljahr {taxYear}</span><h2 id="overview-heading">Gewinn laut EÜR</h2><strong>{loading ? '—' : sourceAvailable ? formatCurrency(profit) : 'Nicht verfügbar / fachlich zu prüfen'}</strong><p>{sourceAvailable ? `Vor Steuern · steuerrelevante Buchungen · ${periodLabel}` : 'Keine bestätigte steuerliche Datenbasis'}</p></div>
+          <div className="tax-source-profit"><h2 id="overview-heading">Gewinn laut EÜR</h2><strong>{loading ? '—' : sourceAvailable ? formatCurrency(profit) : 'Nicht verfügbar / fachlich zu prüfen'}</strong><p>{sourceAvailable ? `Vor Steuern · ${periodLabel}` : 'Keine bestätigte steuerliche Datenbasis'}</p></div>
           <dl><div><dt>Betriebseinnahmen</dt><dd>{loading ? '—' : sourceAvailable ? formatCurrency(totalIncome) : 'Nicht verfügbar'}</dd></div><div><dt>Betriebsausgaben</dt><dd>{loading ? '—' : sourceAvailable ? formatCurrency(totalExpenses) : 'Nicht verfügbar'}</dd></div><div><dt>Buchungen</dt><dd>{loading ? '—' : sourceAvailable ? summary.sourceCount : 'Nicht verfügbar'}</dd></div></dl>
           <details className="tax-source-period"><summary className="w-fit cursor-pointer py-2">Datenbasis und Grenzen</summary>
           <p>Nur In-App-Buchungen; externe Beträge fehlen. Jahreskontext wird nicht addiert. Kleinunternehmerstatus ungeprüft.</p>
@@ -429,9 +429,8 @@ function SteuerSimulationContent() {
                 Bitte korrigieren Sie die markierten Eingaben. Bis dahin werden keine Simulationsergebnisse berechnet.
               </div>
             )}
-            <div className="tax-parameter-body space-y-8 p-6 sm:p-8">
+            <div className="tax-parameter-body space-y-4 p-4 sm:p-5">
             <div className="tax-parameter-group">
-              <h3>Tätigkeit und Einordnung</h3>
               <ParameterLabel
                 htmlFor="businessType"
                 label="Tätigkeitsart"
@@ -441,7 +440,7 @@ function SteuerSimulationContent() {
                 id="businessType"
                 value={businessType}
                 onChange={(event) => setBusinessType(event.target.value as "gewerblich" | "freiberuflich")}
-                className="mt-2 block h-11 w-full max-w-sm rounded-[var(--radius-input)] border border-input bg-background px-3 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="mt-2 block h-11 w-full rounded-[var(--radius-input)] border border-input bg-background px-3 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="gewerblich">Gewerbebetrieb</option>
                 <option value="freiberuflich">Freiberufliche Tätigkeit</option>
@@ -701,20 +700,11 @@ function SteuerSimulationContent() {
             <span className="tax-result-kicker"><span aria-hidden="true" />Live-Simulation · {taxYear}</span>
             <h2 id="result-heading">Ergebnis</h2>
             <p className="tax-result-amount" aria-live="polite">{loading ? '—' : formatSimulationValue(netProfitAfterTax)}</p>
-            <p>Modellrest aus Betriebsgewinn · nach Modellsteuern</p>
+            <p>Betriebsgewinn nach Modellsteuern</p>
           </div>
           <div className={styles.taxActiveAssumptions} aria-label="Aktive Simulationsannahmen"><span>{businessType === "gewerblich" ? "Gewerbebetrieb" : "Freiberufliche Tätigkeit"}</span><span>{employmentType === "side-business" ? "Nebenberuflich" : "Hauptberuflich"}</span><span>Abzüge {simulationInputsValid ? formatCurrency(totalDeductions) : "nicht berechnet"}</span></div>
-          <div className="space-y-6 p-6 sm:p-8">
-            <SimulationResultDisclosure
-              view={{ year: taxYear, timeRange: selectedTimeRange }}
-              summary={sourceAvailable ? summary : null}
-              taxableIncome={taxableIncome}
-              calculationSupported={taxCalculationSupported}
-              assumptions={{ healthInsurance, pensionInsurance, careInsurance, otherDeductions, businessType,
-                employmentType, grossSalary, employeeExpenses, autoCalcSocial, numberOfChildren,
-                tradeTaxHebesatz, includeSolidarity, includeChurchTax, churchTaxRate }}
-            />
-            <dl className="tax-result-metrics"><div><dt>{employmentType === 'side-business' ? 'Modell-Mehrsteuer durch Betrieb' : 'Modellsteuern'}</dt><dd>{loading ? '—' : formatSimulationValue(marginalTax)}</dd></div><div><dt>Modellbelastung / Betriebsgewinn</dt><dd>{loading ? '—' : taxCalculationSupported && profit > 0 ? `${effectiveTaxRate.toFixed(1)} %` : 'nicht berechnet'}</dd></div></dl>
+          <div className="space-y-4 p-4 sm:p-5">
+            <dl className="tax-result-metrics"><div><dt>{employmentType === 'side-business' ? 'Modell-Mehrsteuer durch Betrieb' : 'Modellsteuern'}</dt><dd>{loading ? '—' : formatSimulationValue(marginalTax)}</dd></div><div><dt>Effektive Modellbelastung</dt><dd>{loading ? '—' : taxCalculationSupported && profit > 0 ? `${effectiveTaxRate.toFixed(1)} %` : 'nicht berechnet'}</dd></div></dl>
             <details className="tax-calculation"><summary>Berechnungsweg anzeigen<ChevronDown aria-hidden="true" /></summary><div className="tax-calculation-body">
             <div className="grid gap-6">
               <div>
@@ -791,9 +781,17 @@ function SteuerSimulationContent() {
                 Verlustfall: keine Steuerberechnung.
               </div>
             )}
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Begrenzte Modellschätzung · keine Steuerberatung oder vollständige persönliche Steuerlast.
-            </p>
+            <div className={styles.taxEvidence}>
+              <SimulationResultDisclosure
+                view={{ year: taxYear, timeRange: selectedTimeRange }}
+                summary={sourceAvailable ? summary : null}
+                taxableIncome={taxableIncome}
+                calculationSupported={taxCalculationSupported}
+                assumptions={{ healthInsurance, pensionInsurance, careInsurance, otherDeductions, businessType,
+                  employmentType, grossSalary, employeeExpenses, autoCalcSocial, numberOfChildren,
+                  tradeTaxHebesatz, includeSolidarity, includeChurchTax, churchTaxRate }}
+              />
+            </div>
           </div>
         </section>
 

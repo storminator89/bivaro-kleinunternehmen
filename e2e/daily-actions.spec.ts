@@ -42,6 +42,27 @@ test('daily actions lead to exact existing workflows, preserve drafts and remain
     const intake = await page.request.post('/api/purchase-documents', { multipart: { file: { name: 'synthetic-daily-receipt.png', mimeType: 'image/png', buffer: photo }, uploadRequestId: randomUUID() } });
     expect(intake.status()).toBe(201); const document = (await intake.json()).document;
     expect((await page.request.post(`/api/purchase-documents/${document.id}/review-draft`, { data: { expectedRevision: document.revision, draft: { supplierName: 'Synthetic draft supplier', invoiceNumber: 'SYN-DAILY', invoiceDate: '2026-01-02', paymentDate: '', amount: '9.99', note: 'Synthetic saved review; not booked.' } } })).status()).toBe(200);
+    await page.goto('/purchases');
+    await expect(page.locator('[data-incoming-document-id]')).toHaveCount(1);
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator('summary').filter({ hasText: 'Rechnungsdatum filtern' }).click();
+      await page.locator('summary').filter({ hasText: 'Lieferantenaufgaben filtern' }).click();
+      await expect(page.locator('#incoming-task-kind')).toBeVisible();
+      await expect(page.locator('#incoming-invoice-date-from')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`inbox-${width}.png`), fullPage: true });
+      await page.locator('summary').filter({ hasText: 'Rechnungsdatum filtern' }).click();
+      await page.locator('summary').filter({ hasText: 'Lieferantenaufgaben filtern' }).click();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('summary').filter({ hasText: 'Rechnungsdatum filtern' }).click();
+    await page.getByLabel('Rechnungsdatum von', { exact: true }).fill('2026-01-01');
+    await page.getByRole('button', { name: 'Datumsfilter anwenden' }).click();
+    await expect(page).toHaveURL(/invoiceDateFrom=2026-01-01/);
+    await expect(page.getByText('Keine passenden Belege', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Datumsfilter zurücksetzen' }).click();
+    await expect(page.locator('[data-incoming-document-id]')).toHaveCount(1);
     const before = await financialSnapshot(user.id);
     const auditBefore = await prisma.auditLog.count({ where: { userId: user.id } });
     const originalBefore = await (await page.request.get(`/api/invoices/download?id=${invoice.id}&download=true`)).body();
@@ -131,6 +152,11 @@ test('daily actions lead to exact existing workflows, preserve drafts and remain
     const list = fullView.getByRole('list', { name: 'Priorisierte nächste Schritte', exact: true });
     await expect(list.getByRole('listitem')).toHaveCount(4);
     await expect(list.getByRole('listitem').first()).toContainText('SYNTHETIC-DAILY-PARTIAL');
+    const areas = fullView.getByRole('group', { name: 'Schritte nach Bereich' });
+    await areas.getByRole('button', { name: /Angebote/ }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await areas.getByRole('button', { name: /Alle/ }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(4);
     for (const width of [360, 390, 1440]) {
       await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
       await expect(page.locator('.app-topbar:visible')).toHaveCount(1);

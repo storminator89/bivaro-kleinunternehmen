@@ -108,7 +108,7 @@ describe('split authoring workbench fixture presentation', () => {
   });
 });
 
-function sourceContracts(text: string) {
+function sourceContracts(text: string, dailyFilters = false) {
   const tree = ts.createSourceFile('fixture.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const bindings: string[] = [], logic: string[] = [], ids: string[] = [], autofocus: string[] = [];
   function visit(node: ts.Node) {
@@ -128,6 +128,21 @@ function sourceContracts(text: string) {
     ts.forEachChild(node, visit);
   }
   visit(tree);
+  if (dailyFilters) {
+    // Verify the exact additions separately and keep the original fingerprint
+    // for every previous hook, destination and action.
+    const additions = [
+      'type="button"', 'key={group.prefix}', 'onClick={() => setSource(group.prefix)}',
+      'href="/dashboard?tab=invoices"', 'href="/dashboard?tab=quotes"', 'href="/purchases"',
+    ];
+    for (const binding of additions) {
+      expect(bindings).toContain(binding);
+      bindings.splice(bindings.indexOf(binding), 1);
+    }
+    expect(text).toContain("const [source, setSource] = useState('');");
+    expect(logic).toContain("useState('')");
+    logic.splice(logic.indexOf("useState('')"), 1);
+  }
   const hash = (values: string[]) => createHash('sha256').update(values.sort().join('\n')).digest('hex');
   return { bindings: hash(bindings), logic: hash(logic), ids, autofocus };
 }
@@ -144,7 +159,7 @@ describe('presentation-only source contracts against accepted main 17cd6f1', () 
       expect(source).toContain('const [requestId] = useState(() => createBrowserRequestId());');
       baselineSource = browserRequestIdBaseline(source, 'globalThis.crypto.randomUUID()', ['() => createBrowserRequestId()']);
     }
-    expect(sourceContracts(baselineSource)).toMatchObject({ bindings, logic });
+    expect(sourceContracts(baselineSource, file === 'components/daily-actions/daily-actions-workspace.tsx')).toMatchObject({ bindings, logic });
   });
   it.each([
     'components/service-billing/service-billing-workspace.tsx',

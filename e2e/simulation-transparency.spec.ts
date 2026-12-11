@@ -137,9 +137,18 @@ test('simulation discloses real annual basis, assumptions and limits through his
     await expect(disclosure).toContainText('Krankenversicherung 4.000,00');
     await expect(disclosure).toContainText('Soli ein · Kirchensteuer aus');
     await expect(result.locator('.tax-calculation')).not.toHaveAttribute('open', '');
-    // These disclosures must be visible without opening calculation/details.
+    // Check the visible summary and keyboard access to the full explanation.
+    const limits = disclosure.getByText('Details und Modellgrenzen', { exact: true });
+    await expect(disclosure.getByText(/Nur Bivaro-EÜR/)).toBeVisible();
+    await expect(disclosure.getByText(/Modellschätzung · keine vollständige/)).toBeVisible();
+    await expect(disclosure.getByText(/Zusammenveranlagung/)).toBeHidden();
+    await limits.focus(); await page.keyboard.press('Enter');
+    await expect(disclosure.getByText(/Zusammenveranlagung/)).toBeVisible();
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => window.scrollTo(0, 0));
     for (const paragraph of await disclosure.locator(':scope > p').all()) await expect(paragraph).toBeVisible();
     await expect(source).toContainText('52.000,00');
+    await page.screenshot({ path: info.outputPath('simulation-overview.png'), fullPage: true });
     await expect(source).not.toContainText('67.777,00');
 
     const infoControl = source.getByText('Datenbasis und Grenzen', { exact: true });
@@ -222,8 +231,9 @@ test('simulation discloses real annual basis, assumptions and limits through his
       await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
       await page.evaluate(async () => { await document.fonts.ready; });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      if (await disclosure.locator('details').getAttribute('open') === null) await limits.click();
       // Every line must be reachable in the normal viewport, below real sticky UI.
-      for (const paragraph of await disclosure.locator(':scope > p').all()) await alignReadable(page, paragraph);
+      for (const paragraph of await disclosure.locator('p').all()) await alignReadable(page, paragraph);
       await alignReadable(page, result.getByRole('heading', { name: 'Ergebnis', exact: true }));
       if (width !== 360) await page.screenshot({ path: info.outputPath(`simulation-transparency-${width}.png`), animations: 'disabled', fullPage: false });
     }

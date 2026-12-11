@@ -9,7 +9,7 @@ import { manualRecordOpenerKey } from './manual-record-focus';
 export type ManualRecordOpener = (kind: ManualFinancialRecordKind, id: number, opener: HTMLButtonElement) => void;
 export const manualRecordStateLabel = (state?: ManualFinancialRecordState) => state === 'FINALIZED' ? 'Festgeschrieben' : state === 'RECORDED' ? 'Erfasst · bereits berücksichtigt' : state === 'LEGACY_UNREVIEWED' ? 'Altbestand · noch nicht geprüft' : 'Status frisch prüfen';
 export function ManualRecordStatus({ kind, id, description, state, onOpen }: { kind: ManualFinancialRecordKind; id: number; description: string; state?: ManualFinancialRecordState; onOpen?: ManualRecordOpener }) {
-  if (kind === 'income' && onOpen) {
+  if (onOpen) {
     const Icon = state === 'FINALIZED' ? LockKeyhole : History;
     const label = state === 'FINALIZED' ? 'Festgeschrieben' : state === 'RECORDED' ? 'Erfasst' : state === 'LEGACY_UNREVIEWED' ? 'Ungeprüft' : 'Status prüfen';
     return (
@@ -17,7 +17,8 @@ export function ManualRecordStatus({ kind, id, description, state, onOpen }: { k
         data-manual-record-opener={manualRecordOpenerKey(kind, id)}
         type="button" variant="ghost" size="sm"
         className="text-xs font-medium text-muted-foreground"
-        title={manualRecordStateLabel(state)}
+        title={state === 'FINALIZED' ? 'Original, Verlauf / Betrag korrigieren' : manualRecordStateLabel(state)}
+        aria-description={state === 'FINALIZED' ? 'Original, Verlauf / Betrag korrigieren' : manualRecordStateLabel(state)}
         aria-label={`${description}: Status, Original und Verlauf`}
         onClick={event => onOpen(kind, id, event.currentTarget)}
       >
@@ -27,6 +28,5 @@ export function ManualRecordStatus({ kind, id, description, state, onOpen }: { k
   }
   return <div className={styles.rowStatus}>
     <span className={styles.status}>{manualRecordStateLabel(state)}</span>
-    {onOpen && <Button data-manual-record-opener={manualRecordOpenerKey(kind, id)} type="button" variant="outline" size="sm" className="min-h-11 whitespace-normal" aria-label={`${description}: Status, Original und Verlauf`} onClick={event => onOpen(kind, id, event.currentTarget)}>{state === 'FINALIZED' ? 'Original, Verlauf / Betrag korrigieren' : 'Status / Festschreibung prüfen'}</Button>}
   </div>;
 }

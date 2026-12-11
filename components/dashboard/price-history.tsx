@@ -89,7 +89,7 @@ export function PriceHistory({
     exemptionReason,
   }), [description, entries, exemptionReason, taxCategory, taxRate, unit]);
 
-  if (customerId === null) return null;
+  if (customerId === null || (!loading && !error && matches.length === 0)) return null;
 
   const formatPrice = (price: number) => new Intl.NumberFormat('de-DE', {
     style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -124,11 +124,6 @@ export function PriceHistory({
             Erneut versuchen
           </button>
         </div>
-      )}
-      {!loading && !error && matches.length === 0 && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Keine eindeutige Übereinstimmung für Beschreibung, Einheit und Steuer gefunden.
-        </p>
       )}
       {!loading && !error && matches.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">

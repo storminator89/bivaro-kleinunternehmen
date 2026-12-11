@@ -64,3 +64,33 @@
 .compact .empty > svg, .compact .panelTitle h2 svg { display: none; }
 .compact .empty h3 { font-size: var(--text-sm); font-weight: 500; }
 .compact .empty p { font-size: var(--text-xs); }
+
+.workspace .panelHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: .625rem 1rem; gap: .5rem; }
+.workspace .panelTitle { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; }
+.workspace .panelTitle h2 { font-size: 1rem; }
+.workspace .actionRow { padding: 1rem; gap: .75rem; }
+.workspace .firstAction { background: var(--color-paper); box-shadow: inset 3px 0 var(--primary); }
+.workspace .reason { margin-top: .25rem; font-size: .8125rem; }
+.workspace .empty { justify-items: center; text-align: center; padding: 2rem 1rem; }
+.workspace .empty > svg { color: var(--primary); width: 2rem; height: 2rem; }
+.workspace .scope summary { width: fit-content; }
+.sources, .links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.links { justify-content: center; }
+.links a, .sources button { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.75rem; padding: .5rem .75rem; font-size: .8125rem; border-radius: var(--radius-input); font-weight: 500; }
+.links a { color: var(--primary); }
+.sources { padding: .375rem 1rem; border-bottom: 1px solid var(--color-rule); }
+.sources button { color: var(--bivaro-color-muted); cursor: pointer; }
+.sources button[aria-pressed=true], .sources button:hover, .links a:hover { background: var(--color-selection); color: var(--primary); }
+.sources span { font-variant-numeric: tabular-nums; }
+@container (min-width: 58rem) {
+  .workspace .actionRow { grid-template-columns: 8rem minmax(0,1fr) minmax(0, 24rem); align-items: center; }
+  .workspace .actionDecision { flex-direction: row; align-items: center; gap: .75rem; }
+  .workspace .amount { flex: 1; }
+}
+.reason summary { width: fit-content; cursor: pointer; font-size: .75rem; padding-block: .25rem; }
+.reason summary:hover { color: var(--primary); }
+
+@container (max-width: 30rem) {
+  .sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .375rem .625rem; }
+  .sources button { justify-content: space-between; padding-inline: .5rem; }
+}

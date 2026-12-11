@@ -59,6 +59,18 @@ test('overview payment links open the right invoices and keep status filters in 
       }
     });
 
+    await prisma.expense.create({ data: {
+      userId: user.id, description: 'Bürobedarf', category: 'Material', amount: 25, date: new Date('2025-01-06T00:00:00.000Z'),
+    } });
+    await page.goto('/dashboard?tab=expenses');
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const row = page.getByRole(width === 390 ? 'article' : 'row').filter({ hasText: 'Bürobedarf' });
+      await expect(row.getByRole('button', { name: /Status, Original/ })).toBeVisible();
+      await expect(row.getByRole('button', { name: /bearbeiten/i })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`expenses-${width}.png`), fullPage: true });
+    }
     await page.setViewportSize({ width: 1280, height: 600 });
     await page.goto('/dashboard?tab=incomes');
     const ledger = page.locator('.bookkeeping-workspace table');

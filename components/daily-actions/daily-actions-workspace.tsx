@@ -31,7 +31,9 @@ export function ActionRow({ action, first }: { action: DailyAction; first: boole
       <div className={styles.actionContent}>
         <h3>{action.title}</h3>
         <p className={styles.source}><span>{action.source}</span>{action.party && <span>{action.party}</span>}</p>
-        <p className={styles.reason}>{action.reason}</p>
+        {action.kind === 'INVOICE_REVIEW' ? <p className={styles.reason}>{action.reason}</p> : (
+          <details className={styles.reason}><summary>Warum?</summary><p>{action.reason}</p></details>
+        )}
       </div>
       <div className={styles.actionDecision}>
         <div className={styles.amount}><p>{action.amountLabel}</p><strong>{dailyActionAmount(action.amountCents)}</strong></div>
@@ -48,7 +50,15 @@ export function DailyActionsPanel({ compact = false }: { compact?: boolean }) {
   // A changed account must never inherit another account's in-memory action list.
   return <DailyActionsContent key={session?.user?.id ?? 'signed-out'} compact={compact} />;
 }
+const sources = [
+  { prefix: '', label: 'Alle' },
+  { prefix: 'INVOICE', label: 'Rechnungen' },
+  { prefix: 'QUOTE', label: 'Angebote' },
+  { prefix: 'RECEIPT', label: 'Belege' },
+];
+
 function DailyActionsContent({ compact }: { compact: boolean }) {
+  const [source, setSource] = useState('');
   const [data, setData] = useState<DailyActions | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -79,7 +89,10 @@ function DailyActionsContent({ compact }: { compact: boolean }) {
     return () => { window.removeEventListener('focus', refresh); window.removeEventListener('pageshow', onPageShow); document.removeEventListener('visibilitychange', refresh); window.clearInterval(timer); };
   }, [data]);
   const count = data ? `${data.isPartial ? 'Mindestens ' : ''}${data.actionCount}` : '–';
-  const shown = data?.actions.slice(0, compact ? 3 : undefined) ?? [];
+  const available = data?.actions ?? [];
+  const groups = sources.map(group => ({ ...group, items: available.filter(action => action.kind.startsWith(group.prefix)) }));
+  const active = groups.find(group => group.prefix === source && group.items.length) ?? groups[0];
+  const shown = compact ? available.slice(0, 3) : active.items;
   return <div className={compact ? styles.compact : styles.workspace}>
     {!compact && <PageHeader title="Heute erledigen" actions={<Button asChild variant="outline"><Link href="/dashboard"><ArrowLeft className="size-4" aria-hidden="true" />Zum Dashboard</Link></Button>} />}
     <section className={styles.panel} aria-labelledby={compact ? 'daily-actions-preview-title' : 'daily-actions-title'} aria-busy={loading}>
@@ -88,10 +101,22 @@ function DailyActionsContent({ compact }: { compact: boolean }) {
         <div className={styles.panelActions}>{compact && <Button variant="link" asChild><Link href="/dashboard/today">Alle Schritte</Link></Button>}<Button variant={compact ? "ghost" : "outline"} size="icon" disabled={loading} onClick={() => setAttempt(value => value + 1)} aria-label="Nächste Schritte aktualisieren"><RefreshCw className="size-4" aria-hidden="true" /></Button></div>
       </div>
       {loading || error ? <QueryFeedback noun="Nächste Schritte" isError={error} onRetry={() => setAttempt(value => value + 1)} /> : shown.length ? <>
+        {!compact && groups.filter(group => group.items.length).length > 2 && (
+          <div className={styles.sources} role="group" aria-label="Schritte nach Bereich">
+            {groups.filter(group => group.items.length).map(group => (
+              <button type="button" key={group.prefix} aria-pressed={active.prefix === group.prefix} onClick={() => setSource(group.prefix)}>
+                {group.label} <span>{group.items.length}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <ol aria-label="Priorisierte nächste Schritte" className={styles.actionList}>{shown.map((action, index) => <ActionRow key={action.id} action={action} first={index === 0} />)}</ol>
-        {data && (data.actionCount > shown.length || data.isPartial) && <p className="border-t border-border p-4 text-sm text-muted-foreground sm:px-5">{shown.length} von {data.isPartial ? 'mindestens ' : ''}{data.actionCount} Schritten in dieser Auswahl.{data.isPartial ? ' Unvollständige Auswahl: bis zu 500 Datensätze je Quelle geprüft. Weiterer Bestand in den Fachlisten.' : compact ? ' Weitere Schritte in der Tagesübersicht.' : ' Bis zu 50 Schritte. Nach Bearbeitung aktualisieren.'}</p>}
-      </> : <div className={styles.empty}><CheckCheck aria-hidden="true" /><h3>Keine offenen Schritte</h3><p>Für Rechnungen, Angebote und Belegeingang.</p></div>}
-      <details className={styles.scope}><summary>Umfang</summary><p>Bis zu 500 Datensätze je Quelle; keine Vollständigkeitsprüfung. Überfälliges zuerst. Beträge nicht addieren. Keine automatischen Erinnerungen oder Buchungen.</p></details>
+        {data && (data.actionCount > (compact ? shown.length : available.length) || data.isPartial) && <p className="border-t border-border p-4 text-sm text-muted-foreground sm:px-5">{compact ? shown.length : available.length} von {data.isPartial ? 'mindestens ' : ''}{data.actionCount} Schritten geladen.{data.isPartial ? ' Unvollständige Auswahl: bis zu 500 Datensätze je Quelle geprüft. Weiterer Bestand in den Fachlisten.' : compact ? ' Weitere Schritte in der Tagesübersicht.' : ' Bis zu 50 Schritte. Nach Bearbeitung aktualisieren.'}</p>}
+      </> : <div className={styles.empty}><CheckCheck aria-hidden="true" /><h3>Keine offenen Schritte</h3>{data?.isPartial ? <p>Unvollständige Auswahl · bis zu 500 Datensätze je Quelle.</p> : compact ? <p>Für Rechnungen, Angebote und Belegeingang.</p> : null}
+        {!compact && <div className={styles.links}>
+          <Link href="/dashboard?tab=invoices">Rechnungen</Link><Link href="/dashboard?tab=quotes">Angebote</Link><Link href="/purchases">Belegeingang</Link>
+        </div>}</div>}
+      <details className={styles.scope}><summary>Umfang</summary><p>Bis zu 500 Einträge je Quelle. Auswahl ggf. unvollständig. Beträge nicht addieren. Keine automatischen Buchungen oder Erinnerungen.</p></details>
     </section>
   </div>;
 }

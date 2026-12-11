@@ -240,12 +240,12 @@ export function IncomesTab({
       </details>
 
       {/* Incomes List */}
-      <div className={`ledger-list ${styles.ledger} ${styles.incomeList}`}>
+      <div className={`ledger-list ${styles.ledger} ${styles.compactList}`}>
         <div className={styles.ledgerHeader}>
-          <div className={styles.incomeToolbar}>
+          <div className={styles.ledgerToolbar}>
             <LedgerListHeading icon="nav-incomes" isLoading={isLoading} isError={isError} title="Ihre Einnahmen" total={total} amounts={isError || isLoading ? [] : incomes.map(item => item.amount)} />
             {/* Filter Actions */}
-            <div className={styles.incomeTools}>
+            <div className={styles.ledgerTools}>
               <div className="ledger-result-summary">
                 <div className="sr-only">
                   <span className="font-medium text-foreground">{incomes.length}</span> Einnahmen auf dieser Seite

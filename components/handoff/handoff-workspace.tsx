@@ -199,7 +199,7 @@ export function HandoffWorkspace({ initialSelection, currentYear }: { initialSel
 
         </> : <>
           <h2 id="handoff-review-heading" ref={reviewHeading} tabIndex={-1}>Paket prüfen und herunterladen</h2>
-          <p className={styles.muted}>Offene Prüfpunkte und Warnungen klären. Nach Änderungen die Vorschau aktualisieren; anschließend das ZIP selbst sicher an die Kanzlei übergeben.</p>
+          <p className={styles.muted}>Warnungen prüfen. Nach Änderungen Vorschau neu laden. ZIP selbst sicher übergeben.</p>
           {readiness && <HandoffTasks preview={preview} readiness={readiness} />}
           <HandoffReview preview={preview} />
           <div className={styles.approval}>
