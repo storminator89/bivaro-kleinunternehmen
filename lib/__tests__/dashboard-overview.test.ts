@@ -18,7 +18,7 @@ describe('metric-led overview presentation', () => {
       showDataNote: true,
     }));
     expect(html.match(/class="dashboard-metric"/g)).toHaveLength(4);
-    for (const href of ['incomes', 'expenses', 'eur', 'invoices']) expect(html).toContain(`href="/dashboard?tab=${href}"`);
+    for (const href of ['incomes', 'expenses', 'eur', 'invoices&amp;paidStatus=unpaid']) expect(html).toContain(`href="/dashboard?tab=${href}"`);
     expect(html.indexOf('class="dashboard-metrics"')).toBeLessThan(html.indexOf('class="dashboard-overview-actions"'));
     expect(html.indexOf('class="dashboard-overview-actions"')).toBeLessThan(html.indexOf('id="comparison-slot"'));
     for (const value of ['120,00', '20,00', '100,00', '80,00', 'Zahlungsübersicht · steuerlich ungeprüft.', 'Historische Nachweise sind nicht eindeutig. Erst prüfen.', 'Restbetrag ungeklärt', 'Nicht verfügbar', 'aria-label="Rechnung prüfen: SOURCE-7"', 'document=7']) expect(html).toContain(value);

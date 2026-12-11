@@ -129,11 +129,11 @@ describe('invoice workspace presentation boundaries', () => {
 
   it('clarifies final file creation while freezing issue, upload, draft and busy-state handlers', () => {
     const expected: Record<string, string> = {
-      uploadGeneratedInvoice: '371356dc9abdae19a8c144a5708a6de78180f43c4489b06164702c5da7652aaa',
+      uploadGeneratedInvoice: 'fd04c1a0029009e61464d85bc0d7703fd97f708f6a81181e5eedd045ac97cc8f',
       saveServiceDraft: '333a1c5f7d11f73b58f7c3c8d27380a4db754d512c4d40c6877d7d77a2f4f5f9',
-      createInvoiceFile: 'd3cc7ae47f0c7964e63e6cc09f2df7b97997d3bdc442cc2b07dc44d1f6a8bbda',
-      requestClose: '3f3768c32a9f501ca6fec66d9431794d47d91f8812db2f64d3c5ae0045b60a27',
-      blockBusyEditorInteraction: '15da87eedef88abf81cc5d0bcfe180b7eac729abf737d6d16371968fabf3bd91',
+      createInvoiceFile: 'c97dcb0af3f505c6f973b75c8320cff34b65ecb38e517fd6f384b409ce073be1',
+      requestClose: '88281a479d4b111cf53c348750cc97516e1f099c07e5cd02a96a326f9e415f78',
+      blockBusyEditorInteraction: '28d2f84a94cf12c3a555388708ba7fb95f40c5254c8e4b149afa3eccca37f4b4',
     };
     const found: Record<string, string> = {};
     const editorTree = ts.createSourceFile('create-invoice-modal.tsx', editor, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);

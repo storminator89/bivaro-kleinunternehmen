@@ -55,6 +55,10 @@ describe('shared backup integration without a database', () => {
     const deletedModels: string[] = [];
     const client = new Proxy({}, { get: (_target, model: string) => {
       if (model === '$transaction') return async (work: (tx: unknown) => Promise<unknown>) => work(client);
+      if (model === 'invoiceEditorDraft') return { findUnique: async (query: unknown) => {
+        expect(query).toEqual({ where: { activeSlot: 'target-owner' }, select: { id: true } });
+        return null;
+      } };
       if (model === 'documentNumberingPolicy') return { findMany: async (query: { select?: unknown }) => query.select ? [{ ...source.data.documentNumberingPolicies[0], createdAt: new Date(at) }] : [policy] };
       if (model === 'invoiceNumberCounter') return {
         findMany: async () => [...counters.values()],
