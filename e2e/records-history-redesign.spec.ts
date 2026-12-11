@@ -122,12 +122,14 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark'] as const)
     });
 
     test('history separates evidence and keeps URL filters and Back/Forward', async ({ page }) => {
-      const { invoiceId, unchanged } = await fixture(page);
+      const { invoiceId, reminderNumber, unchanged } = await fixture(page);
       await page.goto(`/history?invoiceId=${encodeURIComponent(String(invoiceId))}`);
-      await expect(page.getByRole('heading', { name: 'Original und Korrektur', exact: true })).toBeVisible();
-      await expect(page.getByText('Storno bedeutet nicht zurückgezahlt.', { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: `Rechnung ${reminderNumber}`, exact: true })).toBeVisible();
+      await expect(page.getByText('Storno bedeutet nicht zurückgezahlt.', { exact: true })).toHaveCount(0);
+      await expect(page.getByRole('list', { name: 'Gespeicherte Zahlungsnachweise' })).toContainText('40,00 €');
       await expect(page.getByRole('list', { name: 'Dokumentbeziehungen', exact: true })).toBeVisible();
       await capture(page, 'history-evidence', theme);
+      await page.getByRole('button', { name: 'Filter', exact: true }).click();
       await page.getByLabel('Protokolliert ab (UTC)', { exact: true }).fill('2026-01-01');
       await page.getByRole('button', { name: 'Filter anwenden', exact: true }).click();
       await expect(page).toHaveURL(/from=2026-01-01/);
@@ -139,7 +141,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark'] as const)
       await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Aktualisieren', exact: true })).toBeEnabled();
       await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Original und Korrektur', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: `Rechnung ${reminderNumber}`, exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Alle Dokumente', exact: true }).click();
       await page.getByLabel('Rechnungs- oder Gutschriftnummer', { exact: true }).fill('NO-MATCH-HOSTED-ACCEPTANCE');
       await page.getByRole('button', { name: 'Suchen', exact: true }).click();

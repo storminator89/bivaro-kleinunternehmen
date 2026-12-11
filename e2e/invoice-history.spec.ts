@@ -14,10 +14,10 @@ async function account(page: Page) {
   await page.getByRole('main').getByRole('button', { name: 'Anmelden', exact: true }).click(); await expect(page).toHaveURL(/\/dashboard/);
   return user.id;
 }
-async function source(page: Page) {
+async function source(page: Page, invoiceNumber = 'SYNTHETIC-HISTORY-100', totalAmount = 100, invoiceDate = '2026-10-20') {
   const pdf = await PDFDocument.create(); pdf.addPage();
-  const result = await page.request.post('/api/invoices', { data: { fileName: 'synthetic-history.pdf', invoiceNumber: 'SYNTHETIC-HISTORY-100', invoiceDate: '2026-10-20', totalAmount: 100,
-    parsedData: { currency: 'EUR', taxMode: 'small-business', grossAmount: 100, netAmount: 100, taxAmount: 0, items: [{ description: 'Synthetic service', quantity: 1, unitPrice: 100, amount: 100, taxRate: 0 }] }, pdfBytes: await pdf.saveAsBase64() } });
+  const result = await page.request.post('/api/invoices', { data: { fileName: 'synthetic-history.pdf', invoiceNumber, invoiceDate, totalAmount,
+    parsedData: { currency: 'EUR', taxMode: 'small-business', grossAmount: totalAmount, netAmount: totalAmount, taxAmount: 0, items: [{ description: 'Synthetic service', quantity: 1, unitPrice: totalAmount, amount: totalAmount, taxRate: 0 }] }, pdfBytes: await pdf.saveAsBase64() } });
   expect(result.status()).toBe(200); const invoice = await result.json();
   expect((await page.request.put('/api/invoices', { data: { id: invoice.id, status: 'SENT' } })).status()).toBe(200);
   return invoice.id as number;
@@ -69,18 +69,22 @@ test('traces original, existing correction and separate payment without changing
     await expect(page.getByRole('list', { name: 'Gespeicherte Zahlungsnachweise' }).getByRole('listitem')).toHaveCount(1);
     const receiptEvent = page.getByRole('list', { name: 'Protokollierte Dokumentereignisse' }).getByRole('listitem').filter({ hasText: 'Zahlung erhalten' });
     await expect(receiptEvent).toHaveCount(1);
-    await expect(receiptEvent.getByText('Eingegangener Betrag (Cent)', { exact: true })).toBeVisible();
+    await expect(receiptEvent.locator('summary')).toContainText('40,00 €');
+    await expect(receiptEvent.locator('summary')).toContainText('20.10.2026');
+    await receiptEvent.locator('summary').click();
+    await expect(receiptEvent.getByText('Eingegangener Betrag', { exact: true })).toBeVisible();
     await expect(receiptEvent.getByText('Tatsächliches Eingangsdatum', { exact: true })).toBeVisible();
     await expect(receiptEvent).not.toContainText('Berichtigung / tatsächliche Rückzahlung');
-    await expect(page.getByRole('list', { name: 'Protokollierte Dokumentereignisse' }).getByText('Dein Konto (im Protokoll zugeordnet)', { exact: false }).first()).toBeVisible();
+    await expect(receiptEvent.getByText('Dein Konto (im Protokoll zugeordnet)', { exact: true })).toBeVisible();
     for (const id of [invoiceId, correction.id]) {
       const download = await page.request.get(`/api/invoices/download?id=${id}&download=true`); expect(download.status()).toBe(200); expect((await download.body()).subarray(0, 4).toString()).toBe('%PDF');
     }
     await page.screenshot({ path: testInfo.outputPath('history-correction-desktop.png'), fullPage: true });
     expect((await page.request.post('/api/settings', { data: { companyName: 'Synthetic changed profile', fiscalTaxRegime: 'STANDARD', fiscalEffectiveFrom: '2026-10-01' } })).status()).toBe(200);
-    await page.reload(); await expect(documents.getByText('Kleinunternehmer', { exact: true }).first()).toBeVisible();
+    await page.reload(); await documents.getByText('Dokumentdetails').first().click(); await expect(documents.getByText('Kleinunternehmer', { exact: true }).first()).toBeVisible();
     expect(await (await page.request.get(`/api/invoices/download?id=${invoiceId}&download=true`)).body()).toEqual(bytes);
     await page.goto(`/history?invoiceId=${correction.id}`); await expect(documents.getByRole('listitem')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
     await page.getByLabel('Protokollierte Aktion', { exact: true }).selectOption('CANCELLED'); await page.getByRole('button', { name: 'Filter anwenden', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Protokollierte Dokumentereignisse' }).getByRole('listitem')).toHaveCount(1);
     await page.goBack(); await expect(page.getByRole('list', { name: 'Protokollierte Dokumentereignisse' }).getByRole('listitem')).toHaveCount(5);
@@ -88,7 +92,10 @@ test('traces original, existing correction and separate payment without changing
     const dark = page.getByRole('button', { name: 'Dunkles Farbschema aktivieren', exact: true }); if (await dark.isVisible()) await dark.click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     await expect(documents.getByRole('link', { name: /Gespeicherte Datei herunterladen/ }).first()).toBeVisible();
-    await expect(receiptEvent.getByText('Eingegangener Betrag (Cent)', { exact: true })).toBeVisible();
+    await expect(receiptEvent.locator('summary')).toContainText('40,00 €');
+    await expect(receiptEvent.locator('summary')).toContainText('20.10.2026');
+    await receiptEvent.locator('summary').click();
+    await expect(receiptEvent.getByText('Eingegangener Betrag', { exact: true })).toBeVisible();
     await expect(receiptEvent.getByText('Tatsächliches Eingangsdatum', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('history-correction-mobile.png'), fullPage: true });
@@ -112,6 +119,7 @@ test('handles protected entry, empty results, filtering, retry and keyboard navi
     await page.goto(`/history?invoiceId=${invoiceId}&limit=1`); await expect(page.getByRole('list', { name: 'Protokollierte Dokumentereignisse' }).getByRole('listitem')).toHaveCount(1);
     await page.getByRole('navigation', { name: 'Historie blättern' }).getByRole('button', { name: 'Weiter', exact: true }).click();
     await expect(page).toHaveURL(/page=2/); await page.reload(); await expect(page.getByText('Seite 2 · 2 Einträge', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
     await page.getByLabel('Protokollierte Aktion', { exact: true }).selectOption('DELETE'); await page.getByRole('button', { name: 'Filter anwenden', exact: true }).click();
     await expect(page.getByText('Keine protokollierten Ereignisse für diese Auswahl', { exact: true })).toBeVisible();
     await page.route('**/api/change-history?*', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Synthetic temporary history outage' }) }));
@@ -133,15 +141,52 @@ test('keeps genuinely missing legacy document and audit evidence unknown', async
     await page.goto(`/history?invoiceId=${legacy.id}`);
     const documents = page.getByRole('list', { name: 'Dokumentbeziehungen', exact: true });
     await expect(documents.getByText('Ausstellungsnachweis unbekannt', { exact: false })).toBeVisible();
+    await documents.getByText('Dokumentdetails').click();
     await expect(documents.getByText('Nicht dokumentiert / Altbestand', { exact: true })).toBeVisible();
     await expect(documents.getByText('Betrag unbekannt', { exact: true })).toBeVisible();
     await expect(documents.getByText('Datum unbekannt', { exact: true })).toBeVisible();
-    await expect(documents.getByText('Gespeicherter Stornogrund', { exact: true })).toHaveCount(0);
+    await expect(documents.getByText(/Stornogrund/)).toHaveCount(0);
     await expect(page.getByText('Keine protokollierten Ereignisse für diese Auswahl', { exact: true })).toBeVisible();
     await expect(page.getByText('Dein Konto (im Protokoll zugeordnet)', { exact: false })).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'Protokollierte Dokumentereignisse' })).toHaveCount(0);
     await expect(page.getByText('Keine Zahlungsjournal-Einträge vorhanden.', { exact: false })).toBeVisible();
     expect(await prisma.auditLog.count({ where: { userId, entityType: 'Invoice', entityId: String(legacy.id) } })).toBe(0);
     expect(await prisma.paymentJournalEvent.count({ where: { userId, invoiceId: legacy.id } })).toBe(0);
+  } finally { await prisma.$disconnect(); }
+});
+
+test('shows a paid invoice and receipt with distinct German business and audit dates', async ({ page }, info) => {
+  const userId = await account(page);
+  try {
+    const id = await source(page, '2026-05', 1368, '2026-10-30');
+    const result = await page.request.post(`/api/invoices/${id}/payments`, { data: {
+      amount: '1368.00', expectedPaidCents: '0', currency: 'EUR', paidAt: '2026-11-04',
+      source: 'MANUAL', reference: 'Synthetic paid invoice', idempotencyKey: randomUUID(),
+    } });
+    expect(result.status(), await result.text()).toBe(201);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/history?invoiceId=${id}`);
+    const documents = page.getByRole('list', { name: 'Dokumentbeziehungen' });
+    await expect(documents).toContainText('Bezahlt');
+    await expect(documents).toContainText('30.10.2026');
+    const entries = page.getByRole('list', { name: 'Protokollierte Dokumentereignisse' });
+    const payment = entries.locator('li').filter({ hasText: 'Zahlung erhalten' });
+    await expect(payment.locator('summary')).toContainText('1.368,00 €');
+    await expect(payment.locator('summary')).toContainText('Eingang am 04.11.2026');
+    await expect(payment.locator('summary time')).toHaveText(/Erfasst \d{2}\.\d{2}\.\d{4}/);
+    await expect(entries).not.toContainText('2026-11-04T');
+    await expect(entries).not.toContainText('(Cent)');
+    await expect(page.getByText('Storno bedeutet nicht zurückgezahlt.')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Historie blättern' })).toHaveCount(0);
+    await expect(page.getByLabel('Protokollierte Aktion')).toBeHidden();
+    await page.screenshot({ path: info.outputPath('paid-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('paid-mobile.png'), fullPage: true });
+    await payment.locator('summary').press('Enter');
+    await expect(payment.locator('details > div time')).toHaveText(/\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2} UTC/);
+    await expect(payment.getByText('Tatsächliches Eingangsdatum')).toBeVisible();
+    await expect(payment.locator('dd')).toContainText(['1.368,00 €', '04.11.2026']);
+    expect(await prisma.paymentJournalEvent.count({ where: { userId, invoiceId: id } })).toBe(1);
   } finally { await prisma.$disconnect(); }
 });

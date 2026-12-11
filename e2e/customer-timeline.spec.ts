@@ -222,7 +222,7 @@ test('customer timeline is tenant-scoped, paged and read-only through desktop/mo
   const newPage = page.context().waitForEvent('page');
   await direct.click(); const detailPage = await newPage;
   await expect(detailPage).toHaveURL(url => url.pathname === '/history' && url.searchParams.get('invoiceId') === String(main.id));
-  await expect(detailPage.getByRole('heading', { name: 'Original und Korrektur', exact: true })).toBeVisible();
+  await expect(detailPage.getByRole('heading', { name: 'Rechnung SYNTHETIC-ADJUSTED', exact: true })).toBeVisible();
   await detailPage.close();
   await expect(dialog).toBeVisible();
   await dialog.evaluate(element => element.scrollTo({ top: 0, behavior: 'instant' }));
