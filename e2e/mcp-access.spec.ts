@@ -16,7 +16,14 @@ test('LAN agent access defaults to read-only, scopes writes explicitly and revok
   const password='SyntheticMcpOnly123!';
   const user=await prisma.user.create({data:{email:`mcp-${randomUUID()}@example.test`,name:'Synthetic MCP owner',password:await hashPassword(password)}});
   await page.goto('/login');await page.getByLabel('E-Mail').fill(user.email);await page.getByLabel('Passwort',{exact:true}).fill(password);await page.getByRole('main').getByRole('button',{name:'Anmelden',exact:true}).click();await expect(page).toHaveURL(/\/dashboard/);
+  await prisma.apiKey.create({ data: {
+    userId: user.id, name: 'Expired agent', keyHash: randomUUID(), keyPrefix: 'fixture',
+    scopes: JSON.stringify(['mcp:read']), expiresAt: new Date('2020-01-01T00:00:00Z'), isActive: true,
+  } });
   await page.goto('/settings');await page.getByRole('link',{name:'MCP verwalten',exact:true}).click();await expect(page.getByRole('heading',{name:'Agent-Zugang',exact:true})).toBeVisible();
+  const expired = page.getByRole('listitem').filter({ hasText: 'Expired agent' });
+  await expect(expired).toContainText('Abgelaufen');
+  await expect(expired.getByRole('button')).toHaveCount(0);
   const write=page.getByRole('checkbox',{name:'Schreiben erlauben'});await expect(write).not.toBeChecked();
   await page.getByLabel('Agent-Name').fill('Synthetic reader');await page.getByRole('button',{name:'Zugang erstellen',exact:true}).click();
   const key=await page.getByRole('status').locator('code').innerText();expect(key).toMatch(/^biv_sk_/);

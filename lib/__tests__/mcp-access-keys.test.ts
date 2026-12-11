@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, afterAll, afterEach, expect, it, vi } from 'vite
 import { NextRequest } from 'next/server';
 import type { PrismaClient } from '@prisma/client';
 import { createTestDatabase } from './helpers/database';
-import { POST, PUT, DELETE } from '@/app/api/api-keys/route';
+import { GET, POST, PUT, DELETE } from '@/app/api/api-keys/route';
 import { validateApiKey } from '@/lib/api-auth';
 
 const state=vi.hoisted(()=>({client:null as PrismaClient|null,userId:'mcp-key-owner' as string|null}));
@@ -88,4 +88,40 @@ it('rejects malformed objects, names, scopes and expiration instead of issuing a
   }
   const response=await POST(request({name:'Unlimited REST fixture',expiresInDays:null}));
   expect(response.status).toBe(201);expect((await response.json()).expiresAt).toBeNull();
+});
+
+it('isolates damaged permissions without granting fallback rights or blocking key management', async () => {
+  const key = await (await POST(request({ name: 'Permission fixture' }))).json();
+  const valid = await (await POST(request({ name: 'Other key', scopes: ['read'] }))).json();
+  for (const scopes of ['', '{', '[]', '{}', '["read","unknown"]', '["mcp:read","*"]', '["mcp:write"]']) {
+    await database.client.apiKey.update({ where: { id: key.id }, data: { scopes, isActive: true } });
+    expect((await validateApiKey(key.key)).valid).toBe(false);
+    const list = await GET(new Request(url));
+    expect(list.status).toBe(200);
+    expect(await list.json()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: key.id, scopes: [], invalidPermissions: true }),
+      expect.objectContaining({ id: valid.id, scopes: ['read'], invalidPermissions: false }),
+    ]));
+    expect((await PUT(request({ id: key.id, isActive: false }))).status).toBe(200);
+    expect((await PUT(request({ id: key.id, isActive: true }))).status).toBe(409);
+  }
+  await database.client.apiKey.update({ where: { id: key.id }, data: { scopes: null, isActive: true } });
+  expect(await validateApiKey(key.key)).toMatchObject({ valid: true, scopes: ['read', 'write'] });
+  expect((await POST(request({ name: 'Empty scopes', scopes: [] }))).status).toBe(400);
+});
+
+it('expires at the exact deadline and refuses reactivation but permits revocation', async () => {
+  const key = await (await POST(request({ name: 'Deadline', scopes: ['mcp:read'], expiresInDays: 1 }))).json();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date(Date.parse(key.expiresAt) - 1));
+    expect((await validateApiKey(key.key)).valid).toBe(true);
+    vi.setSystemTime(new Date(key.expiresAt));
+    expect((await validateApiKey(key.key)).valid).toBe(false);
+    expect((await PUT(request({ id: key.id, isActive: false }))).status).toBe(200);
+    expect((await PUT(request({ id: key.id, isActive: true }))).status).toBe(409);
+    expect((await database.client.apiKey.findUniqueOrThrow({ where: { id: key.id } })).isActive).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });

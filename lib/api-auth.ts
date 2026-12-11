@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { keyExpired, storedKeyScopes } from '@/lib/api-key-permissions';
 import crypto from 'crypto';
 import { consumeRateLimit } from '@/lib/rate-limit';
 
@@ -70,12 +71,12 @@ export async function validateApiKey(apiKey: string): Promise<{
       return { valid: false, error: 'API key is deactivated' };
     }
 
-    if (apiKeyRecord.expiresAt && apiKeyRecord.expiresAt < new Date()) {
+    if (keyExpired(apiKeyRecord.expiresAt)) {
       return { valid: false, error: 'API key has expired' };
     }
 
-    const scopes: unknown = apiKeyRecord.scopes ? JSON.parse(apiKeyRecord.scopes) : ['read', 'write'];
-    if (!Array.isArray(scopes) || !scopes.every(scope => typeof scope === 'string')) {
+    const scopes = storedKeyScopes(apiKeyRecord.scopes);
+    if (!scopes) {
       return { valid: false, error: 'Invalid API key permissions' };
     }
     return {
@@ -85,8 +86,8 @@ export async function validateApiKey(apiKey: string): Promise<{
       scopes,
       lastUsedAt: apiKeyRecord.lastUsedAt,
     };
-  } catch (error) {
-    console.error('Error validating API key:', error);
+  } catch {
+    console.error('Error validating API key');
     return { valid: false, error: 'Internal validation error' };
   }
 }
@@ -119,8 +120,8 @@ export async function logApiAccess(params: {
         responseTime: params.responseTime || null,
       },
     });
-  } catch (error) {
-    console.error('Error logging API access:', error);
+  } catch {
+    console.error('Error logging API access');
   }
 }
 
@@ -253,7 +254,7 @@ export async function withApiAuth(
       scopes: validation.scopes || [],
     });
   } catch (error) {
-    console.error('API handler error:', error);
+    console.error('API handler error');
     response = error && typeof error === 'object' && 'code' in error && error.code === 'P2025'
       ? apiError('Record changed or is linked to another booking. Reload before retrying.', 409, 'CONFLICT')
       : apiError('Internal server error', 500, 'INTERNAL_ERROR');
@@ -309,8 +310,8 @@ async function getAllowedOriginsForUser(userId: string): Promise<string[]> {
     return Array.isArray(userOrigins)
       ? [...DEFAULT_ALLOWED_ORIGINS, ...userOrigins.filter((origin): origin is string => typeof origin === 'string')]
       : DEFAULT_ALLOWED_ORIGINS;
-  } catch (error) {
-    console.error('Error fetching allowed origins:', error);
+  } catch {
+    console.error('Error fetching allowed origins');
     return DEFAULT_ALLOWED_ORIGINS;
   }
 }

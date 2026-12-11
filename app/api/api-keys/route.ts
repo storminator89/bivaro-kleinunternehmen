@@ -10,6 +10,7 @@ import { protectMutation, MAX_API_JSON_BODY_BYTES } from '@/lib/request-security
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireUserId, UnauthorizedError, unauthorizedResponse } from '@/lib/get-user-id';
+import { keyExpired, storedKeyScopes, validKeyScopes } from '@/lib/api-key-permissions';
 import { generateApiKey } from '@/lib/api-auth';
 import { createAuditLog, auditSecurityEvent } from '@/lib/audit-log';
 import { inTransaction } from '@/lib/db-transaction';
@@ -22,6 +23,11 @@ function parseKeyId(value: unknown): number | null {
 
 function isJsonObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function publicKey<T extends { scopes: string | null }>(key: T) {
+  const scopes = storedKeyScopes(key.scopes);
+  return { ...key, scopes: scopes ?? [], invalidPermissions: scopes === null };
 }
 
 // GET - List all API keys for the current user
@@ -44,18 +50,12 @@ export async function GET(_request: Request) {
       },
     });
 
-    // Parse scopes JSON
-    const formattedKeys = apiKeys.map(key => ({
-      ...key,
-      scopes: key.scopes ? JSON.parse(key.scopes) : ['read', 'write'],
-    }));
-
-    return NextResponse.json(formattedKeys);
+    return NextResponse.json(apiKeys.map(publicKey));
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
-    console.error('Error fetching API keys:', error);
+    console.error('Error fetching API keys');
     return NextResponse.json({ error: 'Failed to fetch API keys' }, { status: 500 });
   }
 }
@@ -79,18 +79,9 @@ async function postHandler(request: NextRequest) {
       return NextResponse.json({ error: 'Name is required' }, { status: 400 });
     }
 
-    // Validate scopes
-    const validScopes = ['read', 'write', 'delete', '*', 'mcp:read', 'mcp:write'];
     const requestedScopes = scopes === undefined ? ['read', 'write'] : scopes;
-
-    if (!Array.isArray(requestedScopes)) {
-      return NextResponse.json({ error: 'Scopes must be an array' }, { status: 400 });
-    }
-
-    for (const scope of requestedScopes) {
-      if (!validScopes.includes(scope)) {
-        return NextResponse.json({ error: `Invalid scope: ${scope}. Valid scopes: ${validScopes.join(', ')}` }, { status: 400 });
-      }
+    if (!validKeyScopes(requestedScopes)) {
+      return NextResponse.json({ error: 'Ungültige Berechtigungen. REST und MCP getrennt vergeben.' }, { status: 400 });
     }
 
     if (expiresInDays !== undefined && expiresInDays !== null &&
@@ -100,9 +91,6 @@ async function postHandler(request: NextRequest) {
     }
 
     const isMcp = requestedScopes.some(scope => typeof scope === 'string' && scope.startsWith('mcp:'));
-    if (isMcp && (!requestedScopes.includes('mcp:read') || requestedScopes.some(scope => !['mcp:read', 'mcp:write'].includes(scope)))) {
-      return NextResponse.json({ error: 'MCP-Zugänge benötigen mcp:read und dürfen keine REST-Rechte enthalten.' }, { status: 400 });
-    }
     if (requestedScopes.includes('mcp:write') && process.env.BIVARO_MCP_ALLOW_WRITES !== '1') {
       return NextResponse.json({ error: 'MCP-Schreibzugriff ist am Server gesperrt.' }, { status: 403 });
     }
@@ -167,7 +155,7 @@ async function postHandler(request: NextRequest) {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
-    console.error('Error creating API key:', error);
+    console.error('Error creating API key');
     return NextResponse.json({ error: 'Failed to create API key' }, { status: 500 });
   }
 }
@@ -215,7 +203,7 @@ async function deleteHandler(request: NextRequest) {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
-    console.error('Error deleting API key:', error);
+    console.error('Error deleting API key');
     return NextResponse.json({ error: 'Failed to delete API key' }, { status: 500 });
   }
 }
@@ -254,6 +242,10 @@ async function putHandler(request: NextRequest) {
       return NextResponse.json({ error: 'API key not found' }, { status: 404 });
     }
 
+    if (isActive === true && (keyExpired(existing.expiresAt) || !storedKeyScopes(existing.scopes))) {
+      return NextResponse.json({ error: 'Dieser Schlüssel kann nicht aktiviert werden.' }, { status: 409 });
+    }
+
     const apiKey = await prisma.apiKey.update({
       where: { id, userId },
       data: {
@@ -272,15 +264,12 @@ async function putHandler(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({
-      ...apiKey,
-      scopes: apiKey.scopes ? JSON.parse(apiKey.scopes) : ['read', 'write'],
-    });
+    return NextResponse.json(publicKey(apiKey));
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       return unauthorizedResponse();
     }
-    console.error('Error updating API key:', error);
+    console.error('Error updating API key');
     return NextResponse.json({ error: 'Failed to update API key' }, { status: 500 });
   }
 }

@@ -29,10 +29,10 @@ export async function proxy(request: NextRequest) {
       req: request,
       secret: process.env.NEXTAUTH_SECRET,
     });
-  } catch (error) {
+  } catch {
     // A failed JWT decryption (e.g. after rotating NEXTAUTH_SECRET) must not
     // crash the request; treat the user as unauthenticated.
-    console.error("[proxy] JWT decryption failed:", error);
+    console.error("[proxy] JWT decryption failed");
   }
 
   const tokenRecord = token as {
@@ -69,9 +69,9 @@ export async function proxy(request: NextRequest) {
           currentUser.role === tokenRecord.role &&
           currentUser.sessionVersion === tokenRecord.sessionVersion,
       );
-    } catch (error) {
+    } catch {
       // Fail closed when the revocation lookup cannot be completed.
-      console.error("[proxy] session validation failed:", error);
+      console.error("[proxy] session validation failed");
     }
   }
 

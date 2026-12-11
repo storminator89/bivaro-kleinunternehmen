@@ -63,7 +63,9 @@ const fields: [string, string, (value: unknown) => string | null][] = [
   ['paidAt', 'Gespeicherter Zahlungsdatumswert', value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null],
   ['totalAmount', 'Dokumentbetrag', value => typeof value === 'number' && Number.isFinite(value) ? String(value) : null],
 ];
-export function historyEvent(row: Pick<AuditLog, 'id' | 'userId' | 'entityId' | 'action' | 'createdAt' | 'oldValues' | 'newValues' | 'metadata'>): HistoryEvent {
+export function historyEvent(row: Pick<AuditLog, 'id' | 'userId' | 'entityId' | 'action' | 'createdAt' | 'oldValues' | 'newValues' | 'metadata'>,
+  references?: { invoices: ReadonlySet<number>; payments: ReadonlySet<number> },
+): HistoryEvent {
   const before = object(row.oldValues), after = object(row.newValues), metadata = object(row.metadata);
   const changes = fields.flatMap(([field, baseLabel, format]) => {
     // Identical field names do not make receipts, corrections and refunds the
@@ -73,8 +75,18 @@ export function historyEvent(row: Pick<AuditLog, 'id' | 'userId' | 'entityId' | 
         : row.action === 'PAYMENT_CORRECTION' ? 'Nie erhaltener Betrag (Cent)'
           : row.action === 'CUSTOMER_REFUND' ? 'Tatsächlich zurückgezahlter Betrag (Cent)' : row.action === 'PAYMENT_ALLOCATION_CHANGED' ? 'Neu zugeordneter Betrag (Cent; keine Geldbewegung)' : baseLabel
       : field === 'paidAt' && row.action === 'PAYMENT_RECEIVED' ? 'Tatsächliches Eingangsdatum' : baseLabel;
-    const oldValue = Object.hasOwn(before, field) ? format(before[field]) : null;
-    const newValue = Object.hasOwn(after, field) ? format(after[field]) : null;
+    // Historical JSON is not a trusted relationship, even on an owned event.
+    const read = (values: Record<string, unknown>) => {
+      if (!Object.hasOwn(values, field)) return null;
+      const value = values[field];
+      if ((field === 'fromInvoiceId' || field === 'toInvoiceId') &&
+        (typeof value !== 'number' || !references?.invoices.has(value))) return null;
+      if (field === 'originalPaymentId' &&
+        (typeof value !== 'number' || !references?.payments.has(value))) return null;
+      return format(value);
+    };
+    const oldValue = read(before);
+    const newValue = read(after);
     return oldValue !== newValue ? [{ field, label, before: oldValue, after: newValue }] : [];
   });
   return { id: row.id, documentId: Number(row.entityId), action: row.action as HistoryAction, createdAt: row.createdAt.toISOString(),
@@ -117,22 +129,36 @@ export async function readInvoiceHistory(userId: string, query: HistoryQuery) {
     const where: Prisma.AuditLogWhereInput = { userId, entityType: { in: ['Invoice', 'CreditNote'] }, entityId: { in: ids }, action: query.action ?? { in: [...HISTORY_ACTIONS] },
       ...(query.from || query.until ? { createdAt: { ...(query.from ? { gte: query.from } : {}), ...(query.until ? { lt: query.until } : {}) } } : {}) };
     const rootIds = state?.rootStates.map(value => value.root.id) ?? [];
-    const paymentWhere = { userId, OR: [{ invoiceId: root.id }, { id: { in: rootIds } }] };
-    const adjustmentWhere = { userId, OR: [{ invoiceId: root.id }, { originalPayment: { userId, invoiceId: root.id } }, { originalPaymentId: { in: rootIds } }] };
+    const paymentWhere = { userId, invoice: { userId }, OR: [{ invoiceId: root.id }, { id: { in: rootIds } }] };
+    const adjustmentWhere: Prisma.PaymentAdjustmentWhereInput = {
+      userId, invoice: { userId }, originalPayment: { userId, invoice: { userId } },
+      AND: [{ OR: [{ cancellationInvoiceId: null }, { cancellationInvoice: { userId } }] }],
+      OR: [{ invoiceId: root.id }, { originalPayment: { invoiceId: root.id } }, { originalPaymentId: { in: rootIds } }],
+    };
     const [events, total, payments, paymentCount, adjustments, adjustmentCount] = await Promise.all([
       tx.auditLog.findMany({ where, select: { id: true, userId: true, entityId: true, action: true, createdAt: true, oldValues: true, newValues: true, metadata: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (query.page - 1) * query.limit, take: query.limit }),
       tx.auditLog.count({ where }),
       tx.paymentJournalEvent.findMany({ where: paymentWhere, select: { id: true, invoiceId: true, amountCents: true, currency: true, paidAt: true, dateCertainty: true, source: true }, orderBy: { id: 'desc' }, take: 50 }),
       tx.paymentJournalEvent.count({ where: paymentWhere }),
-      tx.paymentAdjustment.findMany({ where: adjustmentWhere, select: { id: true, invoiceId: true, originalPaymentId: true, originalPayment: { select: { invoiceId: true, userId: true } }, kind: true, amountCents: true, actionDate: true, accountingEffectiveOn: true, recordedAt: true, reason: true, cancellationInvoiceId: true }, orderBy: { id: 'desc' }, take: 50 }),
+      tx.paymentAdjustment.findMany({ where: adjustmentWhere, select: { id: true, invoiceId: true, originalPaymentId: true, originalPayment: { select: { invoiceId: true } }, kind: true, amountCents: true, actionDate: true, accountingEffectiveOn: true, recordedAt: true, reason: true, cancellationInvoiceId: true }, orderBy: { id: 'desc' }, take: 50 }),
       tx.paymentAdjustment.count({ where: adjustmentWhere }),
     ]);
     const allowedIds = new Set(family.map(row => row.id));
+    const references = {
+      invoices: allowedIds,
+      payments: new Set([...rootIds, ...payments.map(row => row.id), ...adjustments.map(row => row.originalPaymentId)]),
+    };
     return { kind: 'detail' as const, selectedId: selected.id, originalId: root.id, missingOriginal: selected.type === 'CREDIT_NOTE' && parent === null,
-      documents: family.map(row => historyDocument(row, allowedIds)), events: events.map(historyEvent), pagination: pagination(query, total),
+      documents: family.map(row => historyDocument(row, allowedIds)), events: events.map(event => historyEvent(event, references)), pagination: pagination(query, total),
       paymentReviewRequired: root.type === 'INVOICE' && state === null,
-      allocationHistory: (state?.allocationHistory ?? []).map(row => ({ id: row.id, stableKey: row.stableKey, fromInvoiceId: row.fromInvoiceId, toInvoiceId: row.toInvoiceId, amountCents: row.amountCents, currency: row.currency, actionDate: row.actionDate.toISOString(), reason: row.reason, revision: row.revision, recordedAt: row.recordedAt.toISOString() })),
-      adjustments: adjustments.filter(row => row.originalPayment.userId === userId).map(({ originalPayment, ...row }) => ({ ...row, originInvoiceId: originalPayment.invoiceId, allocatedInvoiceId: row.invoiceId, actionDate: row.actionDate.toISOString(), accountingEffectiveOn: row.accountingEffectiveOn.toISOString(), recordedAt: row.recordedAt.toISOString(), fiscalMappingStatus: 'UNREVIEWED' as const })), adjustmentCount,
-      payments: payments.map(row => ({ ...row, originInvoiceId: row.invoiceId, allocatedInvoiceId: state?.rootStates.find(value => value.root.id === row.id)?.allocatedInvoiceId ?? null, paidAt: row.paidAt?.toISOString() ?? null })), paymentCount };
+      allocationHistory: (state?.allocationHistory ?? [])
+        .filter(row => allowedIds.has(row.fromInvoiceId) && allowedIds.has(row.toInvoiceId))
+        .map(row => ({ id: row.id, stableKey: row.stableKey, fromInvoiceId: row.fromInvoiceId, toInvoiceId: row.toInvoiceId, amountCents: row.amountCents, currency: row.currency, actionDate: row.actionDate.toISOString(), reason: row.reason, revision: row.revision, recordedAt: row.recordedAt.toISOString() })),
+      adjustments: adjustments.map(({ originalPayment, ...row }) => ({ ...row, originInvoiceId: originalPayment.invoiceId, allocatedInvoiceId: row.invoiceId, actionDate: row.actionDate.toISOString(), accountingEffectiveOn: row.accountingEffectiveOn.toISOString(), recordedAt: row.recordedAt.toISOString(), fiscalMappingStatus: 'UNREVIEWED' as const })), adjustmentCount,
+      payments: payments.map(row => {
+        const allocated = state?.rootStates.find(value => value.root.id === row.id)?.allocatedInvoiceId;
+        return { ...row, originInvoiceId: row.invoiceId, allocatedInvoiceId: allocated && allowedIds.has(allocated) ? allocated : null,
+          paidAt: row.paidAt?.toISOString() ?? null };
+      }), paymentCount };
   });
 }

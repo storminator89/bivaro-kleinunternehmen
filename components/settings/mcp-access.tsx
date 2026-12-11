@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { keyExpired } from '@/lib/api-key-permissions';
 import { copyAdminText } from './copy-admin-text';
 
 type Access = { id: number; name: string; scopes: string[]; isActive: boolean; keyPrefix: string; expiresAt: string | null };
@@ -49,7 +50,24 @@ export function McpAccess({ enabled, writes }: { enabled: boolean; writes: boole
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="mcp-access-title" className="text-lg font-semibold">Zugänge</h2><Link href="/settings/api-keys" className="text-sm underline underline-offset-4">Alle API-Schlüssel</Link></div>
     {error && <div role="alert" className="space-y-2 text-sm text-destructive"><p>{error}</p>{keys === null && <Button variant="outline" disabled={busy} onClick={() => { setError(''); void load(); }}>Erneut laden</Button>}</div>}
     {!error && keys === null && <p role="status" className="text-sm text-muted-foreground">Zugänge laden…</p>}
-    {keys && <ul className="divide-y">{keys.length === 0 && <li className="py-3 text-sm text-muted-foreground">Noch kein Agent verbunden.</li>}{keys.map(access => <li key={access.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{access.name}</p><p className="text-xs text-muted-foreground">{access.keyPrefix} · {access.scopes.includes('mcp:write') ? writes ? 'Lesen + Schreiben' : 'Schreiben am Server gesperrt' : 'Nur lesen'} · {access.isActive ? 'Aktiv' : 'Deaktiviert'}</p></div><Button variant="outline" disabled={busy} onClick={() => void toggle(access)}>{access.isActive ? 'Deaktivieren' : 'Aktivieren'}</Button></li>)}</ul>}
+    {keys && <ul className="divide-y">
+      {keys.length === 0 && <li className="py-3 text-sm text-muted-foreground">Noch kein Agent verbunden.</li>}
+      {keys.map(access => {
+        const expired = keyExpired(access.expiresAt);
+        const rights = access.scopes.includes('mcp:write') ? writes ? 'Lesen + Schreiben' : 'Schreiben am Server gesperrt' : 'Nur lesen';
+        return <li key={access.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div>
+            <p className="font-medium">{access.name}</p>
+            <p className="text-xs text-muted-foreground">
+              {access.keyPrefix} · {rights} · {expired ? 'Abgelaufen' : access.isActive ? 'Aktiv' : 'Deaktiviert'}
+            </p>
+          </div>
+          {!expired && <Button variant="outline" disabled={busy} onClick={() => void toggle(access)}>
+            {access.isActive ? 'Deaktivieren' : 'Aktivieren'}
+          </Button>}
+        </li>;
+      })}
+    </ul>}
     <form onSubmit={create} className="space-y-4 border-t pt-5">
       <div className="space-y-2"><Label htmlFor="mcp-name">Agent-Name</Label><Input id="mcp-name" placeholder="z. B. Arbeitsrechner" value={name} onChange={event => setName(event.target.value)} required maxLength={100} disabled={busy || !enabled} /></div>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={write} disabled={!writes || busy || !enabled} onChange={event => setWrite(event.target.checked)} />Schreiben erlauben</label>

@@ -49,6 +49,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { keyExpired as isExpired } from "@/lib/api-key-permissions";
 
 type ApiKey = {
   id: number;
@@ -56,6 +57,7 @@ type ApiKey = {
   keyPrefix: string;
   scopes: string[];
   isActive: boolean;
+  invalidPermissions?: boolean;
   expiresAt: string | null;
   lastUsedAt: string | null;
   createdAt: string;
@@ -267,11 +269,6 @@ export default function ApiKeysPage() {
     });
   };
 
-  const isExpired = (expiresAt: string | null) => {
-    if (!expiresAt) return false;
-    return new Date(expiresAt) < new Date();
-  };
-
   // CORS Handlers
   const handleAddOrigin = async () => {
     if (!newOrigin.trim()) return;
@@ -352,7 +349,7 @@ export default function ApiKeysPage() {
         <Card className={styles.surface}>
           <CardHeader>
             <CardTitle>Schlüssel <span className="ml-2 text-sm font-normal text-muted-foreground" aria-live="polite">{apiKeyListRead.status === 'success'
-              ? `${apiKeys.length}/10 · ${apiKeys.filter(key => key.isActive && !isExpired(key.expiresAt)).length} aktiv`
+              ? `${apiKeys.length}/10 · ${apiKeys.filter(key => key.isActive && !key.invalidPermissions && !isExpired(key.expiresAt)).length} aktiv`
               : 'Anzahl und Status unbekannt'}</span></CardTitle>
             {apiKeyListRead.status === 'success' && (
               <Button variant="outline" onClick={fetchApiKeys}>Schlüsselliste aktualisieren</Button>
@@ -413,7 +410,9 @@ export default function ApiKeysPage() {
                         </div>
                       </TableCell>
                       <TableCell data-label="Status">
-                        {isExpired(key.expiresAt) ? (
+                        {key.invalidPermissions ? (
+                          <span className="text-xs text-destructive">Ungültige Rechte</span>
+                        ) : isExpired(key.expiresAt) ? (
                           <span className="inline-flex items-center gap-1 text-xs text-red-600">
                             <Clock className="h-3 w-3" />
                             Abgelaufen
@@ -445,6 +444,7 @@ export default function ApiKeysPage() {
                                   size="icon"
                                   className="h-11 w-11"
                                   aria-label={`${key.name} ${key.isActive ? "deaktivieren" : "aktivieren"}`}
+                                  disabled={!key.isActive && (key.invalidPermissions || isExpired(key.expiresAt))}
                                   onClick={() => handleToggleActive(key)}
                                 >
                                   {key.isActive ? (

@@ -72,6 +72,22 @@ describe('read-only invoice history API', () => {
     expect(body).toMatchObject({ missingOriginal: true, originalId: orphanId, documents: [{ id: orphanId, originalInvoiceId: null }] });
     expect(JSON.stringify(body)).not.toContain('FOREIGN');
   });
+  it('checks both sides of historical references against the owned document family', async () => {
+    const event = await database.client.auditLog.create({ data: {
+      userId: 'history-owner', entityType: 'Invoice', entityId: String(originalId), action: 'PAYMENT_ALLOCATION_CHANGED',
+      oldValues: JSON.stringify({ fromInvoiceId: foreignId, toInvoiceId: originalId }),
+      newValues: JSON.stringify({ fromInvoiceId: originalId, toInvoiceId: foreignId, originalPaymentId: 999999 }),
+    } });
+    try {
+      const body = await (await get(`invoiceId=${originalId}&action=PAYMENT_ALLOCATION_CHANGED`)).json();
+      expect(body.events[0].changes).toEqual([
+        expect.objectContaining({ field: 'fromInvoiceId', before: null, after: String(originalId) }),
+        expect.objectContaining({ field: 'toInvoiceId', before: String(originalId), after: null }),
+      ]);
+    } finally {
+      await database.client.auditLog.delete({ where: { id: event.id } });
+    }
+  });
   it('reads never mutate document records, audit count, payment count or numbering', async () => {
     const snapshot = async () => ({ invoices: await database.client.invoice.findMany(), logs: await database.client.auditLog.count(), payments: await database.client.paymentJournalEvent.count(), counters: await database.client.invoiceNumberCounter.findMany() });
     const before = await snapshot(); await get(`invoiceId=${originalId}`); await get(`invoiceId=${correctionId}`); await get('search=HISTORY');
